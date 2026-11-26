@@ -90,12 +90,93 @@ namespace ConfigUtils
 		bool
 		swmm_node_rim_from_dem;
 
+		/**< Per-node exemption from the DEM-rim route: a path names a one-column file of
+		*   coupling node names (read like swmm_coupling_nodes: one name per line, ';'
+		*   comments, no header). A listed node is skipped by the swmm_node_rim_from_dem
+		*   loop in triton.h and keeps SWMM's own full depth as its rim. Empty (absent
+		*   key), or a file that lists no name, exempts nothing, as every earlier build
+		*   did. A nonempty list while swmm_node_rim_from_dem is off is refused, since
+		*   the key has an effect only under the DEM-rim route. Additive. */
+		std::string
+		swmm_dem_rim_exempt_nodes;
+
 		/**< Coupling nodes: a path names a one-column file of SWMM node names,
 		*   each a coupling node; ALL_JUNCTIONS couples every [JUNCTIONS] node;
 		*   empty (absent key) derives them from the [INFLOWS] FLOW lines as every
 		*   earlier build did. Additive. */
 		std::string
 		swmm_coupling_nodes;
+
+		/**< Per-node manhole table: a path names a file with one coupling node per
+		*   line, the node name, the diameter in metres and the dimensionless loss
+		*   coefficient, whitespace separated. With a table the two constants
+		*   manhole_diameter and manhole_loss are not read for any node and the
+		*   table must cover the coupling nodes 1:1. Empty (absent key) gives every
+		*   node the two constants, as every earlier build did. Additive. */
+		std::string
+		swmm_manhole_table;
+
+		/**< Driven-stage open-water outfalls: a path names a one-column file of SWMM
+		*   OUTFALL node names (type FIXED), one name per line, `;` comments, no
+		*   header, read like swmm_coupling_nodes. A listed outfall stays an outfall
+		*   (it is not a coupling node); before every SWMM step TRITON sets its fixed
+		*   stage to the water-surface elevation of the cell holding it, z_cell + h,
+		*   or to the outfall's invert where the cell is drier than hextra. Water the
+		*   stage pushes into the sewer is taken from that cell; water the sewer
+		*   discharges there leaves the domain. Empty (absent key) lists no outfall
+		*   and every earlier build's code path is the one that runs. Additive. */
+		std::string
+		swmm_driven_outfalls;
+
+		/**< TRITON steps per SWMM step. 1 (absent key) steps SWMM every TRITON
+		*   step as every earlier build did; N > 1 sums each node's exchange over N
+		*   steps and steps SWMM once with the summed dt and the mean exchange. A
+		*   forced SWMM step at each print instant keeps checkpoints whole. Additive. */
+		int
+		swmm_coupling_interval;
+
+		/**< 0 (absent key) applies SWMM's depths from the next TRITON step; 1 applies
+		*   them from the second step after the SWMM step. Additive. */
+		int
+		swmm_coupling_lag;
+
+		/**< T1 capture of the SWMM step (rank 0): 1 writes swmm_step_diag.bin (per
+		*   coupled SWMM step: trials, non-converged nodes, domain path-3 volume sums,
+		*   link volume) and swmm_node_path3.bin (per print interval, per node). 0
+		*   (absent key) writes neither. Additive. */
+		int
+		swmm_diag_steps;
+
+		/**< T1c: 1 also writes swmm_node_path3_step.bin, the per-step per-node
+		*   path-3 volume (about 9 KB per step on a 1,100-node model). Independent of
+		*   swmm_diag_steps. 0 (absent key) writes no file. Additive. */
+		int
+		swmm_diag_node_path3_per_step;
+
+		/**< T1d: the links whose flow is written every SWMM step to
+		*   swmm_link_flow_diag.bin. A path names a one-column file of SWMM link
+		*   names; ALL lists every link; empty (absent key) writes no file. Resolved
+		*   like swmm_coupling_nodes. Additive. */
+		std::string
+		swmm_diag_links;
+#endif
+
+		/**< Surface diagnostics captures (diagnostics.h). Each is off unless its key is 1;
+		*   the keys exist in every build configuration because the capture files do. */
+		int diag_dt_limiter;	/**< 1 writes dt_limiter.bin: per step, the cell whose step size is the global minimum. */
+		int diag_domain_balance;	/**< 1 writes edge_flux.bin and domain_balance.csv: the open-edge fluxes and the per-interval mass balance. */
+		int diag_wet_cells;	/**< 1 writes wet_cells.csv: per rank and print interval, the mean and the print-instant count of wet cells. */
+
+#ifdef TRITON_DIAG_TEST_BUSYWAIT
+		double diag_test_busywait_us;	/**< TEST-ONLY: microseconds each step's T2 bracket spins (shape row T-B). */
+#endif
+#ifdef TRITON_DIAG_TEST_SKEW
+		double diag_test_skew_us;	/**< TEST-ONLY: microseconds rank 0 spins after update_cells each step (shape row T-S). */
+#endif
+#ifdef TRITON_DIAG_TEST_PAUSE_AFTER_FLUSH
+		int diag_test_pause_id;	/**< TEST-ONLY: the print id at which the run pauses (shape row T-P). */
+		double diag_test_pause_s;	/**< TEST-ONLY: the pause length in seconds. */
+		std::string diag_test_pause_at;	/**< TEST-ONLY: flush_to_cfg or after_cfg, the position of the pause. */
 #endif
 
 		std::string
@@ -534,6 +615,29 @@ namespace ConfigUtils
 		arglist.swmm_snapshot_failed_replay = atoi((argsd("swmm_snapshot_failed_replay", argmap, "0")).c_str());
 		arglist.swmm_node_rim_from_dem = atoi((argsd("swmm_node_rim_from_dem", argmap, "0")).c_str());
 		arglist.swmm_coupling_nodes = argsd("swmm_coupling_nodes", argmap, "");
+		arglist.swmm_dem_rim_exempt_nodes = argsd("swmm_dem_rim_exempt_nodes", argmap, "");
+		arglist.swmm_manhole_table = argsd("swmm_manhole_table", argmap, "");
+		arglist.swmm_driven_outfalls = argsd("swmm_driven_outfalls", argmap, "");
+		arglist.swmm_coupling_interval = atoi((argsd("swmm_coupling_interval", argmap, "1")).c_str());
+		arglist.swmm_coupling_lag = atoi((argsd("swmm_coupling_lag", argmap, "0")).c_str());
+		arglist.swmm_diag_steps = atoi((argsd("swmm_diag_steps", argmap, "0")).c_str());
+		arglist.swmm_diag_node_path3_per_step = atoi((argsd("swmm_diag_node_path3_per_step", argmap, "0")).c_str());
+		arglist.swmm_diag_links = argsd("swmm_diag_links", argmap, "");
+#endif
+
+		arglist.diag_dt_limiter = atoi((argsd("diag_dt_limiter", argmap, "0")).c_str());
+		arglist.diag_domain_balance = atoi((argsd("diag_domain_balance", argmap, "0")).c_str());
+		arglist.diag_wet_cells = atoi((argsd("diag_wet_cells", argmap, "0")).c_str());
+#ifdef TRITON_DIAG_TEST_BUSYWAIT
+		arglist.diag_test_busywait_us = atof((argsd("diag_test_busywait_us", argmap, "0")).c_str());
+#endif
+#ifdef TRITON_DIAG_TEST_SKEW
+		arglist.diag_test_skew_us = atof((argsd("diag_test_skew_us", argmap, "0")).c_str());
+#endif
+#ifdef TRITON_DIAG_TEST_PAUSE_AFTER_FLUSH
+		arglist.diag_test_pause_id = atoi((argsd("diag_test_pause_id", argmap, "-1")).c_str());
+		arglist.diag_test_pause_s = atof((argsd("diag_test_pause_s", argmap, "0")).c_str());
+		arglist.diag_test_pause_at = argsd("diag_test_pause_at", argmap, "after_cfg");
 #endif
 
 		arglist.sim_start_time = atof((args("sim_start_time", argmap)).c_str());

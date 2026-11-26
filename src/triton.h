@@ -25,9 +25,25 @@
 #include "kernels.h"
 #include "output.h"
 #include "mpi_utils.h"
+#include "diag_log.h"
+#include "diagnostics.h"
 
 #ifdef TRITON_SWMM
+#include <set>
 #include "swmm_triton.h"
+#endif
+
+#ifdef TRITON_SWMM
+// TEST-ONLY T-D2 (TRITON_DIAG_TEST_NO_END_DRAIN, undefined by default): 1 keeps the
+// end-of-run SWMM step of the coupling interval/lag block, 0 removes only that step,
+// so a run whose duration is not a whole number of print intervals leaves its last
+// partial interval's exchange unsent. A macro rather than an #ifdef inside the block,
+// so the block's one compile-time split stays TRITON_DIAG_TEST_NO_DRAIN.
+#ifdef TRITON_DIAG_TEST_NO_END_DRAIN
+#define TRITON_T3_END_DRAIN 0
+#else
+#define TRITON_T3_END_DRAIN 1
+#endif
 #endif
 
 #include "Ensify.h"
@@ -193,9 +209,22 @@ namespace Triton
 
     Output::output<T> out; /**Object to manage output files. */
 
+    diagnostics::surface_t diag_surface; /**< State of the surface diagnostics captures T2, T5 and T6 (diagnostics.h). */
+
 #ifdef TRITON_SWMM
     SWMM_triton::swmm_triton swmm_model; /**< SWMM coupling model object */
     T swmm_local_elapsedTime; /**< Local elapsed time for SWMM */
+    int swmm_print_id = 0; /**< The step loop's print_id for the step in progress, read by the interval/lag coupling block to tell whether the step ends a print interval */
+
+    // Driven-stage open-water outfalls (cfg swmm_driven_outfalls). The list and its per-step
+    // values are swmm_model.driven; these are the owner's device-side pieces of the backflow
+    // kernel (one slot per outfall this rank owns), kept apart from device_vec because the
+    // coupled nodes' arrays are too and a dynamic repartition rebuilds device_vec.
+    std::vector<int> driven_owned_i_;   /**< The list indices of the outfalls whose cell this rank holds */
+    int* driven_dev_pos_ = nullptr;     /**< Their flat indices into the depth array, on the device */
+    T* driven_dev_q_ = nullptr;         /**< Requested backflow rates (m3/s), on the device */
+    T* driven_dev_applied_ = nullptr;   /**< Applied backflow rates (m3/s) the kernel writes, on the device */
+    std::vector<T> driven_h_host_, driven_q_host_, driven_applied_host_;
 #endif
 
     gpuStream_t streams;  /**< Cuda stream */
@@ -226,6 +255,44 @@ namespace Triton
 *
 */    
     void compute_new_state();
+
+/** @brief Interior rows held by the ranks before this one: the offset that turns a local row index into a global one.
+*
+*/
+    int diag_row_offset() const;
+
+/** @brief The print-instant row of the surface captures: the interval's reductions and writes. Collective.
+*
+*  @param print_id Id of the print or checkpoint that closes the interval
+*  @param t_end End time of the interval
+*/
+    void diag_print_row(int print_id, T t_end);
+
+#ifdef TRITON_SWMM
+/** @brief Driven-stage outfalls, once at start: DEM elevation of each owned cell, the backflow kernel's device arrays, the held rate of a resume. Collective.
+*/
+    void driven_outfall_init();
+
+/** @brief Driven-stage outfalls: the owner reads each outfall cell's depth and forms its stage. Rank-local.
+*/
+    void driven_outfall_read_stage();
+
+/** @brief Driven-stage outfalls: the stages and depths reach rank 0 (one reduction, every rank) and rank 0 sets the stages through the engine.
+*/
+    void driven_outfall_set_stage();
+
+/** @brief Driven-stage outfalls: the requested backflow rates reach every rank (one broadcast from rank 0) and are held until the next SWMM step.
+*/
+    void driven_outfall_scatter_backflow();
+
+/** @brief Driven-stage outfalls: the backflow kernel, on the owners, every TRITON step.
+*/
+    void driven_outfall_apply_backflow();
+
+/** @brief Driven-stage outfalls: this step's backflow terms for the T2 balance.
+*/
+    void diag_driven_outfall_ledger();
+#endif
 
 /** @brief This function is used to get observation data to host. 
 *
@@ -433,6 +500,25 @@ namespace Triton
     // at their declarations, so every downstream node-count guard correctly
     // takes its uncoupled branch.
     swmm_local_elapsedTime = 0.0;
+
+    // Coupling interval and lag: refuse an out-of-range value before the heavy
+    // SWMM start-up, then hand the pair to the bookkeeping. At the defaults
+    // (1, 0) the bookkeeping stays inactive and the coupling block below runs
+    // exactly as it always has.
+    {
+      const std::string coupling_cfg_err =
+          SWMM_triton::coupling_interval_cfg_error(arglist.swmm_coupling_interval, arglist.swmm_coupling_lag);
+      if (!coupling_cfg_err.empty())
+      {
+        if (rank == 0) std::cerr << ERROR << coupling_cfg_err << std::endl;
+        MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+      }
+      swmm_model.coupling_interval.configure(arglist.swmm_coupling_interval, arglist.swmm_coupling_lag);
+      if (rank == 0 && (arglist.swmm_coupling_interval != 1 || arglist.swmm_coupling_lag != 0))
+        std::cerr << INFO << "SWMM coupling interval " << arglist.swmm_coupling_interval << " TRITON step(s) per SWMM step, lag "
+                  << arglist.swmm_coupling_lag << " (SWMM also steps at every print instant and at the last step)." << std::endl;
+    }
+
     if (!arglist.inp_filename.empty())
     {
       swmm_model.initialize(rank, size, arglist.inp_filename, project_dir, arglist.output_folder, dem.get_xll_corner(),
@@ -443,7 +529,9 @@ namespace Triton
                             arglist.swmm_snapshot_keep_previous,
                             arglist.swmm_node_rim_from_dem,
                             arglist.swmm_coupling_nodes,
-                            arglist.swmm_snapshot_failed_replay);
+                            arglist.swmm_snapshot_failed_replay,
+                            arglist.swmm_manhole_table,
+                            arglist.swmm_driven_outfalls);
     }
     else if (rank == 0)
     {
@@ -464,6 +552,12 @@ namespace Triton
     // skipped entirely (silent: no side-file on a clean start; SWMM re-initialized from t=0 on a
     // resume with a truncated .rpt/.out whose header still shows the full window).
     if (rank == 0 && swmm_model.global_num_of_swmm_links > 0) {
+      // T1 capture files (cfg swmm_diag_steps, swmm_diag_node_path3_per_step,
+      // swmm_diag_links): declared here so the clean start below and both resume routes
+      // open and position them with the exchange side-file. Declares nothing when all
+      // three keys are at their defaults.
+      swmm_model.declare_step_diag(arglist.swmm_diag_steps != 0, arglist.swmm_diag_node_path3_per_step != 0,
+                                   arglist.swmm_diag_links);
       if (arglist.checkpoint_id > 0) {
         using SR = SWMM_triton::swmm_triton::SnapshotRestore;
         const SR sr = swmm_model.try_restore_state_snapshot(arglist.checkpoint_id,
@@ -536,11 +630,65 @@ namespace Triton
     // or with no DEM value, is a datum, placement or coverage error, so it stops the
     // run naming the node. Every rank reaches the collectives; a rank with no
     // coupled node contributes zeros.
+    //
+    // Per-node exemption (cfg swmm_dem_rim_exempt_nodes, a path read like
+    // swmm_coupling_nodes): a listed coupled node is skipped by the loop below and keeps
+    // SWMM's own full depth, the highest connected crown, as its rim. It is not refused
+    // for a cell at or below its invert, since its cell never gives it a rim. Every rank
+    // reads the same file and decides the same refusals, so every rank exits together.
+    // With the key absent, or a file that lists no name, rim_exempt stays empty and the
+    // loop below is the loop of every earlier build.
+    std::set<std::string> rim_exempt;  // SWMM-case-folded names
+    if (!arglist.swmm_dem_rim_exempt_nodes.empty()) {
+      std::vector<std::string> ex_names;
+      std::vector<int> ex_lines;
+      std::ifstream ex_file(arglist.swmm_dem_rim_exempt_nodes.c_str());
+      if (!ex_file.is_open()) {
+        std::cerr << ERROR "Cannot read the DEM-rim exemption list " << arglist.swmm_dem_rim_exempt_nodes
+                  << " (swmm_dem_rim_exempt_nodes)." << std::endl;
+        exit(EXIT_FAILURE);
+      }
+      SWMM_triton::read_coupling_list(ex_file, ex_names, ex_lines);
+      const std::pair<int, int> ex_rep = SWMM_triton::find_repeated_name(ex_names);
+      if (ex_rep.first >= 0) {
+        std::cerr << ERROR "DEM-rim exemption node " << ex_names[ex_rep.second] << " on line "
+                  << ex_lines[ex_rep.second] << " of " << arglist.swmm_dem_rim_exempt_nodes
+                  << " repeats " << ex_names[ex_rep.first] << " on line " << ex_lines[ex_rep.first]
+                  << " (SWMM compares node names case-insensitively)." << std::endl;
+        exit(EXIT_FAILURE);
+      }
+      if (!ex_names.empty() && (arglist.inp_filename.empty() || !arglist.swmm_node_rim_from_dem)) {
+        std::cerr << ERROR "swmm_dem_rim_exempt_nodes lists " << ex_names.size()
+                  << " node(s) but swmm_node_rim_from_dem is off: the exemption has an effect only"
+                  << " under the DEM-rim route, so the key is refused rather than left inert." << std::endl;
+        exit(EXIT_FAILURE);
+      }
+      std::set<std::string> coupled_names;
+      for (std::size_t g = 0; g < swmm_model.global_nodeID.size(); ++g)
+        coupled_names.insert(SWMM_triton::swmm_upper(swmm_model.global_nodeID[g]));
+      for (std::size_t e = 0; e < ex_names.size(); ++e) {
+        if (coupled_names.find(SWMM_triton::swmm_upper(ex_names[e])) == coupled_names.end()) {
+          std::cerr << ERROR "DEM-rim exemption node " << ex_names[e] << " on line " << ex_lines[e]
+                    << " of " << arglist.swmm_dem_rim_exempt_nodes
+                    << " is no coupling node (swmm_dem_rim_exempt_nodes)." << std::endl;
+          exit(EXIT_FAILURE);
+        }
+        rim_exempt.insert(SWMM_triton::swmm_upper(ex_names[e]));
+      }
+    }
     if (!arglist.inp_filename.empty() && arglist.swmm_node_rim_from_dem) {
       const T nodata = sub_dem.get_no_data_value();
       int bad = 0;
       double largest_diff = 0.0;
       for (int k = 0; k < swmm_model.num_of_swmm_links; k++) {
+        if (!rim_exempt.empty() && rim_exempt.count(SWMM_triton::swmm_upper(swmm_model.nodeID[k])) > 0) {
+          char exempt_line[512];
+          std::snprintf(exempt_line, sizeof(exempt_line),
+                        "SWMM coupled node %s: DEM rim exempt, keeps SWMM full depth %.17g",
+                        swmm_model.nodeID[k].c_str(), static_cast<double>(swmm_model.max_depth[k]));
+          std::cerr << IN << exempt_line << std::endl;
+          continue;
+        }
         const double z_cell = host_vec[DEM][swmm_model.swmm_pos_arr[k]];
         const double invert = swmm_model.node_invert[k];
         if (!std::isfinite(z_cell) || z_cell == static_cast<double>(nodata) || z_cell <= invert) {
@@ -568,10 +716,15 @@ namespace Triton
         char summary[256];
         std::snprintf(summary, sizeof(summary),
                       "SWMM coupled-node rims set from the DEM: %d nodes, largest |DEM rim - SWMM rim| = %.17g",
-                      swmm_model.global_num_of_swmm_links, global_largest);
+                      swmm_model.global_num_of_swmm_links - static_cast<int>(rim_exempt.size()), global_largest);
         std::cerr << IN << summary << std::endl;
       }
     }
+
+    // Driven-stage open-water outfalls (cfg swmm_driven_outfalls): the owners' DEM elevations,
+    // the small device arrays of the backflow kernel, and the held backflow rate of a
+    // resume. Entered by every rank, only when the key listed a node.
+    if (swmm_model.driven_active()) driven_outfall_init();
 
     // Add SWMM data to host vectors after SWMM initialization
     if (swmm_model.num_of_swmm_links > 0) {
@@ -2193,6 +2346,13 @@ namespace Triton
       gpuFree(device_vec_int.back());
       device_vec_int.pop_back();
     }
+
+#ifdef TRITON_SWMM
+    // The driven outfalls' backflow arrays (allocated only on a rank that owns one).
+    if (driven_dev_pos_ != nullptr) { gpuFree(driven_dev_pos_); driven_dev_pos_ = nullptr; }
+    if (driven_dev_q_ != nullptr) { gpuFree(driven_dev_q_); driven_dev_q_ = nullptr; }
+    if (driven_dev_applied_ != nullptr) { gpuFree(driven_dev_applied_); driven_dev_applied_ = nullptr; }
+#endif
   }
 
 
@@ -2258,7 +2418,36 @@ namespace Triton
     if(print_id==0 && simtime>0.0){
       print_id=simtime/arglist.print_interval;
     }
-    
+
+    // Surface captures (T2, T5, T6): switches, files and the stored-volume seed S(t_start).
+    // The files open here, in every build configuration, because the SWMM resume hook
+    // only runs inside TRITON_SWMM on a coupled model. The seed sits after the hotstart
+    // restoration above, so at a resume it reads the restored depth, and before the step
+    // loop; the held S is what the first print instant differences against. DIAG_TIME
+    // under SIMULATION_TIME only, which is the parent it sits under. Skipped with every
+    // capture off, so such a run reports DIAG exactly 0. TRITON_DIAG_TEST_NO_SEED
+    // (TEST-ONLY, undefined by default) omits the seed read, leaving held S at zero.
+    diag_surface.place(rank, size, (double)cell_size);
+    diag_surface.enable_dt_limiter(arglist.diag_dt_limiter != 0);
+#ifdef TRITON_SWMM
+    // The balance carries the two driven-outfall columns only when swmm_driven_outfalls
+    // listed a node (a key naming an empty list file lists none, and the balance then
+    // keeps today's header and rows).
+    diag_surface.enable_domain_balance(arglist.diag_domain_balance != 0, swmm_model.driven_active());
+#else
+    diag_surface.enable_domain_balance(arglist.diag_domain_balance != 0);
+#endif
+    diag_surface.enable_wet_cells(arglist.diag_wet_cells != 0);
+    if (diag_surface.any())
+    {
+      st.start(DIAG_TIME);
+      diag_surface.init_files(project_dir + "/" + arglist.output_folder + "/", arglist.checkpoint_id, (double)arglist.sim_start_time);
+#ifndef TRITON_DIAG_TEST_NO_SEED
+      diag_surface.seed_storage(rows, cols, device_vec[H]);
+#endif
+      st.stop(DIAG_TIME);
+    }
+
     while (simtime < arglist.sim_duration)
     {
       it_count++;
@@ -2268,7 +2457,19 @@ namespace Triton
       {
         compute_local_dt();
         compute_global_dt(print_id);
+        // T6 record write (rank 0): the step's limiting cell, stamped with the step's end
+        // time, after global_dt is final and before the print block. Nothing is written
+        // under a fixed time increment.
+        if (diag_surface.dt_limiter)
+        {
+          st.start(DIAG_TIME);
+          diag_surface.write_t6_record((double)(simtime + global_dt), (double)global_dt, (double)init_dt);
+          st.stop(DIAG_TIME);
+        }
       }
+#ifdef TRITON_SWMM
+      swmm_print_id = print_id;
+#endif
       compute_new_state();
 
       simtime += global_dt;
@@ -2312,6 +2513,27 @@ namespace Triton
         gpuStreamSynchronize(streams);
         st.stop(COMPUTE_TIME);
 
+#ifdef TRITON_SWMM
+        // T1b interval record (rank 0): this print interval's per-node path-3 sums,
+        // written before the capture flush below, which precedes the checkpoint cfg,
+        // so a checkpoint's cfg exists only once its interval record is on disk. The
+        // stamp is the interval's end, the simtime the cfg carries as t_k. The bracket
+        // opens only when T1b is on, so a captures-off run reports DIAG exactly 0.
+        if (rank == 0 && swmm_model.global_num_of_swmm_links > 0 && swmm_model.node_path3_enabled()) {
+          st.start(DIAG_TIME);
+          swmm_model.write_node_path3_interval(simtime);
+          st.stop(DIAG_TIME);
+        }
+#endif
+
+        // Print-instant row of the surface captures: the interval's reductions and
+        // writes, the last capture write of this print instant (the capture flush
+        // below follows it and precedes the checkpoint cfg). TRITON_DIAG_TEST_LATE_INTERVAL
+        // (TEST-ONLY, undefined by default) moves it after the cfg and the snapshot.
+#ifndef TRITON_DIAG_TEST_LATE_INTERVAL
+        diag_print_row(print_id, simtime);
+#endif
+
         st.start(IO_TIME);
 #ifdef TRITON_SWMM
         // Tie exchange-replay side-file durability to each checkpoint write so a future
@@ -2322,6 +2544,32 @@ namespace Triton
         // whose series is covered, instead of a cfg written over a dead series.
         // Inside the IO_TIME bracket, where a file flush belongs.
         if (rank == 0 && swmm_model.global_num_of_swmm_links > 0) swmm_model.flush_exchange_log();
+#endif
+        // Diagnostics-capture files are flushed here, outside #ifdef TRITON_SWMM and
+        // outside the coupling-count guard, because a capture file exists in every
+        // build configuration and an uncoupled build still writes a checkpoint cfg
+        // next. It sits after every capture write of this print instant and before the
+        // cfg, because the cfg is what makes this checkpoint resumable: flushing after
+        // it would leave a resumable checkpoint whose capture files, if the process were
+        // killed in between, end before t_k, and the resumed run would append after a
+        // gap. diag_log::flush_all aborts on a failed flush for the reason
+        // flush_exchange_log does. DIAG_TIME replaces IO_TIME for its duration (the
+        // categories are independent accumulators), and the bracket is skipped when
+        // no capture file is open so a captures-off run reports DIAG exactly 0.
+        if (diag_log::any_open())
+        {
+          st.stop(IO_TIME);
+          st.start(DIAG_TIME);
+          diag_log::flush_all();
+          st.stop(DIAG_TIME);
+          st.start(IO_TIME);
+        }
+#ifdef TRITON_DIAG_TEST_PAUSE_AFTER_FLUSH
+        // TEST-ONLY (undefined by default): pause between the capture flush and the
+        // checkpoint cfg at print id diag_test_pause_id, so a suite can kill the run in
+        // that state (shape row T-P, position flush_to_cfg).
+        if (print_id == arglist.diag_test_pause_id && arglist.diag_test_pause_at == "flush_to_cfg")
+          std::this_thread::sleep_for(std::chrono::duration<double>(arglist.diag_test_pause_s));
 #endif
 	out.write_output(sub_hin, sub_qxin, sub_qyin, arglist.output_format, arglist.projection, arglist.print_option, print_id, it_count, simtime, average_dt, sub_max_value_h, arglist.max_value_print_option);
 #ifdef TRITON_SWMM
@@ -2334,6 +2582,15 @@ namespace Triton
           swmm_model.write_state_snapshot(print_id);
 #endif
         st.stop(IO_TIME);
+#ifdef TRITON_DIAG_TEST_PAUSE_AFTER_FLUSH
+        // TEST-ONLY: the pause after the cfg and the SWMM snapshot (shape row T-P, position
+        // after_cfg), ahead of the late interval row when both switches are defined.
+        if (print_id == arglist.diag_test_pause_id && arglist.diag_test_pause_at == "after_cfg")
+          std::this_thread::sleep_for(std::chrono::duration<double>(arglist.diag_test_pause_s));
+#endif
+#ifdef TRITON_DIAG_TEST_LATE_INTERVAL
+        diag_print_row(print_id, simtime);
+#endif
 
         #if WRITE_PERFORMANCE
           // Synchronize before stopping timers to ensure all async operations complete
@@ -2376,6 +2633,31 @@ namespace Triton
 	st.stop(IO_TIME);
     }
 
+    // End-of-run close row of the capture files: writes the surface captures' pending rows
+    // of a partial final interval (a run whose duration is not a whole number of print
+    // intervals), then flushes and closes every open capture file. After the step loop and
+    // before the timers stop, outside #ifdef TRITON_SWMM; entered by every rank because
+    // pending() reads rank-identical state. The interval id is the one the unfinished
+    // interval would have carried. TRITON_DIAG_TEST_NO_TAIL (TEST-ONLY, undefined by
+    // default) skips the pending rows and keeps the flush and close.
+    if (diag_surface.any() || diag_log::any_open())
+    {
+      st.start(DIAG_TIME);
+#ifndef TRITON_DIAG_TEST_NO_TAIL
+      if (diag_surface.any() && diag_surface.pending())
+        diag_surface.print_instant(rows, cols, device_vec[H], arglist.hextra, print_id + 1, (double)simtime);
+#ifdef TRITON_SWMM
+      // T1b tail (rank 0): the final partial interval's per-node path-3 sums; the true skips
+      // an interval with no SWMM step, so a whole-interval run writes nothing extra. Same
+      // switch as the surface rows: the T-C build drops it too.
+      if (rank == 0 && swmm_model.global_num_of_swmm_links > 0 && swmm_model.node_path3_enabled())
+        swmm_model.write_node_path3_interval((double)simtime, true);
+#endif
+#endif
+      diag_log::close_all();
+      st.stop(DIAG_TIME);
+    }
+    diag_surface.release();
 
     // Synchronize before stopping timers to ensure all async operations complete
     gpuStreamSynchronize(streams);
@@ -2444,6 +2726,30 @@ namespace Triton
     local_dt = Kernels::find_min_dt(rows*cols, device_vec[DT]);
     gpuStreamSynchronize(streams);
     st.stop(COMPUTE_TIME);
+
+    // T6 local MinLoc reduction and T5 wet-cell count: read-only reductions beside the
+    // unchanged find_min_dt, taken once COMPUTE_TIME is closed. TRITON_DIAG_TEST_EARLY_MINLOC
+    // (TEST-ONLY, undefined by default) also issues the T6 collective here, before the
+    // step's MPI_MIN allreduce.
+    // One DIAG bracket for both rows: each bracket costs two timer-call pairs whose
+    // lookups fall between the category clocks and surface in Other, so two adjacent
+    // reads at one position share one bracket.
+    if (diag_surface.dt_limiter || diag_surface.wet_cells)
+    {
+      st.start(DIAG_TIME);
+      if (diag_surface.dt_limiter)
+      {
+        diag_surface.local_row(rows, cols, device_vec[DT], device_vec[H], device_vec[QX], device_vec[QY], diag_row_offset());
+#ifdef TRITON_DIAG_TEST_EARLY_MINLOC
+        diag_surface.minloc_collective();
+#endif
+      }
+      if (diag_surface.wet_cells)
+      {
+        diag_surface.sample_wet(rows, cols, device_vec[H], (double)arglist.hextra);
+      }
+      st.stop(DIAG_TIME);
+    }
   }
 
 
@@ -2457,6 +2763,19 @@ namespace Triton
       MPI_Allreduce(&local_dt, &global_dt, 1, MPI_DATA_TYPE, MPI_MIN, ENSIFY_COMM_WORLD);
       st.stop(MPI_TIME);
       st.stop(BALANCING_MPI_TIME);
+
+      // T6 collective: MPI_Allreduce with MPI_MINLOC on (dt, rank) and the gather of the
+      // limiting cell's details, issued after the MPI_MIN allreduce above has synchronised
+      // the ranks. One call on every rank under the cfg key, which is identical on all
+      // ranks. Not issued here when TRITON_DIAG_TEST_EARLY_MINLOC moves it to compute_local_dt.
+#ifndef TRITON_DIAG_TEST_EARLY_MINLOC
+      if (diag_surface.dt_limiter)
+      {
+        st.start(DIAG_TIME);
+        diag_surface.minloc_collective();
+        st.stop(DIAG_TIME);
+      }
+#endif
     }
     else
     {
@@ -2480,17 +2799,61 @@ namespace Triton
   {
     st.start(COMPUTE_TIME);
 
+    // T2 rows below swap COMPUTE_TIME for DIAG_TIME around one read-only reduction each,
+    // so DIAG never overlaps another category. The fence that drains the preceding kernels
+    // runs inside the DIAG bracket, after COMPUTE_TIME is stopped: a fence inside the open
+    // Compute bracket would charge the capture's forced synchronisation to Compute.
+    auto diag_open = [&]() { st.stop(COMPUTE_TIME); st.start(DIAG_TIME); gpuStreamSynchronize(streams); };
+    auto diag_close = [&]() { st.stop(DIAG_TIME); st.start(COMPUTE_TIME); };
+
     Kernels::flux_x(rows*cols, rows, cols, cell_size, global_dt,
     device_vec[H], device_vec[QX], device_vec[QY], device_vec[DEM], device_vec[SQRTH],
     device_vec[RHSH0], device_vec[RHSH1], device_vec[RHSQX0], device_vec[RHSQX1], device_vec[RHSQY0], device_vec[RHSQY1], arglist.hextra);
+
+    // T2 west/east edge read, between the flux_x and flux_y launches: flux_y accumulates
+    // into the same rhsh arrays, so this is the only point holding the x contribution.
+    // TRITON_DIAG_TIMER_MUTANT (TEST-ONLY, undefined by default) drops the COMPUTE_TIME
+    // swap, so DIAG runs while COMPUTE is open; TRITON_DIAG_TEST_BUSYWAIT adds a spin
+    // of diag_test_busywait_us inside the DIAG bracket.
+    if (diag_surface.domain_balance)
+    {
+#ifndef TRITON_DIAG_TIMER_MUTANT
+      st.stop(COMPUTE_TIME);
+#endif
+      st.start(DIAG_TIME);
+      gpuStreamSynchronize(streams);
+      diag_surface.read_west_east(rows, cols, (double)global_dt, device_vec[QX], device_vec[RHSH0], device_vec[RHSH1]);
+#ifdef TRITON_DIAG_TEST_BUSYWAIT
+      diagnostics::spin_us(arglist.diag_test_busywait_us);
+#endif
+      st.stop(DIAG_TIME);
+#ifndef TRITON_DIAG_TIMER_MUTANT
+      st.start(COMPUTE_TIME);
+#endif
+    }
 
     Kernels::flux_y(rows*cols, rows, cols, cell_size, global_dt,
     device_vec[H], device_vec[QX], device_vec[QY], device_vec[DEM], device_vec[SQRTH],
     device_vec[RHSH0], device_vec[RHSH1], device_vec[RHSQX0], device_vec[RHSQX1], device_vec[RHSQY0], device_vec[RHSQY1], arglist.hextra);
 
+    // T2 south/north edge read and the negative-depth clamp reduction, between the flux_y
+    // and update_cells launches (the clamp must see h, rhsh0 and rhsh1 as update_cells does).
+    if (diag_surface.domain_balance)
+    {
+      diag_open();
+      diag_surface.read_north_south_and_clamp(rows, cols, (double)global_dt, (double)(simtime + global_dt),
+                                              device_vec[H], device_vec[QY], device_vec[RHSH0], device_vec[RHSH1]);
+      diag_close();
+    }
+
     Kernels::update_cells(rows*cols, rows, cols, global_dt,
     device_vec[H], device_vec[QX], device_vec[QY], device_vec[DEM], device_vec[NMAN],
     device_vec[RHSH0], device_vec[RHSH1], device_vec[RHSQX0], device_vec[RHSQX1], device_vec[RHSQY0], device_vec[RHSQY1], arglist.hextra);
+#ifdef TRITON_DIAG_TEST_SKEW
+    // TEST-ONLY (undefined by default): rank 0 alone spins after the update_cells launch,
+    // inside COMPUTE_TIME, so the other ranks wait for it at the next collective (shape row T-S).
+    if (rank == 0) diagnostics::spin_us(arglist.diag_test_skew_us);
+#endif
 
     if (arglist.num_runoffs > 0)
     {
@@ -2508,6 +2871,16 @@ namespace Triton
 
       Kernels::update_runoff(rows*cols, rows, cols, global_dt,
       device_vec_int[RUNID], index_row_runoff, roff.get_num_inflow_rows(), device_vec[RUNIN], device_vec[H], device_vec[QX], device_vec[QY], arglist.hextra);
+
+      // T2 runoff volume, directly after the update_runoff launch.
+      if (diag_surface.domain_balance)
+      {
+        diag_open();
+        diag_surface.runoff_m3 += diagnostics::runoff_volume(rows, cols, (double)cell_size, (double)global_dt,
+                                                             device_vec_int[RUNID], index_row_runoff,
+                                                             roff.get_num_inflow_rows(), device_vec[RUNIN]);
+        diag_close();
+      }
     }
 
     if (num_of_src > 0)
@@ -2531,6 +2904,15 @@ namespace Triton
 
       Kernels::compute_flow(num_of_src, device_vec[HYGT], device_vec[HYGV],
       cell_size, global_dt, simtime, idx_low, idx_high, device_vec[H], device_vec_int[SRCP]);
+
+      // T2 inflow-hydrograph volume, directly after the compute_flow launch.
+      if (diag_surface.domain_balance)
+      {
+        diag_open();
+        diag_surface.inflow_m3 += diagnostics::inflow_volume(num_of_src, device_vec[HYGT], device_vec[HYGV],
+                                                             (double)global_dt, (double)simtime, idx_low, idx_high);
+        diag_close();
+      }
     }
 
 
@@ -2543,8 +2925,23 @@ namespace Triton
 
     if (num_of_extbc > 0 && num_extbc_cells > 0)
     {
+      // T2 external-boundary volume: the depth sum over the boundary list's distinct
+      // cells directly before and directly after the kernel, which writes real cells.
+      if (diag_surface.domain_balance)
+      {
+        diag_open();
+        diag_surface.ensure_extbc_mask(host_vec_int[BCRELATIVEINDEX], num_extbc_cells);
+        diag_surface.extbc_before_read(num_extbc_cells, device_vec_int[BCRELATIVEINDEX], device_vec[H]);
+        diag_close();
+      }
       Kernels::compute_extbc_values(num_extbc_cells, rows, cols, global_dt, device_vec[H], device_vec[QX], device_vec[QY], device_vec[DEM], device_vec[NMAN], device_vec_int[BCRELATIVEINDEX], device_vec_int[BCTYPE], device_vec_int[BCINDEXSTART], device_vec_int[BCNROWSVARS], device_vec[EXTBCV1], device_vec[EXTBCV2], simtime, rank, size);
 
+      if (diag_surface.domain_balance)
+      {
+        diag_open();
+        diag_surface.extbc_after_read(num_extbc_cells, device_vec_int[BCRELATIVEINDEX], device_vec[H]);
+        diag_close();
+      }
     }
 
     // SWMM exchange must run BEFORE wet_dry. The exchange kernel rewrites manhole depths, and the
@@ -2555,6 +2952,160 @@ namespace Triton
     // (wet_dry sees pre-exchange depth, wet_dry_qy_halo sees post-exchange depth), which breaks
     // serial/parallel byte-for-byte reproducibility.
 #ifdef TRITON_SWMM
+    // SWMM coupling interval / lag branch (cfg swmm_coupling_interval, swmm_coupling_lag).
+    // A separate block, entered only when a key departs from its default; at the
+    // defaults the block after it runs exactly as it always has. Every TRITON step
+    // still computes and applies its own exchange to the surface. What differs is
+    // the SWMM side: each node's exchange volume is summed, SWMM is stepped once
+    // per N steps (and at every print instant and the last step, so a checkpoint
+    // never falls inside an interval) with the summed dt and the mean exchange_q,
+    // and the depths it returns are held, or applied one TRITON step later under
+    // lag 1. The block sits inside the same SWMM_TIME bracket as the default one.
+    // Every rank counts the steps from the same global dt sequence, so every rank
+    // agrees on which steps run the Gatherv/Scatterv pair.
+    if (swmm_model.global_num_of_swmm_links > 0 && swmm_model.coupling_interval.active()) {
+      gpuStreamSynchronize(streams);
+      st.stop(COMPUTE_TIME);
+      st.start(SWMM_TIME);
+      int nbytes_swmm = (sizeof(T) * swmm_model.num_of_swmm_links);
+      const int n_local = swmm_model.num_of_swmm_links;
+
+      // Driven outfalls (cfg swmm_driven_outfalls), entered only when the key lists a node:
+      // the owning rank reads the water level of each outfall's cell, before any exchange
+      // kernel of this step (a driven outfall's cell holds no coupling node, so the exchange
+      // kernels never write it). Rank-local, no collective.
+      if (swmm_model.driven_active()) driven_outfall_read_stage();
+
+      // Device work guarded on the LOCAL count, spelled as the default block spells it:
+      // a rank that owns no coupled manhole has no SWMM_* device vectors to index.
+      if (swmm_model.num_of_swmm_links > 0) {
+        st.start(SWMM_XFER);
+
+        gpuMemcpyAsync(device_vec[SWMM_NEWD], host_vec[SWMM_NEWD], nbytes_swmm, gpuMemcpyHostToDevice, streams);
+        gpuStreamSynchronize(streams);
+
+        SWMM_triton::compute_swmm_triton_exchange(swmm_model.num_of_swmm_cells,
+                                                    device_vec_int[SWMMCELLSTART], device_vec_int[SWMMCELLNODES],
+                                                    cell_size, global_dt,
+                                                    device_vec[H], device_vec[QX], device_vec[QY], arglist.hextra,
+                                                    device_vec_int[SWMMP], device_vec[SWMM_LOSS],
+                                                    device_vec[SWMM_DIAMETER], device_vec[SWMM_MAXD],
+                                                    device_vec[SWMM_NEWD], device_vec[SWMM_Q]);
+
+        gpuMemcpyAsync(host_vec[SWMM_Q], device_vec[SWMM_Q], nbytes_swmm, gpuMemcpyDeviceToHost, streams);
+        gpuStreamSynchronize(streams);
+
+        st.stop(SWMM_XFER);
+      }
+
+      // Runs on every rank, including one with no local coupled node (n_local == 0),
+      // because the step counter and dt sum decide the collectives below.
+      swmm_model.coupling_interval.accumulate(swmm_model.exchange_q.data(), n_local, global_dt);
+
+      // Does this TRITON step end a print interval or the run? Same tests as the
+      // print block and the loop condition of the step loop, on the same values,
+      // taken before simtime advances.
+      const bool ends_print_interval = (simtime + global_dt >= arglist.print_interval * (swmm_print_id + 1));
+      const bool ends_run = (TRITON_T3_END_DRAIN && simtime + global_dt >= arglist.sim_duration);
+#ifdef TRITON_DIAG_TEST_NO_DRAIN
+      // TEST-ONLY (undefined by default): no print-instant drain, so SWMM steps only
+      // every N TRITON steps and a checkpoint can fall inside an interval with a
+      // nonzero accumulator. The shape's test T-D: a resume must differ from the
+      // clean run under this switch.
+      (void)ends_print_interval;
+      const bool drain = ends_run;
+#else
+      const bool drain = ends_print_interval || ends_run;
+#endif
+      const bool step_swmm = swmm_model.coupling_interval.step_due(drain);
+      swmm_model.stepped_this_step = step_swmm;
+      value_t t1_swmm_dt = global_dt;   // the dt the T1 row records: SWMM's own step, not the TRITON step
+
+      if (step_swmm) {
+        const value_t dt_swmm = swmm_model.coupling_interval.interval_dt();
+        t1_swmm_dt = dt_swmm;
+        value_t* q_mean = swmm_model.coupling_interval.interval_mean(n_local);
+
+        st.start(SWMM_MPI);
+        MPI_Gatherv(q_mean, n_local, MPI_DATA_TYPE,
+                    swmm_model.aux_global_exchange_q, swmm_model.counts, swmm_model.displs,
+                    MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
+        st.stop(SWMM_MPI);
+
+        // Driven outfalls: the stages go to rank 0 in one collective, entered by every rank
+        // under the one global condition "the key lists a node", after the step's coupling
+        // gather; rank 0 sets them through the engine's setter before swmm_step.
+        if (swmm_model.driven_active()) driven_outfall_set_stage();
+
+        if (rank == 0) {
+          st.start(SWMM_STEP);
+          swmm_model.local_to_global(swmm_model.aux_global_exchange_q, swmm_model.global_exchange_q,
+                                      swmm_model.node_to_rank_dict);
+          // One side-file record per SWMM step: (sum of dt, interval-mean exchange_q),
+          // the exact inputs of the swmm_step below, so a replay reproduces it.
+          // SWMM_LOG and SWMM_SOLVE are children of SWMM_STEP and are never open at the
+          // same time, exactly as in the default block below.
+          st.start(SWMM_LOG);
+          swmm_model.log_exchange_step(dt_swmm, swmm_model.global_exchange_q);
+          st.stop(SWMM_LOG);
+          st.start(SWMM_SOLVE);
+          const int swmm_step_rc =
+              swmm_step(&swmm_local_elapsedTime, swmm_model.global_exchange_q, swmm_model.global_new_depth, dt_swmm);
+          st.stop(SWMM_SOLVE);
+          swmm_model.stop_on_swmm_error(swmm_step_rc, "swmm_step", "during a coupled timestep");
+          // Driven outfalls (rank 0): each outfall's flow and its outfall_stage.bin record,
+          // one per SWMM step beside this step's side-file record.
+          if (swmm_model.driven_active())
+            swmm_model.log_driven_flows((double)(simtime + global_dt), (double)dt_swmm, (double)global_dt,
+                                        (double)cell_size, (double)arglist.hextra);
+          swmm_model.global_to_local(swmm_model.global_new_depth, swmm_model.aux_global_new_depth,
+                                      swmm_model.node_to_rank_dict);
+          st.stop(SWMM_STEP);
+        }
+
+        st.start(SWMM_MPI);
+        MPI_Scatterv(swmm_model.aux_global_new_depth, swmm_model.counts, swmm_model.displs,
+                     MPI_DATA_TYPE, swmm_model.coupling_interval.staged_depths(n_local), n_local,
+                     MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
+        st.stop(SWMM_MPI);
+
+        // Driven outfalls: the requested backflow rates reach every rank (the owners keep
+        // theirs) after the step's depth scatter; held until the next SWMM step.
+        if (swmm_model.driven_active()) driven_outfall_scatter_backflow();
+
+        swmm_model.coupling_interval.clear_interval();
+      }
+
+      // Hold, apply or delay the depths the next TRITON step's exchange reads.
+      swmm_model.coupling_interval.settle(swmm_model.new_depth.data(), n_local, step_swmm, drain);
+
+      // Driven outfalls: the backflow kernel, every TRITON step, on the rate the last SWMM
+      // step asked for, before wet_dry (the exchange-before-wet_dry rule above).
+      if (swmm_model.driven_active()) driven_outfall_apply_backflow();
+
+      st.stop(SWMM_TIME);
+      // T1 per-step records (rank 0): written only on a step in which SWMM stepped.
+      // Between the SWMM_TIME and COMPUTE_TIME brackets, so DIAG_TIME is opened while
+      // no other category is, and after the step's last collective. The record's
+      // stamp is the END time of this TRITON step because simtime advances later.
+      if (rank == 0 && swmm_model.global_num_of_swmm_links > 0 && swmm_model.step_diag_due()) {
+        st.start(DIAG_TIME);
+        swmm_model.capture_step_diag(simtime + global_dt, t1_swmm_dt);
+        st.stop(DIAG_TIME);
+      }
+      // T2 net exchange with SWMM, read at the position after the coupling block closes
+      // SWMM_TIME, where every rank holds this step's local exchange_q.
+      if (diag_surface.domain_balance)
+      {
+        st.start(DIAG_TIME);
+        diag_surface.add_exchange(swmm_model.exchange_q.data(), swmm_model.num_of_swmm_links, (double)global_dt);
+        st.stop(DIAG_TIME);
+      }
+      // T2 driven-outfall backflow terms, at the same position (only with outfalls listed).
+      if (diag_surface.domain_balance && swmm_model.driven_active()) diag_driven_outfall_ledger();
+      st.start(COMPUTE_TIME);
+    }
+    else
     // SWMM-TRITON coupling. Guard on the GLOBAL count: this block encloses an
     // MPI_Gatherv and an MPI_Scatterv over ENSIFY_COMM_WORLD, so it is a
     // collective region every rank enters or none may. num_of_swmm_links is
@@ -2576,6 +3127,11 @@ namespace Triton
       st.start(SWMM_TIME);
       int nbytes_swmm = (sizeof(T) * swmm_model.num_of_swmm_links);
       int nbytes_swmm_int = (sizeof(int) * swmm_model.num_of_swmm_links);
+
+      // Driven outfalls (cfg swmm_driven_outfalls), entered only when the key lists a node:
+      // the owning rank reads the water level of each outfall's cell, before any exchange
+      // kernel of this step. Rank-local, no collective.
+      if (swmm_model.driven_active()) driven_outfall_read_stage();
 
       // SWMM_TIME split: three measured children inside the untouched parent
       // bracket (SWMM_OTHER is the residual, derived in output.h), so the
@@ -2618,6 +3174,11 @@ namespace Triton
                   MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
       st.stop(SWMM_MPI);
 
+      // Driven outfalls: the stages go to rank 0 in one collective, entered by every rank
+      // under the one global condition "the key lists a node", after the step's coupling
+      // gather; rank 0 sets them through the engine's setter before swmm_step.
+      if (swmm_model.driven_active()) driven_outfall_set_stage();
+
       // Step SWMM forward on rank 0. SWMM_STEP sits inside the guard so a
       // non-zero rank reports exactly 0.0 for a solve it never performs.
       if (rank == 0) {
@@ -2625,10 +3186,24 @@ namespace Triton
         swmm_model.local_to_global(swmm_model.aux_global_exchange_q, swmm_model.global_exchange_q,
                                     swmm_model.node_to_rank_dict);
         // Durably log this step's (dt, exchange_q) so a future resume can replay 0..t_k.
+        // SWMM_LOG and SWMM_SOLVE are children of SWMM_STEP and are never open at
+        // the same time, so SWMM_SOLVE + SWMM_LOG <= SWMM_STEP holds per rank.
+        st.start(SWMM_LOG);
         swmm_model.log_exchange_step(global_dt, swmm_model.global_exchange_q);
-        swmm_model.stop_on_swmm_error(
-            swmm_step(&swmm_local_elapsedTime, swmm_model.global_exchange_q, swmm_model.global_new_depth, global_dt),
-            "swmm_step", "during a coupled timestep");
+        st.stop(SWMM_LOG);
+        // The return code is captured inside the SWMM_SOLVE bracket and checked after
+        // it, so the bracket holds the swmm_step() call alone; the check still runs
+        // before anything reads global_new_depth.
+        st.start(SWMM_SOLVE);
+        const int swmm_step_rc =
+            swmm_step(&swmm_local_elapsedTime, swmm_model.global_exchange_q, swmm_model.global_new_depth, global_dt);
+        st.stop(SWMM_SOLVE);
+        swmm_model.stop_on_swmm_error(swmm_step_rc, "swmm_step", "during a coupled timestep");
+        // Driven outfalls (rank 0): each outfall's flow and its outfall_stage.bin record,
+        // one per SWMM step beside this step's side-file record.
+        if (swmm_model.driven_active())
+          swmm_model.log_driven_flows((double)(simtime + global_dt), (double)global_dt, (double)global_dt,
+                                      (double)cell_size, (double)arglist.hextra);
         swmm_model.global_to_local(swmm_model.global_new_depth, swmm_model.aux_global_new_depth,
                                     swmm_model.node_to_rank_dict);
         st.stop(SWMM_STEP);
@@ -2641,7 +3216,33 @@ namespace Triton
                    MPI_DATA_TYPE, swmm_model.new_depth.data(), swmm_model.num_of_swmm_links,
                    MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
       st.stop(SWMM_MPI);
+
+      // Driven outfalls: the requested backflow rates reach every rank after the step's depth
+      // scatter, and the backflow kernel takes them from the owning cells, before wet_dry
+      // (the exchange-before-wet_dry rule above).
+      if (swmm_model.driven_active()) {
+        driven_outfall_scatter_backflow();
+        driven_outfall_apply_backflow();
+      }
       st.stop(SWMM_TIME);
+      // T1 per-step records (rank 0): written only on a step in which SWMM stepped.
+      // Between the SWMM_TIME and COMPUTE_TIME brackets, so DIAG_TIME is opened while
+      // no other category is, and after the step's last collective. The record's
+      // stamp is the END time of this TRITON step because simtime advances later.
+      if (rank == 0 && swmm_model.global_num_of_swmm_links > 0 && swmm_model.step_diag_due()) {
+        st.start(DIAG_TIME);
+        swmm_model.capture_step_diag(simtime + global_dt, global_dt);
+        st.stop(DIAG_TIME);
+      }
+      // T2 net exchange with SWMM (see the same read after the interval/lag block).
+      if (diag_surface.domain_balance)
+      {
+        st.start(DIAG_TIME);
+        diag_surface.add_exchange(swmm_model.exchange_q.data(), swmm_model.num_of_swmm_links, (double)global_dt);
+        st.stop(DIAG_TIME);
+      }
+      // T2 driven-outfall backflow terms, at the same position (only with outfalls listed).
+      if (diag_surface.domain_balance && swmm_model.driven_active()) diag_driven_outfall_ledger();
       st.start(COMPUTE_TIME);
     }
 #endif
@@ -2691,6 +3292,202 @@ namespace Triton
 
     st.stop(COMPUTE_TIME);
   }
+
+  template<typename T>
+  int triton<T>::diag_row_offset() const
+  {
+    int offset = 0;
+    for (int k = 0; k < rank && k < (int)pd.part_dims.size(); k++)
+    {
+      offset += pd.part_dims[k].first - 2 * GHOST_CELL_PADDING;
+    }
+    return offset;
+  }
+
+
+  template<typename T>
+  void triton<T>::diag_print_row(int print_id, T t_end)
+  {
+    if (!diag_surface.any()) return;
+    st.start(DIAG_TIME);
+    diag_surface.print_instant(rows, cols, device_vec[H], (double)arglist.hextra, print_id, (double)t_end);
+    st.stop(DIAG_TIME);
+  }
+
+
+#ifdef TRITON_SWMM
+  // ---------------------------------------------------------------------------------------
+  // Driven-stage open-water outfalls (cfg swmm_driven_outfalls, chunk 1j.1). Everything below
+  // runs only when the key listed at least one outfall; the call sites in compute_new_state
+  // are guarded by swmm_model.driven_active(), which is the same on every rank. The list, its
+  // cells and the engine side are swmm_triton's (swmm_triton.h); this is the device and MPI
+  // half. Coupling work, so every bracket here is the SWMM_TIME one the call sites sit in.
+  // ---------------------------------------------------------------------------------------
+
+  template<typename T>
+  void triton<T>::driven_outfall_init()
+  {
+    SWMM_triton::driven_outfalls_t& d = swmm_model.driven;
+    const int n = d.n();
+
+    // The coupled nodes' device arrays and positions go stale under a dynamic repartition
+    // (create_device_vectors rebuilds device_vec and nothing re-adds them), and a driven
+    // outfall's flat cell index would too. Refused rather than left to corrupt a run.
+    if (strcmp(arglist.domain_decomposition.c_str(), TYPE_DYNAMIC) == 0 && size > 1)
+    {
+      if (rank == 0)
+        std::cerr << ERROR "swmm_driven_outfalls is not supported with domain_decomposition=dynamic: "
+                     "an outfall's cell index would go stale at the first repartition." << std::endl;
+      MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+    }
+
+    // Each owner reads the DEM elevation of its outfalls' cells. A cell with no DEM value
+    // gives the stage rule no level, so it stops the run naming the node, on every rank.
+    const T nodata = sub_dem.get_no_data_value();
+    int bad = 0;
+    driven_owned_i_.clear();
+    for (int i = 0; i < n; i++)
+    {
+      if (d.pos[i] < 0) continue;
+      const double z_cell = host_vec[DEM][d.pos[i]];
+      if (!std::isfinite(z_cell) || z_cell == static_cast<double>(nodata))
+      {
+        std::cerr << ERROR "Driven outfall " << d.names[i] << ": its DEM cell has no elevation" << std::endl;
+        bad = 1;
+        continue;
+      }
+      d.z_cell[i] = z_cell;
+      driven_owned_i_.push_back(i);
+      char line[512];
+      std::snprintf(line, sizeof(line), "SWMM driven outfall %s: cell elevation %.17g, invert %.17g",
+                    d.names[i].c_str(), z_cell, d.invert_m[i]);
+      std::cerr << IN << line << std::endl;
+    }
+    int any_bad = 0;
+    MPI_Allreduce(&bad, &any_bad, 1, MPI_INT, MPI_MAX, ENSIFY_COMM_WORLD);
+    if (any_bad) exit(EXIT_FAILURE);
+
+    // The backflow kernel's arrays: one slot per outfall this rank owns.
+    const int m = static_cast<int>(driven_owned_i_.size());
+    if (m > 0)
+    {
+      driven_h_host_.assign(m, (T)0.0);
+      driven_q_host_.assign(m, (T)0.0);
+      driven_applied_host_.assign(m, (T)0.0);
+      std::vector<int> pos_host(m, 0);
+      for (int k = 0; k < m; k++) pos_host[k] = d.pos[driven_owned_i_[k]];
+      gpuMalloc((void**)&driven_dev_pos_, sizeof(int) * m);
+      gpuMalloc((void**)&driven_dev_q_, sizeof(T) * m);
+      gpuMalloc((void**)&driven_dev_applied_, sizeof(T) * m);
+      gpuMemcpyAsync(driven_dev_pos_, pos_host.data(), sizeof(int) * m, gpuMemcpyHostToDevice, streams);
+      gpuStreamSynchronize(streams);
+    }
+
+    // A resume: the rate the last SWMM step before the checkpoint asked for, read from the
+    // stage file by rank 0 when it positioned it, is held by every rank until the first
+    // SWMM step of the resumed segment (only a coupling interval above 1 reaches it). A
+    // clean start holds zero.
+    if (arglist.checkpoint_id > 0)
+    {
+      MPI_Bcast(d.resume_q_back.data(), n, MPI_DOUBLE, 0, ENSIFY_COMM_WORLD);
+      d.held_q_back = d.resume_q_back;
+    }
+  }
+
+
+  template<typename T>
+  void triton<T>::driven_outfall_read_stage()
+  {
+    SWMM_triton::driven_outfalls_t& d = swmm_model.driven;
+    const int m = static_cast<int>(driven_owned_i_.size());
+    std::fill(d.stage_local.begin(), d.stage_local.end(), 0.0);
+    std::fill(d.hold_local.begin(), d.hold_local.end(), 0.0);
+    if (m == 0) return;
+    // One device-to-host copy per outfall: the depth of its cell.
+    for (int k = 0; k < m; k++)
+      gpuMemcpyAsync(&driven_h_host_[k], device_vec[H] + d.pos[driven_owned_i_[k]], sizeof(T), gpuMemcpyDeviceToHost, streams);
+    gpuStreamSynchronize(streams);
+    for (int k = 0; k < m; k++)
+    {
+      const int i = driven_owned_i_[k];
+      const double h = static_cast<double>(driven_h_host_[k]);
+      d.hold_local[i] = h;
+      d.stage_local[i] = SWMM_triton::driven_outfall_stage(h, static_cast<double>(arglist.hextra), d.z_cell[i], d.invert_m[i]);
+    }
+  }
+
+
+  template<typename T>
+  void triton<T>::driven_outfall_set_stage()
+  {
+    SWMM_triton::driven_outfalls_t& d = swmm_model.driven;
+    const int n = d.n();
+    // One reduction carries every outfall's stage and the depth it was read from: the owner
+    // contributes its values and every other rank zeros, so the sum is exact.
+    for (int i = 0; i < n; i++)
+    {
+      d.work_send[i] = d.stage_local[i];
+      d.work_send[n + i] = d.hold_local[i];
+    }
+    st.start(SWMM_MPI);
+    MPI_Reduce(d.work_send.data(), d.work_recv.data(), 2 * n, MPI_DOUBLE, MPI_SUM, 0, ENSIFY_COMM_WORLD);
+    st.stop(SWMM_MPI);
+    if (rank == 0) swmm_model.set_driven_stages(d.work_recv.data(), d.work_recv.data() + n);
+  }
+
+
+  template<typename T>
+  void triton<T>::driven_outfall_scatter_backflow()
+  {
+    SWMM_triton::driven_outfalls_t& d = swmm_model.driven;
+    // Rank 0 has just read each outfall's flow (log_driven_flows); every rank learns the
+    // requested backflow rates, and each owner keeps its own until the next SWMM step.
+    st.start(SWMM_MPI);
+    MPI_Bcast(d.q_back_req.data(), d.n(), MPI_DOUBLE, 0, ENSIFY_COMM_WORLD);
+    st.stop(SWMM_MPI);
+    d.held_q_back = d.q_back_req;
+  }
+
+
+  template<typename T>
+  void triton<T>::driven_outfall_apply_backflow()
+  {
+    SWMM_triton::driven_outfalls_t& d = swmm_model.driven;
+    d.step_applied_m3 = 0.0;
+    d.step_deficit_m3 = 0.0;
+    const int m = static_cast<int>(driven_owned_i_.size());
+    if (m == 0) return;
+    for (int k = 0; k < m; k++) driven_q_host_[k] = static_cast<T>(d.held_q_back[driven_owned_i_[k]]);
+    gpuMemcpyAsync(driven_dev_q_, driven_q_host_.data(), sizeof(T) * m, gpuMemcpyHostToDevice, streams);
+    gpuStreamSynchronize(streams);
+
+    SWMM_triton::compute_driven_outfall_backflow(m, driven_dev_pos_, cell_size, global_dt,
+                                                 device_vec[H], device_vec[QX], device_vec[QY], arglist.hextra,
+                                                 driven_dev_q_, driven_dev_applied_);
+
+    gpuMemcpyAsync(driven_applied_host_.data(), driven_dev_applied_, sizeof(T) * m, gpuMemcpyDeviceToHost, streams);
+    gpuStreamSynchronize(streams);
+    // The volumes of this step: what each cell gave up, and what the limiter refused of what
+    // was asked (the difference is SWMM-side volume the surface did not supply, never created).
+    for (int k = 0; k < m; k++)
+    {
+      const double applied = static_cast<double>(driven_applied_host_[k]);
+      const double requested = static_cast<double>(driven_q_host_[k]);
+      d.step_applied_m3 += applied * static_cast<double>(global_dt);
+      if (requested > applied) d.step_deficit_m3 += (requested - applied) * static_cast<double>(global_dt);
+    }
+  }
+
+
+  template<typename T>
+  void triton<T>::diag_driven_outfall_ledger()
+  {
+    st.start(DIAG_TIME);
+    diag_surface.add_outfall_backflow(swmm_model.driven.step_applied_m3, swmm_model.driven.step_deficit_m3);
+    st.stop(DIAG_TIME);
+  }
+#endif
+
 
 	template<typename T>
 	void triton<T>::get_observation_data_to_host()

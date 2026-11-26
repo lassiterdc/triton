@@ -21,6 +21,7 @@
 
 #include "constants.h"
 #include "matrix.h"
+#include "diag_log.h"
 
 #ifdef TRITON_GDAL
 #include <gdal.h>  
@@ -33,6 +34,7 @@
 #include "Ensify.h"
 
 // Additional includes for run log functions
+#include <cstdio>
 #include <fstream>
 #include <iomanip>
 #include <unistd.h>
@@ -1578,11 +1580,19 @@ namespace Output
 		T swmm_xfer_time = st.get_custom_time(SWMM_XFER);
 		T swmm_mpi_time = st.get_custom_time(SWMM_MPI);
 		T swmm_step_time = st.get_custom_time(SWMM_STEP);
+		// Children of SWMM_STEP, measured inside its bracket: reported beside the
+		// SWMM columns and subtracted nowhere, since SWMM_STEP already contains them.
+		T swmm_solve_time = st.get_custom_time(SWMM_SOLVE);
+		T swmm_log_time = st.get_custom_time(SWMM_LOG);
+		// Top-level diagnostics-capture category; zero when every capture is off.
+		T diag_time = st.get_custom_time(DIAG_TIME);
 		T simulation_time = st.get_custom_time(SIMULATION_TIME);
 		T total_time = st.get_custom_time(TOTAL_TIME);
 		// other_time subtracts the PARENT swmm_time only: the children are already
 		// contained in it, and subtracting them here as well would double-count.
-		T other_time = simulation_time - compute_time - mpi_time - io_time - resize_time - swmm_time;
+		// diag_time is a top-level category and is subtracted: leaving it in the
+		// residual would charge capture work to Other.
+		T other_time = simulation_time - compute_time - mpi_time - io_time - resize_time - swmm_time - diag_time;
 		// SWMM-level residual, derived exactly like other_time and init_time.
 		T swmm_other_time = swmm_time - swmm_xfer_time - swmm_mpi_time - swmm_step_time;
 		T init_time = total_time - simulation_time;
@@ -1600,6 +1610,9 @@ namespace Output
 		T *swmm_mpi_time_all = new T[size_];
 		T *swmm_step_time_all = new T[size_];
 		T *swmm_other_time_all = new T[size_];
+		T *swmm_solve_time_all = new T[size_];
+		T *swmm_log_time_all = new T[size_];
+		T *diag_time_all = new T[size_];
 
 
 		MPI_Gather(&compute_time, 1, MPI_DATA_TYPE, &compute_time_all[rank_], 1, MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
@@ -1615,6 +1628,9 @@ namespace Output
 		MPI_Gather(&swmm_mpi_time, 1, MPI_DATA_TYPE, &swmm_mpi_time_all[rank_], 1, MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
 		MPI_Gather(&swmm_step_time, 1, MPI_DATA_TYPE, &swmm_step_time_all[rank_], 1, MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
 		MPI_Gather(&swmm_other_time, 1, MPI_DATA_TYPE, &swmm_other_time_all[rank_], 1, MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
+		MPI_Gather(&swmm_solve_time, 1, MPI_DATA_TYPE, &swmm_solve_time_all[rank_], 1, MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
+		MPI_Gather(&swmm_log_time, 1, MPI_DATA_TYPE, &swmm_log_time_all[rank_], 1, MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
+		MPI_Gather(&diag_time, 1, MPI_DATA_TYPE, &diag_time_all[rank_], 1, MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
 
 		if (size_ > 1)
 		{
@@ -1658,19 +1674,44 @@ namespace Output
 			// which times TRITON's own halo exchange. The Average row is a plain
 			// mean over ranks: SWMM_STEP is rank-0-only, so its Average entry is
 			// rank0/N -- read the per-rank rows for that column.
-			output << "%Rank, Compute, MPI, IO, Resize, SWMM, SWMM_XFER, SWMM_MPI, SWMM_STEP, SWMM_OTHER, Other, Simulation, Init, Total" << std::endl;
+			// SWMM_SOLVE and SWMM_LOG are children of SWMM_STEP and follow SWMM_OTHER,
+			// then DIAG (the top-level capture category) before Other. Readers select
+			// columns by name, but section G of test/coupled_resume_suite.sh checks
+			// this exact header string, so reordering it fails that suite. SWMM_SOLVE
+			// and SWMM_LOG are rank-0-only like SWMM_STEP, and DIAG differs by rank, so
+			// their Average entries are not per-rank values either: read the rank rows.
+			output << "%Rank, Compute, MPI, IO, Resize, SWMM, SWMM_XFER, SWMM_MPI, SWMM_STEP, SWMM_OTHER, SWMM_SOLVE, SWMM_LOG, DIAG, Other, Simulation, Init, Total" << std::endl;
 
 			for(int j=0;j<size_;j++){
 				output << std::setprecision(4) << j << ", " << compute_time_all[j] << ", " <<  mpi_time_all[j] << ", " <<	io_time_all[j] << ", " <<	resize_time_all[j] << ", " << swmm_time_all[j] << ", "
-				<< swmm_xfer_time_all[j] << ", " << swmm_mpi_time_all[j] << ", " << swmm_step_time_all[j] << ", " << swmm_other_time_all[j] << ", " << other_time_all[j] << ", "
+				<< swmm_xfer_time_all[j] << ", " << swmm_mpi_time_all[j] << ", " << swmm_step_time_all[j] << ", " << swmm_other_time_all[j] << ", "
+				<< swmm_solve_time_all[j] << ", " << swmm_log_time_all[j] << ", " << diag_time_all[j] << ", " << other_time_all[j] << ", "
 				<< simulation_time_all[j] << ", " << init_time_all[j] <<  ", " << total_time_all[j] << std::endl;
 			}
 			output << std::setprecision(4) << "Average" << ", " << average(compute_time_all,size_) << ", " <<  average(mpi_time_all,size_) << ", " <<	 average(io_time_all,size_) << ", " << average(resize_time_all,size_) << ", " << average(swmm_time_all,size_) << ", "
-			<< average(swmm_xfer_time_all,size_) << ", " << average(swmm_mpi_time_all,size_) << ", " << average(swmm_step_time_all,size_) << ", " << average(swmm_other_time_all,size_) << ", " <<  average(other_time_all,size_) << ", " <<  average(simulation_time_all,size_) << ", " << average(init_time_all,size_) <<  ", " << average(total_time_all,size_) << std::endl;
+			<< average(swmm_xfer_time_all,size_) << ", " << average(swmm_mpi_time_all,size_) << ", " << average(swmm_step_time_all,size_) << ", " << average(swmm_other_time_all,size_) << ", "
+			<< average(swmm_solve_time_all,size_) << ", " << average(swmm_log_time_all,size_) << ", " << average(diag_time_all,size_) << ", " <<  average(other_time_all,size_) << ", " <<  average(simulation_time_all,size_) << ", " << average(init_time_all,size_) <<  ", " << average(total_time_all,size_) << std::endl;
 
 			output.close();
 		}
 		
+		// Every array above is read only before this point (gathers, then the rank-0 write).
+		delete[] compute_time_all;
+		delete[] mpi_time_all;
+		delete[] io_time_all;
+		delete[] simulation_time_all;
+		delete[] total_time_all;
+		delete[] other_time_all;
+		delete[] init_time_all;
+		delete[] resize_time_all;
+		delete[] swmm_time_all;
+		delete[] swmm_xfer_time_all;
+		delete[] swmm_mpi_time_all;
+		delete[] swmm_step_time_all;
+		delete[] swmm_other_time_all;
+		delete[] swmm_solve_time_all;
+		delete[] swmm_log_time_all;
+		delete[] diag_time_all;
 	}
 	
 	
@@ -1994,6 +2035,98 @@ inline void triton_log_total_time(std::string project_dir, std::string output_fo
 }
 
 
+}
+
+
+/** @brief Row text and record bytes of the surface-diagnostics capture files (edge_flux.bin,
+ *  dt_limiter.bin, wet_cells.csv, domain_balance.csv). Only the formatting lives here; the
+ *  file handling (header, resume positioning, flush, abort on failure) is diag_log::capture_file's,
+ *  and the values come from diagnostics.h. Every signed quantity is positive INTO the domain. */
+namespace DiagWriters
+{
+	static const char* const EDGE_FLUX_NAME = "edge_flux.bin";
+	static const char* const DT_LIMITER_NAME = "dt_limiter.bin";
+	static const char* const WET_CELLS_NAME = "wet_cells.csv";
+	static const char* const DOMAIN_BALANCE_NAME = "domain_balance.csv";
+
+	static const char* const WET_CELLS_HEADER = "%print_id, simtime, rank, wet_mean, wet_at_print";
+	static const char* const DOMAIN_BALANCE_HEADER =
+		"%t_end, d_storage_m3, runoff_m3, inflow_m3, extbc_m3, clamp_m3, swmm_exchange_m3, "
+		"edge_west_m3, edge_east_m3, edge_south_m3, edge_north_m3, residual_m3";
+	// With swmm_driven_outfalls listing a node the header gains two columns after
+	// swmm_exchange_m3 and before the edge terms. With the key absent (or an empty list)
+	// DOMAIN_BALANCE_HEADER above is the header, byte for byte as it was.
+	static const char* const DOMAIN_BALANCE_HEADER_DRIVEN =
+		"%t_end, d_storage_m3, runoff_m3, inflow_m3, extbc_m3, clamp_m3, swmm_exchange_m3, "
+		"outfall_backflow_m3, outfall_backflow_deficit_m3, "
+		"edge_west_m3, edge_east_m3, edge_south_m3, edge_north_m3, residual_m3";
+
+	static constexpr std::size_t EDGE_FLUX_RECORD_BYTES = 5 * sizeof(double);
+	static constexpr std::size_t DT_LIMITER_RECORD_BYTES = 48;
+
+	/** @brief Appends one edge_flux.bin record {f64 simtime, f64 west, east, south, north}. */
+	static inline void write_edge_flux_record(diag_log::capture_file& f, double t_end, const double flux[4])
+	{
+		double rec[5] = { t_end, flux[0], flux[1], flux[2], flux[3] };
+		f.append(rec, sizeof(rec));
+	}
+
+	/** @brief Appends one dt_limiter.bin record: {f64 simtime, f64 dt, i32 rank, i32 grow,
+	 *  i32 gcol, i32 reason, f64 h, f64 celerity}, 48 bytes with no padding. */
+	static inline void write_dt_limiter_record(diag_log::capture_file& f, double t_end, double dt, int32_t rank,
+	                                           int32_t grow, int32_t gcol, int32_t reason, double h, double celerity)
+	{
+		char buf[DT_LIMITER_RECORD_BYTES];
+		std::size_t o = 0;
+		std::memcpy(buf + o, &t_end, 8); o += 8;
+		std::memcpy(buf + o, &dt, 8); o += 8;
+		std::memcpy(buf + o, &rank, 4); o += 4;
+		std::memcpy(buf + o, &grow, 4); o += 4;
+		std::memcpy(buf + o, &gcol, 4); o += 4;
+		std::memcpy(buf + o, &reason, 4); o += 4;
+		std::memcpy(buf + o, &h, 8); o += 8;
+		std::memcpy(buf + o, &celerity, 8);
+		f.append(buf, sizeof(buf));
+	}
+
+	/** @brief Appends one wet_cells.csv row. */
+	static inline void write_wet_cells_row(diag_log::capture_file& f, int print_id, double t_end, int rank,
+	                                       double wet_mean, long wet_at_print)
+	{
+		char buf[256];
+		std::snprintf(buf, sizeof(buf), "%d, %.9f, %d, %.9g, %ld", print_id, t_end, rank, wet_mean, wet_at_print);
+		f.append_row(buf);
+	}
+
+	/** @brief Appends one domain_balance.csv row from the interval's terms. */
+	static inline void write_domain_balance_row(diag_log::capture_file& f, double t_end, double d_storage,
+	                                            double runoff, double inflow, double extbc, double clamp,
+	                                            double swmm_exchange, const double edge_m3[4], double residual)
+	{
+		char buf[512];
+		std::snprintf(buf, sizeof(buf),
+		              "%.9f, %.12e, %.12e, %.12e, %.12e, %.12e, %.12e, %.12e, %.12e, %.12e, %.12e, %.12e",
+		              t_end, d_storage, runoff, inflow, extbc, clamp, swmm_exchange,
+		              edge_m3[0], edge_m3[1], edge_m3[2], edge_m3[3], residual);
+		f.append_row(buf);
+	}
+
+	/** @brief The domain_balance.csv row of a run with driven-stage outfalls: the row above with
+	 *  outfall_backflow_m3 (signed positive INTO the domain, so minus the volume the cells gave
+	 *  up) and outfall_backflow_deficit_m3 (the volume the limiter refused, positive) after
+	 *  swmm_exchange_m3. */
+	static inline void write_domain_balance_row_driven(diag_log::capture_file& f, double t_end, double d_storage,
+	                                                   double runoff, double inflow, double extbc, double clamp,
+	                                                   double swmm_exchange, double outfall_backflow,
+	                                                   double outfall_deficit, const double edge_m3[4], double residual)
+	{
+		char buf[640];
+		std::snprintf(buf, sizeof(buf),
+		              "%.9f, %.12e, %.12e, %.12e, %.12e, %.12e, %.12e, %.12e, %.12e, %.12e, %.12e, %.12e, %.12e, %.12e",
+		              t_end, d_storage, runoff, inflow, extbc, clamp, swmm_exchange, outfall_backflow, outfall_deficit,
+		              edge_m3[0], edge_m3[1], edge_m3[2], edge_m3[3], residual);
+		f.append_row(buf);
+	}
 }
 
 

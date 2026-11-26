@@ -51,13 +51,17 @@ extern "C" int routing_setCouplingNodes(const int* nodeIndex, int n);
 #include <cstring>
 #include <cctype>
 #include <cmath>
+#include <cstdlib>
 #include <vector>
 #include <cstdint>
+#include <cfloat>
+#include <memory>
 #include <filesystem>
 
 #include "constants.h"
 #include "string_utils.h"
 #include "mpi_utils.h"
+#include "diag_log.h"
 #include <sys/stat.h>
 #include <dirent.h>
 
@@ -362,6 +366,171 @@ namespace SWMM_triton
 		return {-1, -1};
 	}
 
+	/** @brief One refusal of the per-node manhole table (swmm_manhole_table).
+	 *
+	 *  `what` is empty when there is no refusal. `line` is the 1-based line of the
+	 *  table the refusal is about, or 0 when it names no line (a coupling node with
+	 *  no row). The caller prefixes the file name.
+	 */
+	struct manhole_table_error_t
+	{
+		int line = 0;
+		std::string what;
+	};
+
+	/** @brief A whole token read as one double: strtod must consume every character. */
+	static inline bool parse_manhole_number(const std::string& tok, double& v)
+	{
+		if (tok.empty()) return false;
+		char* end = nullptr;
+		v = std::strtod(tok.c_str(), &end);
+		return end == tok.c_str() + tok.size();
+	}
+
+	/** @brief Reads a per-node manhole table: one coupling node per line.
+	 *
+	 *  A line is the node name, the diameter in metres and the loss coefficient,
+	 *  whitespace separated. Surrounding whitespace is stripped; blank lines and
+	 *  lines beginning with ';' are skipped; there is no header (the coupling list's
+	 *  rules with two more tokens). Each row's 1-based line number is kept so a
+	 *  refusal can name the line. Stops at the first refusal, which is returned: a
+	 *  line that is not exactly a name and two numbers, a diameter that is not
+	 *  finite or not above zero, or a loss coefficient that is not finite or is
+	 *  negative. A row with only one of the two values is the first of these.
+	 */
+	static inline manhole_table_error_t read_manhole_table(std::istream& in, std::vector<std::string>& names, std::vector<value_t>& diameters, std::vector<value_t>& losses, std::vector<int>& lines)
+	{
+		manhole_table_error_t err;
+		std::string line;
+		int n = 0;
+		while (std::getline(in, line)) {
+			++n;
+			const std::size_t b = line.find_first_not_of(" \t\r");
+			if (b == std::string::npos) continue;
+			const std::size_t e = line.find_last_not_of(" \t\r");
+			const std::string text = line.substr(b, e - b + 1);
+			if (text[0] == ';') continue;
+
+			std::istringstream ss(text);
+			std::vector<std::string> tok;
+			std::string t;
+			while (ss >> t) tok.push_back(t);
+			double d = 0.0, l = 0.0;
+			if (tok.size() != 3 || !parse_manhole_number(tok[1], d) || !parse_manhole_number(tok[2], l)) {
+				err.line = n;
+				err.what = "expected a node name, a diameter in metres and a loss coefficient, found '" + text + "'";
+				return err;
+			}
+			if (!std::isfinite(d) || !(d > 0.0)) {
+				err.line = n;
+				err.what = "the diameter of " + tok[0] + " must be finite and above zero, found '" + tok[1] + "'";
+				return err;
+			}
+			if (!std::isfinite(l) || l < 0.0) {
+				err.line = n;
+				err.what = "the loss coefficient of " + tok[0] + " must be finite and not negative, found '" + tok[2] + "'";
+				return err;
+			}
+			names.push_back(tok[0]);
+			diameters.push_back(static_cast<value_t>(d));
+			losses.push_back(static_cast<value_t>(l));
+			lines.push_back(n);
+		}
+		return err;
+	}
+
+	/** @brief The table's names against the coupling nodes: a name repeated after
+	 *         SWMM's case fold, then a name that is no coupling node. */
+	static inline manhole_table_error_t check_manhole_table_names(const std::vector<std::string>& names, const std::vector<int>& lines, const std::vector<std::string>& coupling_names)
+	{
+		manhole_table_error_t err;
+		const std::pair<int, int> rep_pair = find_repeated_name(names);
+		if (rep_pair.first >= 0) {
+			err.line = lines[rep_pair.second];
+			err.what = "node " + names[rep_pair.second] + " repeats " + names[rep_pair.first] + " on line "
+			           + std::to_string(lines[rep_pair.first]) + " (SWMM compares node names case-insensitively)";
+			return err;
+		}
+		for (std::size_t i = 0; i < names.size(); ++i) {
+			bool found = false;
+			for (std::size_t j = 0; j < coupling_names.size(); ++j)
+				if (swmm_upper(names[i]) == swmm_upper(coupling_names[j])) { found = true; break; }
+			if (!found) {
+				err.line = lines[i];
+				err.what = "node " + names[i] + " is not a coupling node";
+				return err;
+			}
+		}
+		return err;
+	}
+
+	/** @brief Gives each coupling node the two values of the row whose name equals
+	 *         it after SWMM's case fold, in coupling order.
+	 *
+	 *  diameter and loss are indexed by the coupling node's global index, as the
+	 *  constant fill loop's are. Returns the index of the first coupling node with
+	 *  no row, or -1 when every node has one; a node with no row is left untouched.
+	 */
+	static inline int assign_manhole_table(const std::vector<std::string>& coupling_names, const std::vector<std::string>& names, const std::vector<value_t>& diameters, const std::vector<value_t>& losses, std::vector<value_t>& diameter, std::vector<value_t>& loss)
+	{
+		int first_missing = -1;
+		for (std::size_t i = 0; i < coupling_names.size(); ++i) {
+			bool found = false;
+			for (std::size_t j = 0; j < names.size(); ++j) {
+				if (swmm_upper(coupling_names[i]) == swmm_upper(names[j])) {
+					diameter[i] = diameters[j];
+					loss[i] = losses[j];
+					found = true;
+					break;
+				}
+			}
+			if (!found && first_missing < 0) first_missing = static_cast<int>(i);
+		}
+		return first_missing;
+	}
+
+	/** @brief Reads the manhole table at `path` and fills diameter[] and loss[] from it.
+	 *
+	 *  Every rank reads the same file, so every refusal stops every rank with
+	 *  exit(EXIT_FAILURE), naming the file and the line, and none waits in a
+	 *  collective. The solver fills nothing: the table is 1:1 with the coupling
+	 *  nodes or the run stops. Rank 0 warns how many table diameters exceed dx.
+	 */
+	static inline void load_manhole_table(const std::string& path, const std::vector<std::string>& coupling_names, const value_t dx, const int rank, std::vector<value_t>& diameter, std::vector<value_t>& loss)
+	{
+		std::ifstream in(path.c_str());
+		if (!in.is_open()) {
+			std::cerr << ERROR "Cannot read the manhole table " << path << " (swmm_manhole_table)." << std::endl;
+			exit(EXIT_FAILURE);
+		}
+		std::vector<std::string> names;
+		std::vector<value_t> diameters, losses;
+		std::vector<int> lines;
+		manhole_table_error_t err = read_manhole_table(in, names, diameters, losses, lines);
+		if (err.what.empty()) err = check_manhole_table_names(names, lines, coupling_names);
+		if (!err.what.empty()) {
+			std::cerr << ERROR "Manhole table " << path << " line " << err.line << ": " << err.what << "." << std::endl;
+			exit(EXIT_FAILURE);
+		}
+		const int missing = assign_manhole_table(coupling_names, names, diameters, losses, diameter, loss);
+		if (missing >= 0) {
+			std::cerr << ERROR "Manhole table " << path << " has no row for coupling node " << coupling_names[missing]
+			          << ": every coupling node needs a row (swmm_manhole_table)." << std::endl;
+			exit(EXIT_FAILURE);
+		}
+		int above = 0;
+		value_t largest = 0;
+		for (std::size_t j = 0; j < diameters.size(); ++j) {
+			if (diameters[j] > dx) ++above;
+			if (diameters[j] > largest) largest = diameters[j];
+		}
+		if (above > 0 && rank == 0) {
+			std::cerr << WARN "Manhole table: " << above << " of " << diameters.size()
+			          << " diameters are greater than grid resolution (largest " << largest
+			          << " m). This may cause numerical instabilities" << std::endl;
+		}
+	}
+
 	/** @brief The coupled list with no coupling declaration (the legacy branch).
 	 *
 	 *  read_inp_sections followed by resolve_coupling_nodes on an empty declaration:
@@ -544,6 +713,719 @@ namespace SWMM_triton
 	}
 
 
+	// ---------------------------------------------------------------------------
+	// Coupling interval and lag (cfg swmm_coupling_interval, swmm_coupling_lag).
+	//
+	// By default SWMM is stepped once per TRITON step with that step's exchange.
+	// These two keys let an experiment ask what a slower or lagged coupling would
+	// do. With interval N, every TRITON step still applies its own exchange to the
+	// surface, but the volume (exchange_q * dt) is summed per node and SWMM is stepped
+	// once per N steps with the summed dt and the dt-weighted mean exchange_q; the
+	// depths it returns are held for the next N steps. With lag 1 the depths SWMM
+	// returns reach the surface one TRITON step later than they would.
+	//
+	// Every checkpoint must hold a complete coupled state, so the coupling block
+	// forces a SWMM step at the TRITON step that ends a print interval (and at the
+	// last step of the run): the accumulator is then empty and no lagged depth is
+	// pending when the checkpoint is written, and a resume restarts with the same
+	// zeroed state a clean run has at that instant.
+	//
+	// The struct below is the pure bookkeeping (no MPI, no SWMM call) so a unit test
+	// can drive it; triton.h owns the collectives and the swmm_step call. Every rank
+	// holds one and calls it with the same global dt sequence, so the answer to
+	// "does SWMM step now" is the same on every rank, which the gather needs.
+	// ---------------------------------------------------------------------------
+
+	/// Refusal text for a cfg pair outside its legal range, or an empty string
+	/// when both values are legal. Rank 0 prints it and the run aborts.
+	static inline std::string coupling_interval_cfg_error(int interval, int lag)
+	{
+		if (interval < 1)
+			return "swmm_coupling_interval must be an integer >= 1, got " + std::to_string(interval);
+		if (lag != 0 && lag != 1)
+			return "swmm_coupling_lag must be 0 or 1, got " + std::to_string(lag);
+		return std::string();
+	}
+
+	struct coupling_interval_t
+	{
+		int interval = 1;   ///< TRITON steps per SWMM step (cfg swmm_coupling_interval)
+		int lag = 0;        ///< 1: SWMM's depths reach the surface one TRITON step later
+
+		// Carried between TRITON steps. Empty at every checkpoint (carries_state()).
+		int steps = 0;                   ///< TRITON steps accumulated since SWMM last stepped
+		double acc_dt = 0.0;             ///< sum of those steps' dt
+		std::vector<double> acc_qdt;     ///< per local node: sum of exchange_q * dt
+		std::vector<value_t> last_q;     ///< the most recent step's exchange_q, per local node
+		std::vector<value_t> mean_q;     ///< scratch: the interval-mean exchange_q handed to SWMM
+		std::vector<value_t> staged;     ///< scratch: the depths the scatter delivered this step
+		std::vector<value_t> pending;    ///< lag 1: the previous SWMM step's depths, not yet applied
+		bool has_pending = false;
+
+		/// True when either key departs from its default. False selects the
+		/// unchanged one-SWMM-step-per-TRITON-step block of triton.h.
+		bool active() const { return interval != 1 || lag != 0; }
+
+		/// Takes the two cfg values after coupling_interval_cfg_error accepted them.
+		void configure(int interval_, int lag_) { interval = interval_; lag = lag_; }
+
+		/// Sizes the per-node buffers to this rank's local coupled-node count; a
+		/// rank with none keeps empty buffers and still counts steps and dt.
+		void ensure_size(int n)
+		{
+			if ((int)acc_qdt.size() == n) return;
+			acc_qdt.assign(n, 0.0);
+			last_q.assign(n, (value_t)0.0);
+			mean_q.assign(n, (value_t)0.0);
+			staged.assign(n, (value_t)0.0);
+			pending.assign(n, (value_t)0.0);
+		}
+
+		/// Adds one TRITON step: this rank's n exchange_q values and the step's dt.
+		void accumulate(const value_t* q, int n, value_t dt)
+		{
+			ensure_size(n);
+			for (int i = 0; i < n; ++i)
+			{
+				acc_qdt[i] += (double)q[i] * (double)dt;
+				last_q[i] = q[i];
+			}
+			acc_dt += (double)dt;
+			++steps;
+		}
+
+		/// SWMM steps when N TRITON steps have accumulated, or when `drain` forces it.
+		bool step_due(bool drain) const { return drain || steps >= interval; }
+
+		/// The dt handed to swmm_step and written to the side-file, in the width of
+		/// the side-file's record so the replay passes SWMM the same number.
+		value_t interval_dt() const { return (value_t)acc_dt; }
+
+		/// The exchange_q handed to swmm_step: sum(q*dt)/sum(dt) per node. A
+		/// one-step interval passes that step's q unchanged, because (q*dt)/dt is
+		/// not always q in floating point and the one-step case should equal the
+		/// default coupling exactly.
+		value_t* interval_mean(int n)
+		{
+			ensure_size(n);
+			if (steps == 1 || acc_dt <= 0.0) return last_q.data();
+			for (int i = 0; i < n; ++i) mean_q[i] = (value_t)(acc_qdt[i] / acc_dt);
+			return mean_q.data();
+		}
+
+		/// Forgets the accumulated interval, after SWMM has stepped on it.
+		void clear_interval()
+		{
+			std::fill(acc_qdt.begin(), acc_qdt.end(), 0.0);
+			acc_dt = 0.0;
+			steps = 0;
+		}
+
+		/// The buffer the depth scatter writes into on a SWMM-stepping step.
+		value_t* staged_depths(int n) { ensure_size(n); return staged.data(); }
+
+		/// Applies the step's depth outcome to `held` (the per-rank new_depth the next
+		/// exchange reads). stepped is false on a step where SWMM did not step: held
+		/// depths stay (lag 0), or the pending depths are promoted (lag 1).
+		/// Lag 0: a stepped result lands at once. Lag 1: a stepped result waits one
+		/// more TRITON step, and a drain applies the freshest result at once and drops
+		/// the wait, so every checkpoint holds the newest depths.
+		void settle(value_t* held, int n, bool stepped, bool drain)
+		{
+			ensure_size(n);
+			if (lag == 0)
+			{
+				if (stepped) std::copy(staged.begin(), staged.begin() + n, held);
+				return;
+			}
+			if (stepped && drain)
+			{
+				std::copy(staged.begin(), staged.begin() + n, held);
+				has_pending = false;
+				return;
+			}
+			if (has_pending)
+			{
+				std::copy(pending.begin(), pending.begin() + n, held);
+				has_pending = false;
+			}
+			if (stepped)
+			{
+				std::copy(staged.begin(), staged.begin() + n, pending.begin());
+				has_pending = true;
+			}
+		}
+
+		/// True when something this struct holds would be lost at a resume: steps
+		/// accumulated and not yet given to SWMM, or lagged depths not yet applied.
+		bool carries_state() const { return steps != 0 || has_pending; }
+	};
+
+
+	// ---------------------------------------------------------------------------
+	// T1 capture encoders (cfg swmm_diag_steps, swmm_diag_node_path3_per_step,
+	// swmm_diag_links). Each function below turns values already read from the SWMM
+	// getters into the bytes of one record; none calls SWMM, MPI or touches a file, so
+	// test_step_diag_log.cpp checks every layout in a plain process. The writer in
+	// swmm_triton (capture_step_diag) only reads getter outputs after swmm_step and
+	// hands them to these functions, so no capture can change a hydraulic value.
+	// Layouts are those of the shape's section 2 table and erratum E-2: every record
+	// starts with an f64 stamp (the END time of what it covers), which is what
+	// diag_log's positioners read when they truncate a resumed file.
+	// ---------------------------------------------------------------------------
+
+	/// swmm_step_diag.bin: the fixed part of a record is 48 bytes,
+	/// {f64 simtime, f64 dt, i32 trials, i32 n_nonconv, f64 p3_pos, f64 p3_neg,
+	/// f64 link_volume}, and n_nonconv i32 ordinals follow it. The count sits at byte
+	/// 20, so the positioner is counted_block_record_reader(48, 20, 4).
+	static constexpr std::size_t STEP_DIAG_FIXED_BYTES = 48;
+	static constexpr std::size_t STEP_DIAG_COUNT_OFFSET = 20;
+	static constexpr std::size_t STEP_DIAG_ITEM_BYTES = sizeof(int32_t);
+
+	/// Appends `bytes` raw bytes of `p` to `buf`.
+	static inline void step_diag_put(std::vector<char>& buf, const void* p, std::size_t bytes)
+	{
+		const char* c = static_cast<const char*>(p);
+		buf.insert(buf.end(), c, c + bytes);
+	}
+
+	/// One swmm_step_diag.bin record. `ordinals` holds n_nonconv non-outfall ordinals
+	/// (the position among non-outfall nodes in SWMM node-index order, erratum E-10).
+	static inline std::vector<char> encode_step_diag_record(double simtime, double dt, int32_t trials,
+	                                                        int32_t n_nonconv, double p3_pos, double p3_neg,
+	                                                        double link_volume, const int32_t* ordinals)
+	{
+		std::vector<char> b;
+		b.reserve(STEP_DIAG_FIXED_BYTES + (std::size_t)(n_nonconv > 0 ? n_nonconv : 0) * STEP_DIAG_ITEM_BYTES);
+		step_diag_put(b, &simtime, 8);
+		step_diag_put(b, &dt, 8);
+		step_diag_put(b, &trials, 4);
+		step_diag_put(b, &n_nonconv, 4);
+		step_diag_put(b, &p3_pos, 8);
+		step_diag_put(b, &p3_neg, 8);
+		step_diag_put(b, &link_volume, 8);
+		if (n_nonconv > 0) step_diag_put(b, ordinals, (std::size_t)n_nonconv * STEP_DIAG_ITEM_BYTES);
+		return b;
+	}
+
+	/// swmm_node_path3_step.bin (T1c): {f64 simtime, f64 dt, f64[n]} per step.
+	static inline std::size_t node_path3_step_record_bytes(int n) { return 16 + 8 * (std::size_t)n; }
+
+	/// One swmm_node_path3_step.bin record: the step's END time, the dt SWMM was
+	/// stepped with, and the signed path-3 volume (ft3) of each of the n non-outfall nodes.
+	static inline std::vector<char> encode_node_path3_step_record(double simtime, double dt, const double* path3, int n)
+	{
+		std::vector<char> b;
+		b.reserve(node_path3_step_record_bytes(n));
+		step_diag_put(b, &simtime, 8);
+		step_diag_put(b, &dt, 8);
+		if (n > 0) step_diag_put(b, path3, 8 * (std::size_t)n);
+		return b;
+	}
+
+	/// swmm_link_flow_diag.bin (T1d): {f64 simtime, f64[L] flow} per step.
+	static inline std::size_t link_flow_record_bytes(int n_links) { return 8 + 8 * (std::size_t)n_links; }
+
+	/// One swmm_link_flow_diag.bin record: the step's END time and the flow (cfs, link-direction
+	/// sign) of each listed link, in the order of the swmm_link_flow_diag.links sidecar.
+	static inline std::vector<char> encode_link_flow_record(double simtime, const double* flow, int n_links)
+	{
+		std::vector<char> b;
+		b.reserve(link_flow_record_bytes(n_links));
+		step_diag_put(b, &simtime, 8);
+		if (n_links > 0) step_diag_put(b, flow, 8 * (std::size_t)n_links);
+		return b;
+	}
+
+	/// swmm_node_path3.bin (T1b): {f64 t_end, f64[n] pos, f64[n] neg, i32[n] n_nonconv}
+	/// per print interval, n the non-outfall node count.
+	static inline std::size_t node_path3_record_bytes(int n) { return 8 + 20 * (std::size_t)n; }
+
+	/// The per-node interval sums of T1b. They live here, in the writer's own memory,
+	/// and not in solver statics, so no value crosses a SWMM step boundary inside the
+	/// solver. take() writes the interval's record and resets the sums, which is what
+	/// the print-instant row does, so the sums are zero at every checkpoint and a
+	/// resumed process starts them from zero as the clean run does.
+	struct node_path3_interval_t
+	{
+		int                  n = 0;
+		long                 steps = 0;      ///< SWMM steps added since the last take()
+		std::vector<double>  pos;            ///< sum of the positive path-3 terms, per node
+		std::vector<double>  neg;            ///< sum of the negative path-3 terms (<= 0), per node
+		std::vector<int32_t> nonconv;        ///< steps the node ended non-converged
+
+		/// Sizes the sums for n_nodes non-outfall nodes and zeroes them.
+		void reset(int n_nodes)
+		{
+			n = n_nodes;
+			steps = 0;
+			pos.assign((std::size_t)n, 0.0);
+			neg.assign((std::size_t)n, 0.0);
+			nonconv.assign((std::size_t)n, 0);
+		}
+
+		/// Adds one SWMM step: path3[k] for every non-outfall ordinal k, and the n_nc
+		/// ordinals of the nodes left non-converged. Returns false, adding nothing,
+		/// when an ordinal is outside [0, n): the getter's contract makes that
+		/// impossible, so the caller aborts rather than skewing a count.
+		bool add_step(const double* path3, const int32_t* ordinals, int n_nc)
+		{
+			for (int j = 0; j < n_nc; ++j)
+				if (ordinals[j] < 0 || ordinals[j] >= n) return false;
+			for (int k = 0; k < n; ++k)
+			{
+				if (path3[k] > 0.0)      pos[(std::size_t)k] += path3[k];
+				else if (path3[k] < 0.0) neg[(std::size_t)k] += path3[k];
+			}
+			for (int j = 0; j < n_nc; ++j) nonconv[(std::size_t)ordinals[j]] += 1;
+			++steps;
+			return true;
+		}
+
+		/// The record of the interval ending at t_end; the sums are reset.
+		std::vector<char> take(double t_end)
+		{
+			std::vector<char> b;
+			b.reserve(node_path3_record_bytes(n));
+			step_diag_put(b, &t_end, 8);
+			if (n > 0)
+			{
+				step_diag_put(b, pos.data(), 8 * (std::size_t)n);
+				step_diag_put(b, neg.data(), 8 * (std::size_t)n);
+				step_diag_put(b, nonconv.data(), 4 * (std::size_t)n);
+			}
+			reset(n);
+			return b;
+		}
+	};
+
+	/// A sidecar: one name per line, UTF-8, no header (swmm_node_diag.nodes,
+	/// swmm_link_flow_diag.links).
+	static inline std::string format_name_list(const std::vector<std::string>& names)
+	{
+		std::string out;
+		for (const std::string& s : names) { out += s; out += '\n'; }
+		return out;
+	}
+
+	/// Units of the model's flow unit per cubic foot per second, for swmm_FlowUnitsProperty
+	/// (cfs 1, gpm 448.831, mgd 0.64632, cms 0.0283168, lps 28.3168, mld 2.44657); 0 for a
+	/// value outside the enum. swmm_getValue(swmm_LINK_FLOW) returns the model's flow unit,
+	/// and swmm_link_flow_diag.bin is in cfs (erratum E-11).
+	static inline double swmm_flow_units_per_cfs(int flow_units)
+	{
+		switch (flow_units)
+		{
+			case swmm_CFS: return 1.0;
+			case swmm_GPM: return 448.831;
+			case swmm_MGD: return 0.64632;
+			case swmm_CMS: return 0.0283168;
+			case swmm_LPS: return 28.3168;
+			case swmm_MLD: return 2.44657;
+			default:       return 0.0;
+		}
+	}
+
+	/// A flow in the model's flow unit as cfs, the sign kept. `ok` is false (result 0) for
+	/// an unknown unit.
+	static inline double swmm_flow_to_cfs(double flow, int flow_units, bool& ok)
+	{
+		const double per_cfs = swmm_flow_units_per_cfs(flow_units);
+		ok = per_cfs > 0.0;
+		return ok ? flow / per_cfs : 0.0;
+	}
+
+	/// The links T1d writes. key "ALL" selects every link in SWMM link-index order;
+	/// otherwise `listed` (the names of the file the key points at, file order) are
+	/// matched to `all_links` case-insensitively, as SWMM's own lookup does, and the
+	/// engine's spelling is returned. Returns an empty vector and sets `err` when a
+	/// name is not a link of the model, a name repeats, or the list is empty. The
+	/// returned names are in the order they are written, so the position of a name in
+	/// all_links is its SWMM link index (`indices`, parallel to the result).
+	static inline std::vector<std::string> select_diag_links(const std::string& key,
+	                                                         const std::vector<std::string>& listed,
+	                                                         const std::vector<std::string>& all_links,
+	                                                         std::vector<int>& indices, std::string& err)
+	{
+		std::vector<std::string> out;
+		indices.clear();
+		err.clear();
+		if (key == "ALL")
+		{
+			out = all_links;
+			for (std::size_t i = 0; i < all_links.size(); ++i) indices.push_back((int)i);
+			return out;
+		}
+		if (listed.empty()) { err = "the swmm_diag_links list names no link"; return out; }
+		const std::pair<int, int> rep = find_repeated_name(listed);
+		if (rep.first >= 0) { err = "swmm_diag_links names \"" + listed[rep.second] + "\" twice"; return std::vector<std::string>(); }
+		for (const std::string& name : listed)
+		{
+			int found = -1;
+			for (std::size_t i = 0; i < all_links.size(); ++i)
+				if (swmm_upper(all_links[i]) == swmm_upper(name)) { found = (int)i; break; }
+			if (found < 0) { err = "swmm_diag_links names \"" + name + "\", which is not a link of the SWMM model"; indices.clear(); return std::vector<std::string>(); }
+			out.push_back(all_links[(std::size_t)found]);
+			indices.push_back(found);
+		}
+		return out;
+	}
+
+
+	// ---------------------------------------------------------------------------
+	// Driven-stage open-water outfalls (cfg swmm_driven_outfalls).
+	//
+	// A SWMM OUTFALL (type FIXED) named in the list stays an outfall: it is not a
+	// coupling node, has no exchange slot, and neither exchange kernel sees it.
+	// Before every SWMM step TRITON writes its fixed stage through the engine's own
+	// setter (swmm_setValue(swmm_NODE_HEAD), which sets Outfall.fixedStage and
+	// nothing else), the water-surface elevation of the cell that holds it, or the
+	// outfall's invert when that cell is drier than hextra. After the step TRITON
+	// reads the one connected link's flow: discharge to the open water leaves the
+	// domain and touches no cell, backflow is taken from the cell by the one-node
+	// manhole kernel's own rule (driven_outfall_backflow_cell below).
+	//
+	// Everything in this block is pure: no MPI, no engine call, no file. The class
+	// below owns the collectives, the engine calls and the capture file, and the
+	// unit tests (test_driven_outfall.cpp) drive these functions in a plain process.
+	// With the key absent none of it runs.
+	// ---------------------------------------------------------------------------
+
+	/// outfall_stage.bin magic: ASCII "DOS1", most-significant byte first as the other
+	/// capture magics of diag_log.h.
+	static constexpr int32_t MAGIC_OUTFALL_STAGE = 0x444F5331;
+	static const char* const OUTFALL_STAGE_NAME = "outfall_stage.bin";
+	static const char* const OUTFALL_STAGE_NODES_NAME = "outfall_stage.nodes";
+
+	/// One refusal of the driven-outfall list. `what` is empty when there is none; `line`
+	/// is the 1-based list-file line the refusal is about, or 0 when it names no line.
+	struct driven_outfall_error_t
+	{
+		int line = 0;
+		std::string what;
+	};
+
+	/// The [OUTFALLS] data lines of an .inp as (name, TYPE upper case), file order, with
+	/// SWMM's section rule and tokenizer (the third token of a line is the outfall type).
+	static inline void read_inp_outfall_types(std::istream& in, std::vector<std::string>& names, std::vector<std::string>& types)
+	{
+		bool in_section = false;
+		std::string line;
+		while (std::getline(in, line)) {
+			const std::vector<std::string> tok = swmm_inp_tokens(line);
+			if (tok.empty()) continue;
+			if (!tok[0].empty() && tok[0][0] == '[') {
+				in_section = swmm_upper(tok[0]).rfind("[OUTFALL", 0) == 0;
+				continue;
+			}
+			if (in_section && tok.size() >= 3) {
+				names.push_back(tok[0]);
+				types.push_back(swmm_upper(tok[2]));
+			}
+		}
+	}
+
+	/// A conduit's end nodes as the .inp states them: SWMM reverses a conduit whose slope
+	/// is negative under dynamic wave routing and swaps its two end nodes, but the flow
+	/// the engine API returns keeps the .inp orientation, so the sign of a driven
+	/// outfall's link flow is decided from these names and not from the engine's ends.
+	struct inp_conduit_ends_t
+	{
+		std::vector<std::string> names, from, to;
+	};
+
+	/// The [CONDUITS] data lines of an .inp: name, from node, to node (file order).
+	static inline inp_conduit_ends_t read_inp_conduit_ends(std::istream& in)
+	{
+		inp_conduit_ends_t r;
+		bool in_section = false;
+		std::string line;
+		while (std::getline(in, line)) {
+			const std::vector<std::string> tok = swmm_inp_tokens(line);
+			if (tok.empty()) continue;
+			if (!tok[0].empty() && tok[0][0] == '[') {
+				in_section = swmm_upper(tok[0]).rfind("[CONDUIT", 0) == 0;
+				continue;
+			}
+			if (in_section && tok.size() >= 3) {
+				r.names.push_back(tok[0]);
+				r.from.push_back(tok[1]);
+				r.to.push_back(tok[2]);
+			}
+		}
+		return r;
+	}
+
+	/// +1 when a positive flow the engine API returns for the link runs INTO the node
+	/// `outfall`, -1 when it runs out of it, 0 when the link is a conduit that the .inp
+	/// does not join to the outfall. `link_name` is the engine's name of the link.
+	static inline int driven_outfall_link_sign(const inp_conduit_ends_t& ends, const std::string& link_name,
+	                                           const std::string& outfall)
+	{
+		for (std::size_t i = 0; i < ends.names.size(); ++i) {
+			if (swmm_upper(ends.names[i]) != swmm_upper(link_name)) continue;
+			if (swmm_upper(ends.to[i]) == swmm_upper(outfall))   return 1;
+			if (swmm_upper(ends.from[i]) == swmm_upper(outfall)) return -1;
+			return 0;
+		}
+		return 2;   // not a conduit of the .inp: the caller takes the engine's own ends
+	}
+
+	/// The driven-outfall list against what every rank can read from the .inp: a name
+	/// repeated after SWMM's case fold; then, in list order, a name that is no OUTFALL
+	/// node of the model; an outfall whose type is not FIXED; a node that is also a
+	/// coupling node; a node with no [COORDINATES] entry. Returns the first refusal.
+	/// The refusals that need the engine (the node's existence, its link count) are
+	/// made in init_swmm on rank 0.
+	static inline driven_outfall_error_t
+	check_driven_outfalls(const std::vector<std::string>& names, const std::vector<int>& lines,
+	                      const std::vector<std::string>& outfall_names, const std::vector<std::string>& outfall_types,
+	                      const std::vector<std::string>& coupling_names, const std::vector<std::string>& coord_names)
+	{
+		driven_outfall_error_t err;
+		const std::pair<int, int> rep = find_repeated_name(names);
+		if (rep.first >= 0) {
+			err.line = lines[rep.second];
+			err.what = "node " + names[rep.second] + " repeats " + names[rep.first] + " on line "
+			           + std::to_string(lines[rep.first]) + " (SWMM compares node names case-insensitively)";
+			return err;
+		}
+		for (std::size_t i = 0; i < names.size(); ++i) {
+			const std::string up = swmm_upper(names[i]);
+			int found = -1;
+			for (std::size_t j = 0; j < outfall_names.size(); ++j)
+				if (swmm_upper(outfall_names[j]) == up) { found = static_cast<int>(j); break; }
+			if (found < 0) {
+				err.line = lines[i];
+				err.what = "node " + names[i] + " is not an OUTFALL node of the SWMM model";
+				return err;
+			}
+			if (outfall_types[found] != "FIXED") {
+				err.line = lines[i];
+				err.what = "node " + names[i] + " is a SWMM OUTFALL of type " + outfall_types[found]
+				           + "; swmm_driven_outfalls lists outfalls of type FIXED only";
+				return err;
+			}
+			for (const std::string& c : coupling_names)
+				if (swmm_upper(c) == up) {
+					err.line = lines[i];
+					err.what = "node " + names[i] + " is also a coupling node; a driven outfall is never one";
+					return err;
+				}
+			bool has_coord = false;
+			for (const std::string& c : coord_names)
+				if (swmm_upper(c) == up) { has_coord = true; break; }
+			if (!has_coord) {
+				err.line = lines[i];
+				err.what = "node " + names[i] + " has no [COORDINATES] entry";
+				return err;
+			}
+		}
+		return err;
+	}
+
+	/// The rank whose strip holds global interior row `row` of the row-striped
+	/// decomposition (`interior_rows[r]` is rank r's interior row count, the partition's
+	/// part_dims[r].first less the two ghost rows). Sets `first_row` to the first global
+	/// row of that strip. Returns -1 and a `first_row` past the grid when the row is
+	/// outside it. The rule of process_swmm_node_locations, kept in one place.
+	static inline int strip_owner(int row, const std::vector<int>& interior_rows, int& first_row)
+	{
+		int start = 0;
+		for (std::size_t r = 0; r < interior_rows.size(); ++r) {
+			if (row >= start && row < start + interior_rows[r]) { first_row = start; return static_cast<int>(r); }
+			start += interior_rows[r];
+		}
+		first_row = start;
+		return -1;
+	}
+
+	/// The stage TRITON gives a driven outfall: the water-surface elevation of its cell,
+	/// z_cell + h, where the cell is wet by the surface solver's own test (h >= hextra),
+	/// and the outfall's invert where it is not. Metres.
+	static inline double driven_outfall_stage(double h, double hextra, double z_cell, double invert)
+	{
+		return h >= hextra ? z_cell + h : invert;
+	}
+
+	/// A stage in metres as the engine's setter expects it: in the model's length unit.
+	/// A US-flow model keeps its lengths in feet (swmm_engine_length_m is the inverse).
+	static inline double driven_stage_to_model_units(double stage_m, bool us)
+	{
+		return us ? stage_m / 0.3048 : stage_m;
+	}
+
+	/// Cubic metres per second per unit of the model's flow unit (CFS, GPM, MGD, CMS,
+	/// LPS, MLD); 0 for a value outside the enum. The engine returns a link flow in the
+	/// model's flow unit, and CMS is the identity, so a metric model's flows arrive
+	/// unrounded.
+	static inline double swmm_flow_units_m3s_per_unit(int flow_units)
+	{
+		switch (flow_units)
+		{
+			case swmm_CFS: return 0.028316846592;
+			case swmm_GPM: return 3.785411784e-3 / 60.0;
+			case swmm_MGD: return 3785.411784 / 86400.0;
+			case swmm_CMS: return 1.0;
+			case swmm_LPS: return 1.0e-3;
+			case swmm_MLD: return 1000.0 / 86400.0;
+			default:       return 0.0;
+		}
+	}
+
+	/** @brief One driven outfall's cell: the backflow the sewer pushes back through the
+	 *  outfall conduit taken from the surface, with the one-node manhole kernel's rule
+	 *  (exchange_one_coupled_cell, count == 1, statement for statement).
+	 *
+	 *  @param q_back backflow rate, m3/s, positive, removed from the cell
+	 *  @param hij    the cell's depth; on return its depth after the removal
+	 *  @param qx,qy  the cell's momenta; zeroed where the cell ends below hextra
+	 *  @param applied on return the rate actually removed, m3/s, positive: q_back, or
+	 *                 hold*dx*dx/dt where the cell ended below EPS12 and was set to
+	 *                 zero (the removal then takes what the cell had, never more)
+	 *  A cell with q_back <= 0 is not touched by the caller.
+	 */
+	template<typename T>
+	KOKKOS_INLINE_FUNCTION void driven_outfall_backflow_cell(T q_back, T dx, T dt, T hextra, T& hij, T& qx, T& qy, T& applied)
+	{
+		T flow = -q_back;
+		T hold = hij;
+		T h_src = (flow * dt) / (dx * dx);
+		hij += h_src;
+
+		//if water is below hextra, velocities are removed
+		if (hij < hextra)
+		{
+			//negative water removed
+			if (hij < EPS12)
+			{
+				hij = 0.0;
+				flow = -hold * dx * dx / dt;
+			}
+			qx = 0.0;
+			qy = 0.0;
+		}
+		applied = -flow;
+	}
+
+	/// outfall_stage.bin: header {int32 magic, version, value_width, n_items} (diag_log),
+	/// then per SWMM step {f64 simtime, f64 dt, f64 stage_m[n], f64 q_out_m3s[n],
+	/// f64 q_back_applied_m3s[n]}. simtime is the END time of the TRITON step the SWMM
+	/// step was taken on, the side-file's stamp, so diag_log's positioner can read it.
+	static inline std::size_t outfall_stage_record_bytes(int n) { return 16 + 24 * (std::size_t)n; }
+
+	/// One outfall_stage.bin record. q_out is positive for discharge to the open water
+	/// and negative for backflow; q_back_applied is the (positive) backflow rate the
+	/// surface actually gave up.
+	static inline std::vector<char> encode_outfall_stage_record(double simtime, double dt, const double* stage_m,
+	                                                           const double* q_out_m3s, const double* q_back_applied_m3s,
+	                                                           int n)
+	{
+		std::vector<char> b;
+		b.reserve(outfall_stage_record_bytes(n));
+		step_diag_put(b, &simtime, 8);
+		step_diag_put(b, &dt, 8);
+		if (n > 0) {
+			step_diag_put(b, stage_m, 8 * (std::size_t)n);
+			step_diag_put(b, q_out_m3s, 8 * (std::size_t)n);
+			step_diag_put(b, q_back_applied_m3s, 8 * (std::size_t)n);
+		}
+		return b;
+	}
+
+	/// The inverse: reads one record of n outfalls from `b` (outfall_stage_record_bytes(n)
+	/// bytes) into the three output arrays and returns its stamp.
+	static inline double decode_outfall_stage_record(const char* b, int n, double* stage_m, double* q_out_m3s,
+	                                                 double* q_back_applied_m3s, double* dt)
+	{
+		double simtime = 0.0;
+		std::memcpy(&simtime, b, 8);
+		if (dt) std::memcpy(dt, b + 8, 8);
+		const char* p = b + 16;
+		if (n > 0) {
+			std::memcpy(stage_m, p, 8 * (std::size_t)n);
+			std::memcpy(q_out_m3s, p + 8 * (std::size_t)n, 8 * (std::size_t)n);
+			std::memcpy(q_back_applied_m3s, p + 16 * (std::size_t)n, 8 * (std::size_t)n);
+		}
+		return simtime;
+	}
+
+	/// A record walker that reads the first `limit` records and then reports the end of
+	/// the file, so diag_log::position_binary truncates to exactly `limit` records (and
+	/// validates the header on the way). The resume uses it because each SWMM step's
+	/// outfall record pairs one to one with that step's exchange side-file record, so the
+	/// side-file's own count is the authority for how many records belong to the
+	/// resumed segment's past.
+	static inline diag_log::record_reader outfall_stage_count_reader(int n, long limit)
+	{
+		const std::size_t bytes = outfall_stage_record_bytes(n);
+		auto seen = std::make_shared<long>(0);
+		return [bytes, limit, seen](std::istream& in, double& stamp) -> bool {
+			if (*seen >= limit) return false;
+			std::vector<char> buf(bytes);
+			in.read(buf.data(), (std::streamsize)bytes);
+			if (in.gcount() != (std::streamsize)bytes) return false;
+			std::memcpy(&stamp, buf.data(), sizeof(double));
+			++(*seen);
+			return true;
+		};
+	}
+
+	/// What one process holds of the driven-outfall list and its per-step state.
+	/// Everything here is empty with the key absent or listing no node.
+	struct driven_outfalls_t
+	{
+		std::string                 key;          ///< the cfg value
+		std::vector<std::string>    names;        ///< list order, as written
+		std::vector<int>            lines;        ///< each name's 1-based list line
+		std::vector<int>            cell_row;     ///< global interior row of each node's cell
+		std::vector<int>            cell_col;     ///< global interior column
+		std::vector<int>            owner;        ///< the rank whose strip holds the cell
+		std::vector<int>            pos;          ///< flat local index into h (swmm_pos_arr form) at the owner, -1 elsewhere
+		std::vector<double>         invert_m;     ///< every rank (broadcast from rank 0), metres
+		std::vector<double>         z_cell;       ///< the owner's DEM value at the cell, metres (triton.h fills)
+
+		// Per-step values. stage_local/hold_local are the owner's reads of this step
+		// (zero on every other rank); work_send/work_recv carry the one reduction.
+		std::vector<double>         stage_local, hold_local;
+		std::vector<double>         work_send, work_recv;
+		std::vector<double>         q_back_req;   ///< rank 0 after the step, every rank after the scatter: backflow requested, m3/s
+		std::vector<double>         held_q_back;  ///< every rank: the requested rate held for the TRITON steps until the next SWMM step
+		std::vector<double>         resume_q_back;///< rank 0: the last kept record's requested rate at a resume
+		double                      step_applied_m3 = 0.0;   ///< this rank's applied backflow volume of the TRITON step just run
+		double                      step_deficit_m3 = 0.0;   ///< this rank's refused volume of that step
+
+		// Rank 0 only: the engine's side.
+		std::vector<std::string>    engine_names;
+		std::vector<int>            node_idx;     ///< swmm_getIndex of each outfall
+		std::vector<int>            link_idx;     ///< its one connected link
+		std::vector<int>            link_sign;    ///< +1: a positive API flow runs into the outfall; -1: out of it
+		std::vector<double>         stage_m, hold_m, q_out_m3s, q_back_applied_m3s;
+		bool                        us_units = false;
+		double                      flow_m3s_per_unit = 1.0;
+
+		int  n() const { return static_cast<int>(names.size()); }
+		/// Sizes every per-outfall vector once the list is known.
+		void size_state()
+		{
+			const std::size_t k = names.size();
+			invert_m.assign(k, 0.0);
+			z_cell.assign(k, 0.0);
+			stage_local.assign(k, 0.0);
+			hold_local.assign(k, 0.0);
+			work_send.assign(2 * k, 0.0);
+			work_recv.assign(2 * k, 0.0);
+			q_back_req.assign(k, 0.0);
+			held_q_back.assign(k, 0.0);
+			resume_q_back.assign(k, 0.0);
+			stage_m.assign(k, 0.0);
+			hold_m.assign(k, 0.0);
+			q_out_m3s.assign(k, 0.0);
+			q_back_applied_m3s.assign(k, 0.0);
+		}
+	};
+
+
 	class swmm_triton	/**< Main class for SWMM coupling. */
 	{
 
@@ -561,7 +1443,8 @@ namespace SWMM_triton
 		/// false, which keeps the stop there. swmm_node_rim_from_dem only labels
 		/// the rims init_swmm prints; triton.h applies the DEM rim.
 		/// swmm_coupling_nodes is the coupling declaration (empty: legacy).
-		void initialize(int rank, int size, std::string inp_filename, std::string project_dir, std::string output_folder, const value_t  xll, const value_t  yll, const value_t  dx, const int global_rows, const int global_cols, const MpiUtils::partition_data_t pd, const value_t manhole_diameter, const value_t manhole_loss, const bool swmm_snapshot_disable, const bool swmm_snapshot_keep_all, const bool swmm_snapshot_keep_previous = false, const bool swmm_node_rim_from_dem = false, const std::string& swmm_coupling_nodes = std::string(), const bool swmm_snapshot_failed_replay = false);
+		/// swmm_driven_outfalls is the driven-stage outfall list (empty: none).
+		void initialize(int rank, int size, std::string inp_filename, std::string project_dir, std::string output_folder, const value_t  xll, const value_t  yll, const value_t  dx, const int global_rows, const int global_cols, const MpiUtils::partition_data_t pd, const value_t manhole_diameter, const value_t manhole_loss, const bool swmm_snapshot_disable, const bool swmm_snapshot_keep_all, const bool swmm_snapshot_keep_previous = false, const bool swmm_node_rim_from_dem = false, const std::string& swmm_coupling_nodes = std::string(), const bool swmm_snapshot_failed_replay = false, const std::string& swmm_manhole_table = std::string(), const std::string& swmm_driven_outfalls = std::string());
 
 
 		void end_swmm(std::string output_dir);
@@ -580,6 +1463,73 @@ namespace SWMM_triton
 		void log_exchange_step(value_t dt, const value_t* gq);   ///< append one step's (dt, exchange_q) record
 		void flush_exchange_log();                               ///< flush (called at each checkpoint write)
 		void close_exchange_log();                               ///< close (called at end_swmm)
+
+		/// SWMM-side diagnostics-capture files (rank 0 writes them), declared by the
+		/// capture that owns each file. They are opened by the same two events that
+		/// open the exchange side-file: open_exchange_log_truncate (clean start) and
+		/// position_exchange_log (either resume route), so the capture files and the
+		/// side-file agree on where the live segment starts. An empty list, the state
+		/// while no capture is declared, makes both hooks do nothing.
+		std::vector<diag_log::capture_file*> diag_files;
+
+		/// T1 capture of the SWMM step (cfg swmm_diag_steps, swmm_diag_node_path3_per_step,
+		/// swmm_diag_links). Rank 0 only; every method returns at once on another rank.
+		///
+		/// declare_step_diag runs once per process after init_swmm and BEFORE the clean
+		/// start or either resume route opens diag_files: it lists the nodes and links
+		/// from the engine, writes the two sidecars (swmm_node_diag.nodes,
+		/// swmm_link_flow_diag.links), declares each enabled file and adds it to
+		/// diag_files. With every toggle off it declares nothing, so no file exists.
+		void declare_step_diag(bool steps, bool node_path3_per_step, const std::string& links_key);
+
+		/// True when a T1 file was declared.
+		bool step_diag_enabled() const { return step_diag_active_; }
+
+		/// True when this TRITON step stepped SWMM and a T1 file is declared: the one
+		/// condition the per-step T1 row of triton.h opens its DIAG_TIME bracket on.
+		bool step_diag_due() const { return step_diag_active_ && stepped_this_step; }
+
+		/// True when the T1b interval file is declared (the print-instant row's condition).
+		bool node_path3_enabled() const { return sd_b_; }
+
+		/// Reads the getters of the SWMM step that just returned and writes the T1a,
+		/// T1c and T1d records of it, adding the step to the T1b interval sums.
+		/// step_end_time is the END time of the TRITON step (simtime + dt, because the
+		/// call precedes simtime += dt); swmm_dt is the dt SWMM was stepped with. It
+		/// writes nothing on a step where SWMM did not step.
+		void capture_step_diag(double step_end_time, double swmm_dt);
+
+		/// Writes the T1b record of the interval ending at t_end and resets the sums.
+		/// The print-instant row calls it every print instant; with only_if_pending a
+		/// final partial interval with no SWMM step in it writes nothing (the
+		/// end-of-run close row).
+		void write_node_path3_interval(double t_end, bool only_if_pending = false);
+
+		// --- driven-stage open-water outfalls (cfg swmm_driven_outfalls) ------------
+		// The list and the per-step state are in `driven`; every method below does
+		// nothing when it lists no node. The collectives that move the stages and the
+		// backflow between ranks are issued by triton.h (see driven_outfall_* there).
+
+		/// What this process holds of the list and its per-step state.
+		driven_outfalls_t driven;
+
+		/// True when the key listed at least one outfall (a key naming an empty list file
+		/// lists none, and then no code of this block runs). The same on every rank.
+		bool driven_active() const { return !driven.names.empty(); }
+
+		/// Rank 0: writes each outfall's stage (metres, `stage_m[n]`) through the engine's
+		/// setter, before the swmm_step the stages belong to, and keeps the stages and the
+		/// surface depths they were read from (`hold_m[n]`) for the step's record.
+		void set_driven_stages(const double* stage_m, const double* hold_m);
+
+		/// Rank 0, directly after swmm_step: reads each outfall's connected link flow,
+		/// forms the backflow the surface is asked for and the part of it the cell can give
+		/// (driven_outfall_backflow_cell on the depth the stage was read from), and appends
+		/// the step's outfall_stage.bin record. step_end_time is simtime + dt of the TRITON
+		/// step, swmm_dt the dt SWMM was stepped with, triton_dt the dt of the TRITON step
+		/// the backflow is first applied on (the same number unless the coupling interval
+		/// is above 1). Leaves the requested rates in driven.q_back_req.
+		void log_driven_flows(double step_end_time, double swmm_dt, double triton_dt, double dx, double hextra);
 
 		// --- full-precision state snapshot (bounds the resume cost) ---------
 		// The replay above is exact but its cost grows with t_k, and the GPU sits
@@ -666,6 +1616,17 @@ namespace SWMM_triton
 		int num_of_swmm_nodes = 0; /**< Number of SWMM total nodes */
 		int global_num_of_swmm_links = 0; /**< Number of (full domain) SWMM nodes connected to the surface */
 
+		/// Coupling interval and lag state (cfg swmm_coupling_interval, swmm_coupling_lag).
+		/// Inactive at the defaults, which keeps triton.h on its one-SWMM-step-per-
+		/// TRITON-step block.
+		coupling_interval_t coupling_interval;
+
+		/// True when SWMM stepped in the current TRITON step. It is true on every
+		/// step at the defaults (the initial value is never changed there); only the
+		/// interval/lag block of triton.h sets it false, on a step it skips SWMM. A
+		/// per-SWMM-step writer reads it to write only on a step where SWMM stepped.
+		bool stepped_this_step = true;
+
 		std::vector<value_t> x;
 		std::vector<value_t> y;
 		std::vector<std::string> nodeID;
@@ -729,10 +1690,55 @@ namespace SWMM_triton
 		/// consumer, try_restore_state_snapshot, runs after initialize returns.
 		bool snapshot_failed_replay = false;
 
+		/// The output folder root (project/output/), where the T1 capture files and
+		/// sidecars are written beside performance.txt. Set by init_swmm on rank 0.
+		std::string capture_dir_;
+
+		/// T1 capture state (rank 0). One capture_file per file, registered in
+		/// diag_files by declare_step_diag; sd_a_ is T1a, sd_b_ T1b, sd_c_ T1c, sd_d_ T1d.
+		diag_log::capture_file cf_step_, cf_node_path3_, cf_node_path3_step_, cf_link_flow_;
+		bool step_diag_active_ = false;
+		bool sd_a_ = false, sd_b_ = false, sd_c_ = false, sd_d_ = false;
+		int sd_n_nodes_ = 0;                       ///< non-outfall node count (the sidecar's line count)
+		std::vector<double>  sd_path3_;            ///< per-node path-3 volume of the step just read
+		std::vector<int32_t> sd_nonconv_;          ///< non-converged ordinals of the step just read
+		node_path3_interval_t sd_interval_;        ///< T1b sums since the last print instant
+		std::vector<int>     sd_link_idx_;         ///< SWMM link index of each T1d column
+		std::vector<double>  sd_link_flow_;        ///< T1d flows of the step just read, in cfs
+		double               sd_flow_per_cfs_ = 1.0; ///< the model's flow units per cfs (T1d conversion)
+
 		/// Latched from swmm_node_rim_from_dem. Read only by init_swmm, to label the
 		/// SWMM rims it prints as replaced when triton.h is about to set every rim
 		/// from the DEM instead. False keeps SWMM's rims.
 		bool node_rim_from_dem = false;
+
+		/// Driven-stage outfalls (rank 0): the append stream of outfall_stage.bin and its
+		/// path. Opened beside the exchange side-file (a clean start or either resume
+		/// route), flushed with it at each checkpoint write, closed with it.
+		std::string outfall_stage_path_;
+		std::ofstream outfall_stage_log_;
+
+		/// Reads the list file named by `key`, checks it against the .inp every rank
+		/// reads, and fills `driven` (names, lines). Every refusal stops every rank with
+		/// exit(EXIT_FAILURE) naming the file, the line and the node.
+		void read_driven_outfalls(const std::string& inp_filename, const inp_coupled_list_t& parsed);
+
+		/// Places each listed outfall in the grid: its global cell, the owning rank and
+		/// the owner's flat index. Refuses (every rank, exit(EXIT_FAILURE), naming the
+		/// node) a cell outside the grid, a cell that also holds a coupling node or
+		/// another listed outfall.
+		void process_driven_outfall_locations(const value_t xll, const value_t yll, const value_t dx,
+		                                      const int global_rows, const int global_cols,
+		                                      const MpiUtils::partition_data_t pd);
+
+		/// Rank 0, after swmm_open: the engine's side of the list (node, one connected
+		/// link and its orientation, invert, flow unit). Refuses with MPI_Abort a name that
+		/// is no SWMM node, a node that is no OUTFALL, and an outfall with not exactly one
+		/// connected link.
+		void init_driven_outfalls_engine(const std::string& inp_filename, const bool us_units);
+
+		/// Rank 0: writes the outfall_stage.nodes sidecar (names in list order).
+		void write_driven_sidecar();
 
 		std::string snapshot_path_for(int checkpoint_id) const;
 
@@ -758,7 +1764,7 @@ namespace SWMM_triton
 
 		int calc_swmm_node_row(value_t  node_y, value_t  yllc, value_t  cell_size_, int nrows);
 
-		void read_inp_file(std::string inp_filename, const value_t  dx, const value_t manhole_diameter, const value_t manhole_loss);
+		void read_inp_file(std::string inp_filename, const value_t  dx, const value_t manhole_diameter, const value_t manhole_loss, const std::string& manhole_table);
 
 
 		void process_swmm_node_locations(const value_t  xll, const value_t  yll, const value_t  dx, const int global_rows, const int global_cols, const MpiUtils::partition_data_t pd);
@@ -789,7 +1795,7 @@ namespace SWMM_triton
 
 
 
-	void swmm_triton::initialize(int rank, int size, std::string inp_filename, std::string project_dir, std::string output_folder, const value_t  xll, const value_t  yll, const value_t  dx, const int global_rows, const int global_cols, const MpiUtils::partition_data_t pd, const value_t manhole_diameter, const value_t manhole_loss, const bool swmm_snapshot_disable, const bool swmm_snapshot_keep_all, const bool swmm_snapshot_keep_previous, const bool swmm_node_rim_from_dem, const std::string& swmm_coupling_nodes, const bool swmm_snapshot_failed_replay)
+	void swmm_triton::initialize(int rank, int size, std::string inp_filename, std::string project_dir, std::string output_folder, const value_t  xll, const value_t  yll, const value_t  dx, const int global_rows, const int global_cols, const MpiUtils::partition_data_t pd, const value_t manhole_diameter, const value_t manhole_loss, const bool swmm_snapshot_disable, const bool swmm_snapshot_keep_all, const bool swmm_snapshot_keep_previous, const bool swmm_node_rim_from_dem, const std::string& swmm_coupling_nodes, const bool swmm_snapshot_failed_replay, const std::string& swmm_manhole_table, const std::string& swmm_driven_outfalls)
 	{
 		rank_=rank;
 		size_=size;
@@ -799,15 +1805,19 @@ namespace SWMM_triton
 		this->snapshot_failed_replay = swmm_snapshot_failed_replay;
 		this->node_rim_from_dem = swmm_node_rim_from_dem;
 		this->coupling_nodes_key = swmm_coupling_nodes;
+		this->driven.key = swmm_driven_outfalls;
 
-		read_inp_file(inp_filename,dx, manhole_diameter, manhole_loss);
+		read_inp_file(inp_filename,dx, manhole_diameter, manhole_loss, swmm_manhole_table);
 		process_swmm_node_locations(xll, yll, dx, global_rows, global_cols, pd);
+		// Branches entered only with a key: the driven-outfall list, and its cells.
+		if (!swmm_driven_outfalls.empty() && driven_active())
+			process_driven_outfall_locations(xll, yll, dx, global_rows, global_cols, pd);
 		init_swmm(project_dir, inp_filename, swmm_snapshot_disable);
 	}
 
 
 
-	void swmm_triton::read_inp_file(std::string inp_filename, const value_t  dx, const value_t manhole_diameter, const value_t manhole_loss)
+	void swmm_triton::read_inp_file(std::string inp_filename, const value_t  dx, const value_t manhole_diameter, const value_t manhole_loss, const std::string& manhole_table)
 	{
 
 		std::ifstream infile(inp_filename.c_str());
@@ -874,6 +1884,9 @@ namespace SWMM_triton
 		}
 		nodeID = parsed.names;
 
+		// The driven-outfall list: read only with the key set.
+		if (!driven.key.empty()) read_driven_outfalls(inp_filename, parsed);
+
 		num_of_swmm_nodes=nodeID_all.size();
 		global_num_of_swmm_links=nodeID.size();
 		int nJunctions=junctionID_all.size();
@@ -916,6 +1929,15 @@ namespace SWMM_triton
 				  }
 			 }
 		}
+		// With swmm_manhole_table set, each coupling node takes the two values of its
+		// table row and the two constants are not read for any node; this happens
+		// before process_swmm_node_locations, so each value travels with its node to
+		// the one rank that owns it. With the key empty the loop below is the
+		// constant fill every earlier build ran.
+		if (!manhole_table.empty()) {
+			load_manhole_table(manhole_table, nodeID, dx, rank_, diameter, loss);
+		}
+		else {
 	//to be changed in the future, mainly the diameter
 		for (int i = 0; i < global_num_of_swmm_links; i++) {
 			loss[i]=manhole_loss;
@@ -927,6 +1949,7 @@ namespace SWMM_triton
 			if (rank_ == 0){
 				std::cerr << WARN "Manhole diameter is greater than grid resolution. This may cause numerical instabilities" << std::endl;
 			}
+		}
 		}
 
 		if (rank_ == 0){
@@ -1092,6 +2115,7 @@ namespace SWMM_triton
 			std::string filenameWithoutExtension = filenameWithoutPath.substr(0, filenameWithoutPath.rfind("."));
 
 			std::string root_dir(project_dir + "/" + output_folder + "/");
+			capture_dir_ = root_dir;
 			std::string output_dir_swmm = project_dir + "/" + output_folder + "/swmm/";
 
 
@@ -1274,9 +2298,19 @@ namespace SWMM_triton
 				else
 					std::cerr << "no [INFLOWS] line gives a node a FLOW inflow and no swmm_coupling_nodes is given";
 				std::cerr << ". Declare coupling nodes with swmm_coupling_nodes, or omit inp_filename"
-				             " for a surface-only run." << std::endl;
+				             " for a surface-only run.";
+				if (driven_active())
+					std::cerr << " swmm_driven_outfalls lists " << driven.n()
+					          << " outfall(s) but a driven outfall needs at least one coupling node:"
+					             " the run is refused rather than coupled through outfalls alone.";
+				std::cerr << std::endl;
 				MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
 			}
+
+			// The driven outfalls' engine side: the node, its one connected link and the
+			// link's orientation, the invert and the flow unit. After the zero-node refusal
+			// above, so a model with no coupling node stops there first.
+			if (driven_active()) init_driven_outfalls_engine(inp_filename, us_units);
 
 			// Activate the coupling: each node's exchange slot, in SWMM node-index order,
 			// before any step, replay or snapshot restore reads it.
@@ -1327,6 +2361,8 @@ namespace SWMM_triton
 		if (global_num_of_swmm_links > 0) {
 			MPI_Bcast(rim_global.data(), global_num_of_swmm_links, MPI_DOUBLE, 0, ENSIFY_COMM_WORLD);
 			MPI_Bcast(invert_global.data(), global_num_of_swmm_links, MPI_DOUBLE, 0, ENSIFY_COMM_WORLD);
+			// The driven outfalls' inverts, from the engine on rank 0 to the owner of each cell.
+			if (driven_active()) MPI_Bcast(driven.invert_m.data(), driven.n(), MPI_DOUBLE, 0, ENSIFY_COMM_WORLD);
 		}
 		node_invert.resize(num_of_swmm_links);
 		for (int k = 0; k < num_of_swmm_links; k++) {
@@ -1405,6 +2441,21 @@ namespace SWMM_triton
 		}
 		write_exchange_log_header(exchange_log, static_cast<int32_t>(exchange_num_nodes));
 		exchange_log.flush();
+		// Clean start of the declared capture files, beside the side-file's own.
+		diag_log::open_clean_all(diag_files);
+
+		// The driven outfalls' stage file starts clean with the side-file it pairs with.
+		if (driven_active())
+		{
+			write_driven_sidecar();
+			outfall_stage_path_ = capture_dir_ + OUTFALL_STAGE_NAME;
+			outfall_stage_log_.close();
+			outfall_stage_log_.open(outfall_stage_path_, std::ios::binary | std::ios::trunc);
+			if (!outfall_stage_log_.is_open()) diag_log::fatal("could not open " + outfall_stage_path_ + " for writing");
+			diag_log::write_header(outfall_stage_log_, MAGIC_OUTFALL_STAGE, static_cast<int32_t>(driven.n()));
+			outfall_stage_log_.flush();
+			if (!outfall_stage_log_.good()) diag_log::fatal("could not write the header of " + outfall_stage_path_);
+		}
 	}
 
 
@@ -1451,6 +2502,21 @@ namespace SWMM_triton
 			          << std::endl;
 			MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
 		}
+		// The driven outfalls' stage file is flushed with the side-file it pairs with, ahead
+		// of the same checkpoint cfg.
+		if (outfall_stage_log_.is_open())
+		{
+			outfall_stage_log_.flush();
+			if (!outfall_stage_log_.good())
+			{
+				std::cerr << ERROR "Could not flush " << outfall_stage_path_ << " at a checkpoint write.\n"
+				          << "         Aborting before this checkpoint's cfg is written, so "
+				             "the resume picker returns the previous checkpoint, whose "
+				             "records are all on disk."
+				          << std::endl;
+				MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+			}
+		}
 	}
 
 
@@ -1458,6 +2524,424 @@ namespace SWMM_triton
 	{
 		if (rank_ != 0) return;
 		if (exchange_log.is_open()) { exchange_log.flush(); exchange_log.close(); }
+		if (outfall_stage_log_.is_open()) { outfall_stage_log_.flush(); outfall_stage_log_.close(); }
+	}
+
+
+	// ---------------------------------------------------------------------------
+	// T1 capture of the SWMM step (rank 0). The writer only reads: it calls the
+	// swmm_get* getters after swmm_step returned, formats what they returned with the
+	// encoders above and appends it to its own files, so it cannot change SWMM's or
+	// TRITON's state. The call sites are in triton.h (the per-step row after
+	// st.stop(SWMM_TIME) and the print-instant row), both under DIAG_TIME.
+	// ---------------------------------------------------------------------------
+
+	/// Writes `content` to `path`, replacing the file; aborts the job on failure.
+	static inline void write_diag_sidecar(const std::string& path, const std::string& content)
+	{
+		std::ofstream f(path, std::ios::binary | std::ios::trunc);
+		if (!f.is_open()) diag_log::fatal("could not open " + path + " for writing");
+		f.write(content.data(), (std::streamsize)content.size());
+		f.flush();
+		if (!f.good()) diag_log::fatal("could not write " + path);
+	}
+
+	/// The engine's names of every object of one type in index order, `skip_outfalls`
+	/// leaving out outfall nodes (the numbering of the non-outfall ordinals).
+	static inline std::vector<std::string> swmm_object_names(int obj_type, bool skip_outfalls)
+	{
+		std::vector<std::string> names;
+		const int total = swmm_getCount(obj_type);
+		char buf[1024];
+		for (int i = 0; i < total; ++i)
+		{
+			if (skip_outfalls && (int)swmm_getValue(swmm_NODE_TYPE, i) == swmm_OUTFALL) continue;
+			buf[0] = '\0';
+			swmm_getName(obj_type, i, buf, (int)sizeof(buf));
+			names.emplace_back(buf);
+		}
+		return names;
+	}
+
+	void swmm_triton::declare_step_diag(bool steps, bool node_path3_per_step, const std::string& links_key)
+	{
+		if (rank_ != 0) return;
+		const bool want_links = !links_key.empty();
+		if (!steps && !node_path3_per_step && !want_links) return;
+
+		const int n = swmm_getNonOutfallNodeCount();
+		sd_n_nodes_ = n;
+		sd_path3_.assign((std::size_t)n, 0.0);
+		sd_nonconv_.assign((std::size_t)(n > 0 ? n : 1), 0);
+
+		if (steps || node_path3_per_step)
+		{
+			// The node sidecar is written on every process start, clean or resumed: its
+			// bytes are a function of the model alone, so a resume leaves them equal.
+			const std::vector<std::string> names = swmm_object_names(swmm_NODE, true);
+			if ((int)names.size() != n)
+				diag_log::fatal("the SWMM model lists " + std::to_string(names.size())
+				                + " non-outfall nodes but the capture getter counts " + std::to_string(n));
+			write_diag_sidecar(capture_dir_ + "swmm_node_diag.nodes", format_name_list(names));
+		}
+
+		if (steps)
+		{
+			cf_step_.declare_binary(capture_dir_ + "swmm_step_diag.bin", diag_log::MAGIC_SWMM_STEP_DIAG, 0,
+			                        diag_log::counted_block_record_reader(STEP_DIAG_FIXED_BYTES, STEP_DIAG_COUNT_OFFSET,
+			                                                              STEP_DIAG_ITEM_BYTES));
+			diag_files.push_back(&cf_step_);
+			cf_node_path3_.declare_binary(capture_dir_ + "swmm_node_path3.bin", diag_log::MAGIC_SWMM_NODE_PATH3, n,
+			                              diag_log::fixed_record_reader(node_path3_record_bytes(n)));
+			diag_files.push_back(&cf_node_path3_);
+			sd_interval_.reset(n);
+			sd_a_ = true;
+			sd_b_ = true;
+		}
+
+		if (node_path3_per_step)
+		{
+			cf_node_path3_step_.declare_binary(capture_dir_ + "swmm_node_path3_step.bin",
+			                                   diag_log::MAGIC_SWMM_NODE_PATH3_STEP, n,
+			                                   diag_log::fixed_record_reader(node_path3_step_record_bytes(n)));
+			diag_files.push_back(&cf_node_path3_step_);
+			sd_c_ = true;
+		}
+
+		if (want_links)
+		{
+			std::vector<std::string> listed;
+			if (links_key != "ALL")
+			{
+				// A path, as swmm_coupling_nodes is: one link name per line.
+				std::ifstream in(links_key);
+				if (!in.is_open()) diag_log::fatal("could not open the swmm_diag_links list " + links_key);
+				std::vector<int> lines;
+				read_coupling_list(in, listed, lines);
+			}
+			std::vector<int> idx;
+			std::string err;
+			const std::vector<std::string> picked =
+				select_diag_links(links_key, listed, swmm_object_names(swmm_LINK, false), idx, err);
+			if (!err.empty()) diag_log::fatal(err);
+			sd_flow_per_cfs_ = swmm_flow_units_per_cfs((int)swmm_getValue(swmm_FLOWUNITS, 0));
+			if (!(sd_flow_per_cfs_ > 0.0)) diag_log::fatal("the SWMM model's flow units are not one T1d can convert to cfs");
+			sd_link_idx_ = idx;
+			sd_link_flow_.assign(idx.size(), 0.0);
+			write_diag_sidecar(capture_dir_ + "swmm_link_flow_diag.links", format_name_list(picked));
+			cf_link_flow_.declare_binary(capture_dir_ + "swmm_link_flow_diag.bin", diag_log::MAGIC_SWMM_LINK_FLOW,
+			                             (int32_t)idx.size(),
+			                             diag_log::fixed_record_reader(link_flow_record_bytes((int)idx.size())));
+			diag_files.push_back(&cf_link_flow_);
+			sd_d_ = true;
+		}
+
+		step_diag_active_ = true;
+	}
+
+	void swmm_triton::capture_step_diag(double step_end_time, double swmm_dt)
+	{
+		if (rank_ != 0 || !step_diag_due()) return;
+
+		// The getters read the solution of the swmm_step that just returned and are
+		// valid only on a step in which SWMM actually stepped; a step it did not
+		// advance would read zeros by design, which step_diag_due() keeps out.
+		int32_t trials = 0, n_nc = 0;
+		double p3_pos = 0.0, p3_neg = 0.0, link_volume = 0.0;
+		int got_nc = 0;
+		if (sd_a_)
+		{
+			int t = 0, nn = 0;
+			if (swmm_getStepDiagnostics(&t, &nn, &p3_pos, &p3_neg, &link_volume) == 2)
+				diag_log::fatal("swmm_getStepDiagnostics refused its arguments");
+			trials = t; n_nc = nn;
+			const int g = swmm_getNonConvergedNodes(sd_nonconv_.data(), (int)sd_nonconv_.size());
+			got_nc = g < 0 ? 0 : g;
+			if (got_nc != n_nc)
+				diag_log::fatal("the SWMM step reports " + std::to_string(n_nc) + " non-converged nodes but lists "
+				                + std::to_string(got_nc));
+		}
+		if ((sd_b_ || sd_c_) && sd_n_nodes_ > 0)
+		{
+			const int w = swmm_getNodeStepDiagnostics(sd_path3_.data(), sd_n_nodes_);
+			if (w < 0) std::fill(sd_path3_.begin(), sd_path3_.end(), 0.0);   // no dynamic wave solution: zero by contract
+			else if (w != sd_n_nodes_)
+				diag_log::fatal("swmm_getNodeStepDiagnostics wrote " + std::to_string(w) + " of "
+				                + std::to_string(sd_n_nodes_) + " nodes");
+		}
+
+		if (sd_a_)
+		{
+			const std::vector<char> rec = encode_step_diag_record(step_end_time, swmm_dt, trials, n_nc, p3_pos, p3_neg,
+			                                                      link_volume, sd_nonconv_.data());
+			cf_step_.append(rec.data(), rec.size());
+		}
+		if (sd_b_ && !sd_interval_.add_step(sd_path3_.data(), sd_nonconv_.data(), got_nc))
+			diag_log::fatal("a non-converged node ordinal lies outside the non-outfall node range");
+		if (sd_c_)
+		{
+			const std::vector<char> rec = encode_node_path3_step_record(step_end_time, swmm_dt, sd_path3_.data(), sd_n_nodes_);
+			cf_node_path3_step_.append(rec.data(), rec.size());
+		}
+		if (sd_d_)
+		{
+			for (std::size_t k = 0; k < sd_link_idx_.size(); ++k)
+				sd_link_flow_[k] = swmm_getValue(swmm_LINK_FLOW, sd_link_idx_[k]) / sd_flow_per_cfs_;
+			const std::vector<char> rec = encode_link_flow_record(step_end_time, sd_link_flow_.data(), (int)sd_link_idx_.size());
+			cf_link_flow_.append(rec.data(), rec.size());
+		}
+	}
+
+	void swmm_triton::write_node_path3_interval(double t_end, bool only_if_pending)
+	{
+		if (rank_ != 0 || !sd_b_) return;
+		if (only_if_pending && sd_interval_.steps == 0) return;
+		const std::vector<char> rec = sd_interval_.take(t_end);
+		cf_node_path3_.append(rec.data(), rec.size());
+	}
+
+
+	// ---------------------------------------------------------------------------
+	// Driven-stage open-water outfalls (cfg swmm_driven_outfalls). See the block
+	// of pure functions above the class for what the feature does. Only the
+	// pieces that read the list, place its cells, ask the engine, and write the
+	// capture file live here; each does nothing with the key absent.
+	// ---------------------------------------------------------------------------
+
+	void swmm_triton::read_driven_outfalls(const std::string& inp_filename, const inp_coupled_list_t& parsed)
+	{
+		std::ifstream list_file(driven.key.c_str());
+		if (!list_file.is_open()) {
+			std::cerr << ERROR "Cannot read the driven-outfall list " << driven.key
+			          << " (swmm_driven_outfalls)." << std::endl;
+			exit(EXIT_FAILURE);
+		}
+		driven.names.clear();
+		driven.lines.clear();
+		read_coupling_list(list_file, driven.names, driven.lines);
+		// A list that names nothing lists no outfall: no later statement of this block runs.
+		if (driven.names.empty()) return;
+
+		std::ifstream inp(inp_filename.c_str());
+		std::vector<std::string> outfall_names, outfall_types;
+		read_inp_outfall_types(inp, outfall_names, outfall_types);
+		const driven_outfall_error_t err = check_driven_outfalls(driven.names, driven.lines, outfall_names,
+		                                                         outfall_types, parsed.names, parsed.coord_names);
+		if (!err.what.empty()) {
+			std::cerr << ERROR "Driven-outfall list " << driven.key << " line " << err.line << ": "
+			          << err.what << " (swmm_driven_outfalls)." << std::endl;
+			exit(EXIT_FAILURE);
+		}
+		driven.size_state();
+		if (rank_ == 0) {
+			std::cerr << IN "SWMM driven outfalls: " << driven.n() << ", listed in " << driven.key << std::endl;
+		}
+	}
+
+
+	void swmm_triton::process_driven_outfall_locations(const value_t xll, const value_t yll, const value_t dx,
+	                                                   const int global_rows, const int global_cols,
+	                                                   const MpiUtils::partition_data_t pd)
+	{
+		const int n = driven.n();
+		driven.cell_row.assign(n, -1);
+		driven.cell_col.assign(n, -1);
+		driven.owner.assign(n, -1);
+		driven.pos.assign(n, -1);
+
+		std::vector<int> interior_rows;
+		for (std::size_t r = 0; r < pd.part_dims.size(); ++r)
+			interior_rows.push_back(pd.part_dims[r].first - 2 * GHOST_CELL_PADDING);
+
+		// A node's [COORDINATES] entry: the first one wins, names compare as SWMM's do.
+		auto locate = [&](const std::string& name, int& row, int& col) -> bool {
+			for (std::size_t j = 0; j < nodeID_all.size(); ++j) {
+				if (swmm_upper(nodeID_all[j]) == swmm_upper(name)) {
+					col = calc_swmm_node_col(x_all[j], xll, dx);
+					row = calc_swmm_node_row(y_all[j], yll, dx, global_rows);
+					return true;
+				}
+			}
+			return false;
+		};
+
+		bool refused = false;
+		for (int i = 0; i < n; ++i) {
+			int row = -1, col = -1;
+			if (!locate(driven.names[i], row, col)) {
+				std::cerr << ERROR "Driven outfall " << driven.names[i] << " has no [COORDINATES] entry." << std::endl;
+				refused = true;
+				continue;
+			}
+			int first_row = 0;
+			const int owner = (col >= 0 && col < global_cols) ? strip_owner(row, interior_rows, first_row) : -1;
+			if (owner < 0) {
+				std::cerr << ERROR "Driven outfall " << driven.names[i] << " is out of bounds" << std::endl;
+				refused = true;
+				continue;
+			}
+			driven.cell_row[i] = row;
+			driven.cell_col[i] = col;
+			driven.owner[i] = owner;
+			if (rank_ == owner)
+				driven.pos[i] = (row - first_row + GHOST_CELL_PADDING) * (global_cols + 2 * GHOST_CELL_PADDING)
+				                + (col + GHOST_CELL_PADDING);
+		}
+
+		// Two kernels would write one cell's depth: a coupling node's exchange kernel, or
+		// another outfall's backflow kernel. Every rank evaluates the same names, so
+		// every rank refuses together.
+		for (int i = 0; i < n && !refused; ++i) {
+			for (std::size_t k = 0; k < global_nodeID.size(); ++k) {
+				int row = -1, col = -1;
+				if (!locate(global_nodeID[k], row, col)) continue;
+				if (row == driven.cell_row[i] && col == driven.cell_col[i]) {
+					std::cerr << ERROR "Driven outfall " << driven.names[i] << " shares its cell with coupling node "
+					          << global_nodeID[k] << "." << std::endl;
+					refused = true;
+					break;
+				}
+			}
+			for (int j = 0; j < i && !refused; ++j) {
+				if (driven.cell_row[j] == driven.cell_row[i] && driven.cell_col[j] == driven.cell_col[i]) {
+					std::cerr << ERROR "Driven outfall " << driven.names[i] << " shares its cell with driven outfall "
+					          << driven.names[j] << "." << std::endl;
+					refused = true;
+				}
+			}
+		}
+		if (refused) exit(EXIT_FAILURE);
+	}
+
+
+	void swmm_triton::init_driven_outfalls_engine(const std::string& inp_filename, const bool us_units)
+	{
+		const int n = driven.n();
+		driven.node_idx.assign(n, -1);
+		driven.link_idx.assign(n, -1);
+		driven.link_sign.assign(n, 0);
+		driven.engine_names.assign(n, std::string());
+		driven.us_units = us_units;
+		driven.flow_m3s_per_unit = swmm_flow_units_m3s_per_unit(static_cast<int>(swmm_getValue(swmm_FLOWUNITS, 0)));
+
+		std::ifstream inp(inp_filename.c_str());
+		const inp_conduit_ends_t ends = read_inp_conduit_ends(inp);
+
+		bool refused = false;
+		if (!(driven.flow_m3s_per_unit > 0.0)) {
+			std::cerr << ERROR "The SWMM model's flow units are not ones a driven outfall can convert to m3/s." << std::endl;
+			refused = true;
+		}
+		const int n_links = swmm_getCount(swmm_LINK);
+		char buf[1024];
+		for (int i = 0; i < n && !refused; ++i) {
+			const int idx = swmm_getIndex(swmm_NODE, driven.names[i].c_str());
+			if (idx < 0) {
+				std::cerr << ERROR "Driven outfall " << driven.names[i] << " is not a node of the SWMM model." << std::endl;
+				refused = true;
+				continue;
+			}
+			if (static_cast<int>(swmm_getValue(swmm_NODE_TYPE, idx)) != swmm_OUTFALL) {
+				std::cerr << ERROR "Driven outfall " << driven.names[i] << " is not an OUTFALL node of the SWMM model." << std::endl;
+				refused = true;
+				continue;
+			}
+			driven.node_idx[i] = idx;
+			buf[0] = '\0';
+			swmm_getName(swmm_NODE, idx, buf, static_cast<int>(sizeof(buf)));
+			driven.engine_names[i] = buf;
+			driven.invert_m[i] = swmm_engine_length_m(swmm_getValue(swmm_NODE_ELEV, idx), us_units);
+
+			// SWMM's outfall flow reads 0 when the node both receives and sends
+			// (node_getSystemOutflow), so an outfall with more than one connected link has
+			// no single link flow to read; with none there is nothing to read at all.
+			int connected = 0, link = -1;
+			for (int j = 0; j < n_links; ++j) {
+				if (static_cast<int>(swmm_getValue(swmm_LINK_NODE1, j)) == idx
+				    || static_cast<int>(swmm_getValue(swmm_LINK_NODE2, j)) == idx) {
+					++connected;
+					link = j;
+				}
+			}
+			if (connected != 1) {
+				std::cerr << ERROR "Driven outfall " << driven.names[i] << " has " << connected
+				          << " connected links; a driven outfall needs exactly one." << std::endl;
+				refused = true;
+				continue;
+			}
+			driven.link_idx[i] = link;
+			buf[0] = '\0';
+			swmm_getName(swmm_LINK, link, buf, static_cast<int>(sizeof(buf)));
+			int sign = driven_outfall_link_sign(ends, std::string(buf), driven.names[i]);
+			if (sign == 2)   // not a conduit of the .inp (a pump, orifice, weir or outlet keeps its ends)
+				sign = (static_cast<int>(swmm_getValue(swmm_LINK_NODE2, link)) == idx) ? 1 : -1;
+			if (sign == 0) {
+				std::cerr << ERROR "Driven outfall " << driven.names[i] << ": the .inp joins no end of its link "
+				          << buf << " to it." << std::endl;
+				refused = true;
+				continue;
+			}
+			driven.link_sign[i] = sign;
+		}
+		if (refused) MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+		std::cerr << IN "SWMM driven outfalls checked against the engine: " << n << " outfall(s), one connected link each" << std::endl;
+	}
+
+
+	void swmm_triton::write_driven_sidecar()
+	{
+		if (rank_ != 0 || !driven_active()) return;
+		write_diag_sidecar(capture_dir_ + OUTFALL_STAGE_NODES_NAME, format_name_list(driven.engine_names));
+	}
+
+
+	void swmm_triton::set_driven_stages(const double* stage_m, const double* hold_m)
+	{
+		if (rank_ != 0 || !driven_active()) return;
+		for (int i = 0; i < driven.n(); ++i) {
+			driven.stage_m[i] = stage_m[i];
+			driven.hold_m[i] = hold_m[i];
+			swmm_setValue(swmm_NODE_HEAD, driven.node_idx[i], driven_stage_to_model_units(stage_m[i], driven.us_units));
+		}
+	}
+
+
+	void swmm_triton::log_driven_flows(double step_end_time, double swmm_dt, double triton_dt, double dx, double hextra)
+	{
+		if (rank_ != 0 || !driven_active()) return;
+		const int n = driven.n();
+		for (int i = 0; i < n; ++i) {
+			// The API flow is in the model's flow unit and follows the .inp orientation of
+			// the link; link_sign makes it positive INTO the outfall (discharge to the open water).
+			const double q_out = driven.link_sign[i] * swmm_getValue(swmm_LINK_FLOW, driven.link_idx[i]) * driven.flow_m3s_per_unit;
+			driven.q_out_m3s[i] = q_out;
+			const double q_back = q_out < 0.0 ? -q_out : 0.0;
+			driven.q_back_req[i] = q_back;
+			double applied = 0.0;
+			if (q_back > 0.0) {
+				// What the cell can give, by the kernel's own function on the depth the stage
+				// was read from (the exchange kernels never write this cell, so it is the
+				// depth the backflow kernel will see).
+				value_t hij = static_cast<value_t>(driven.hold_m[i]), qx = 0, qy = 0, ap = 0;
+				driven_outfall_backflow_cell<value_t>(static_cast<value_t>(q_back), static_cast<value_t>(dx),
+				                                      static_cast<value_t>(triton_dt), static_cast<value_t>(hextra),
+				                                      hij, qx, qy, ap);
+				applied = static_cast<double>(ap);
+			}
+			driven.q_back_applied_m3s[i] = applied;
+		}
+		const std::vector<char> rec = encode_outfall_stage_record(step_end_time, swmm_dt, driven.stage_m.data(),
+		                                                          driven.q_out_m3s.data(),
+		                                                          driven.q_back_applied_m3s.data(), n);
+		if (!outfall_stage_log_.is_open()) return;
+		outfall_stage_log_.write(rec.data(), static_cast<std::streamsize>(rec.size()));
+		if (!outfall_stage_log_.good()) {
+			std::cerr << ERROR "Could not append to " << outfall_stage_path_ << ".\n"
+			          << "         Aborting at this step rather than continuing: the stream's failure state latches, "
+			             "so every later checkpoint would sit over a file that stopped growing. The latest "
+			             "complete checkpoint remains resumable." << std::endl;
+			MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+		}
 	}
 
 
@@ -1672,6 +3156,48 @@ namespace SWMM_triton
 			exit(EXIT_FAILURE);
 		}
 
+		// --- the driven outfalls' stage file (only with outfalls listed) ---
+		// Each SWMM step wrote one outfall_stage.bin record beside its side-file record,
+		// so the two files are walked in step: the replay sets the logged stage before
+		// each replayed swmm_step (the stage changes the routing, so a replay without it
+		// would rebuild another SWMM state), and the last kept record gives the backflow
+		// rate the resumed segment holds until its first SWMM step.
+		std::ifstream stage_in;
+		std::vector<char> stage_rec, stage_last;
+		std::vector<double> stage_v, qout_v, qback_v;
+		const int n_driven = driven.n();
+		const std::size_t stage_bytes = outfall_stage_record_bytes(n_driven);
+		if (driven_active())
+		{
+			outfall_stage_path_ = capture_dir_ + OUTFALL_STAGE_NAME;
+			stage_in.open(outfall_stage_path_, std::ios::binary);
+			if (!stage_in.is_open())
+			{
+				std::cerr << ERROR "Coupled TRITON-SWMM resume with swmm_driven_outfalls requires the outfall stage file,\n"
+				          << "         but it was not found: " << outfall_stage_path_ << "\n"
+				          << "         Re-run this coupled simulation from a clean start (checkpoint_id=0)."
+				          << std::endl;
+				exit(EXIT_FAILURE);
+			}
+			const diag_log::position_status sst =
+				diag_log::validate_header(diag_log::read_header(stage_in), MAGIC_OUTFALL_STAGE, static_cast<int32_t>(n_driven));
+			if (sst != diag_log::position_status::ok)
+			{
+				std::cerr << ERROR "Cannot resume " << outfall_stage_path_ << ": "
+				          << diag_log::capture_file::describe(sst)
+				          << ".\n         Re-run this coupled simulation from a clean start (checkpoint_id=0)."
+				          << std::endl;
+				exit(EXIT_FAILURE);
+			}
+			stage_rec.assign(stage_bytes, 0);
+			stage_last.assign(stage_bytes, 0);
+			stage_v.assign((std::size_t)n_driven, 0.0);
+			qout_v.assign((std::size_t)n_driven, 0.0);
+			qback_v.assign((std::size_t)n_driven, 0.0);
+			std::fill(driven.resume_q_back.begin(), driven.resume_q_back.end(), 0.0);
+			write_driven_sidecar();
+		}
+
 		// --- walk records 0..up_to_time (SWMM-only, rank 0) ---
 		// With replay_steps each record is pushed through swmm_step, rebuilding
 		// SWMM's state and its .out/stats for the full window. Without it the
@@ -1690,7 +3216,21 @@ namespace SWMM_triton
 			if (in.gcount() != (std::streamsize)sizeof(value_t)) break;                       // EOF/partial
 			in.read(reinterpret_cast<char*>(q.data()), sizeof(value_t) * exchange_num_nodes);
 			if (in.gcount() != (std::streamsize)(sizeof(value_t) * exchange_num_nodes)) break; // partial -> stop
+			if (driven_active())
+			{
+				stage_in.read(stage_rec.data(), (std::streamsize)stage_bytes);
+				if (stage_in.gcount() != (std::streamsize)stage_bytes) break;                 // partial -> stop
+			}
 			if (cum >= up_to_time - EPS) break;                                               // reached t_k
+			if (driven_active())
+			{
+				decode_outfall_stage_record(stage_rec.data(), n_driven, stage_v.data(), qout_v.data(), qback_v.data(), nullptr);
+				stage_last = stage_rec;
+				if (replay_steps)
+					for (int i = 0; i < n_driven; ++i)
+						swmm_setValue(swmm_NODE_HEAD, driven.node_idx[i],
+						              driven_stage_to_model_units(stage_v[(std::size_t)i], driven.us_units));
+			}
 			if (replay_steps)
 				stop_on_swmm_error(swmm_step(&elapsed, q.data(), global_new_depth, dt), "swmm_step",
 				                   "while replaying the exchange history for this resume");
@@ -1698,6 +3238,7 @@ namespace SWMM_triton
 			rec_count++;
 		}
 		in.close();
+		stage_in.close();
 
 		if (cum < up_to_time - EPS)
 		{
@@ -1730,6 +3271,45 @@ namespace SWMM_triton
 			std::cerr << ERROR "Could not reopen exchange-replay side-file for append: "
 			          << exchange_log_path << std::endl;
 			exit(EXIT_FAILURE);
+		}
+
+		// Both resume routes (the replay and the snapshot) end here, so this is the one
+		// site that positions the declared capture files at t_k. It runs after the
+		// side-file's own validation, which refuses most bad resumes first. The snapshot
+		// route can still stop afterwards (output_positionForResume); that leaves the
+		// capture files truncated to t_k, which is where a repeated resume truncates them
+		// again, so the files stay consistent with the checkpoint either way.
+		diag_log::open_resume_all(diag_files, (double)up_to_time);
+
+		// The driven outfalls' stage file, positioned by the same rule: truncated to its
+		// last complete record at t_k and reopened for append. Its records pair one to one
+		// with the side-file's, so the side-file's own count is the authority for how many
+		// belong to the resumed segment's past (diag_log's stamp walk would read the same
+		// number where the stamps agree, and a count cannot drift with the build's width).
+		if (driven_active())
+		{
+			const diag_log::position_result pr =
+				diag_log::position_binary(outfall_stage_path_, MAGIC_OUTFALL_STAGE, static_cast<int32_t>(n_driven),
+				                          outfall_stage_count_reader(n_driven, rec_count), DBL_MAX);
+			if (pr.status != diag_log::position_status::ok || pr.records != rec_count)
+			{
+				std::cerr << ERROR "Cannot resume " << outfall_stage_path_ << ": it holds " << pr.records
+				          << " complete records up to the checkpoint but the exchange side-file holds " << rec_count
+				          << ".\n         Re-run this coupled simulation from a clean start (checkpoint_id=0)."
+				          << std::endl;
+				exit(EXIT_FAILURE);
+			}
+			outfall_stage_log_.close();
+			outfall_stage_log_.open(outfall_stage_path_, std::ios::binary | std::ios::app);
+			if (!outfall_stage_log_.is_open()) diag_log::fatal("could not reopen " + outfall_stage_path_ + " for append");
+			// The rate the last SWMM step before t_k asked the surface for, held by the resumed
+			// segment until its next SWMM step (only a coupling interval above 1 reaches it).
+			if (rec_count > 0)
+			{
+				decode_outfall_stage_record(stage_last.data(), n_driven, stage_v.data(), qout_v.data(), qback_v.data(), nullptr);
+				for (int i = 0; i < n_driven; ++i)
+					driven.resume_q_back[(std::size_t)i] = qout_v[(std::size_t)i] < 0.0 ? -qout_v[(std::size_t)i] : 0.0;
+			}
 		}
 
 		return rec_count;
@@ -2289,6 +3869,41 @@ namespace SWMM_triton
 		triton::parallel_for( AUTO_LABEL() , ncells , KOKKOS_LAMBDA (int c) {
 			exchange_one_coupled_cell(c, cell_start, cell_nodes, dx, dt, h_arr, qx_arr, qy_arr, hextra, pos_arr,
 			                          swmm_loss, swmm_d, swmm_max_depth, swmm_new_depth, exchange_q);
+		});
+	}
+
+	/** @brief The backflow kernel of the driven-stage outfalls: removes each listed
+	 *  outfall's requested backflow from its cell, by driven_outfall_backflow_cell.
+	 *
+	 *  Launched only when swmm_driven_outfalls lists a node, and only on a rank that owns
+	 *  one; the default path never reaches it. One thread per outfall, and no two outfalls
+	 *  share a cell (refused at startup), so no two threads write one cell. An outfall whose
+	 *  requested rate is not above zero is left untouched (applied reads 0).
+	 *
+	 *  @param n         outfalls this rank owns
+	 *  @param pos_arr   each one's flat index into the depth array
+	 *  @param q_back    each one's requested backflow rate, m3/s
+	 *  @param applied   on return, the rate each cell gave up, m3/s
+	 */
+	template<typename T>
+	void compute_driven_outfall_backflow(int n, const int *pos_arr, T dx, T dt, T *h_arr, T *qx_arr, T *qy_arr,
+	                                     T hextra, const T *q_back, T *applied)
+	{
+		#include "kokkos_utils.h"
+		triton::parallel_for( AUTO_LABEL() , n , KOKKOS_LAMBDA (int k) {
+			applied[k] = 0.0;
+			if (q_back[k] > 0.0) {
+				const int sid = pos_arr[k];
+				T hij = h_arr[sid];
+				T qx = qx_arr[sid];
+				T qy = qy_arr[sid];
+				T ap = 0.0;
+				driven_outfall_backflow_cell(q_back[k], dx, dt, hextra, hij, qx, qy, ap);
+				h_arr[sid] = hij;
+				qx_arr[sid] = qx;
+				qy_arr[sid] = qy;
+				applied[k] = ap;
+			}
 		});
 	}
 
