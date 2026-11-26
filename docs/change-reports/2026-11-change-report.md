@@ -60,7 +60,7 @@ The nine commits are `02e82ce5..db2c4cc` on the fork. `02e82ce5` is `faba2232` p
 
 Against `02e82ce5` the nine commits change 64 files: 50 added and 14 modified, +16,094/−89. Against `faba2232` the figure is 65 files, +16,102/−89. Twelve files under `src` and `external` carry +4,186/−22, and 52 files under `test` carry +11,908/−67. Four of the twelve are in the vendored SWMM tree: `dynwave.c` +193/−1, `swmm5.c` +92/−1, `swmm5.h` +12, and `funcs.h` +11.
 
-Each commit carries one or more `Curated-from:` trailers, the form used in the earlier set, naming the commits of the working branch that it folds. Across the nine commits there are 68 trailers naming 68 distinct commits. They are the non-scaffolding commits between `faba2232` and `7ef072f4`, the tip of the working branch. S9 also carries a `Landed-branch:` trailer. The folded commits stay on the working branch, with their own longer messages, for anyone who wants the history behind one change. This report folds no commit and carries no trailer.
+Each commit carries one or more `Curated-from:` trailers, the form used in the earlier set, naming the commits of the working branch that it folds. Across the nine commits there are 68 trailers naming 68 distinct commits. They are the non-scaffolding commits between `faba2232` and `7ef072f4`, the tip of the fork's `develop` branch, called the working branch in this report. S9 also carries a `Landed-branch:` trailer. The folded commits stay on the working branch, with their own longer messages, for anyone who wants the history behind one change. This report folds no commit and carries no trailer.
 
 Line endings matter if the set is applied as patches. `src/swmm_triton.h`, `src/config_utils.h`, `src/constants.h`, `src/output.h` and `src/supertimer.h` use CRLF throughout. `src/triton.h`, `src/diag_log.h`, `src/diagnostics.h` and the SWMM source files use LF. `git am` has a `--keep-cr` option for the first group.
 
@@ -176,7 +176,7 @@ State as of 2026-11-25.
 The working branch at `7ef072f4` was verified against a driven outfall on a real model. The check read model output only. It used a 3.5 m Norfolk model, one flood event, two driven outfalls, 307,009 time steps, and 967 print instants at 120 s. It graded 14 behaviours: 13 verified, 1 not verified, none unchecked. The check verifies the implementation against its own specification and does not validate it against observations. It covered these points:
 
 - The stage is the invert, or at least `hextra` above the ground of the cell, in every one of 614,018 outfall records.
-- At every print instant the stage equals the ground of the cell plus the water depth, with a largest relative residual of 1.5e-16.
+- At every print instant the stage equals the ground of the cell plus the water depth, with a largest relative residual of 1.5e-16. All 1,934 outfall-instants of that run are wet, so the dry-cell branch is graded only on the one-second synthetic arm, at 8 dry instants.
 - Every record whose stage departs from the tide by more than 0.5 m is classified, with none left over.
 - The backflow that the stage file records equals the backflow that the domain balance books, interval by interval.
 - The balance closes to 2.2e-9 m³ at worst.
@@ -185,7 +185,7 @@ The working branch at `7ef072f4` was verified against a driven outfall on a real
 - The requested backflow minus the applied backflow equals the booked deficit to 1.9e-11 m³.
 - On a small synthetic model, a driven outfall whose cell stays dry gives output byte-identical to a plain fixed outfall at its invert.
 - On the same synthetic model, a wet boundary cell makes the stage follow the imposed level to the last bit.
-- A synthetic fill test closes its balance, with a residual of 9.3 m³ against 17.5 m³ allowed and a final stored volume of 387 m³ against the 306.3 m³ of the full pipes.
+- A synthetic fill test closes its balance, with a residual of 9.3 m³ against 17.5 m³ allowed and a final stored volume of 387 m³ against the 306.3 m³ of the full pipes. "Full" here means a link volume within 0.1 percent of 306.305 m³, after a four-hour simulated fill. A stricter bound would need about eleven hours of simulated time.
 - Raising and lowering the receiving datum by 0.30 m moves the median stage by +0.30004 m and −0.30001 m, and orders the backflow as 66,305 m³, 25,678 m³ and 9,033 m³.
 - The cumulative sewer discharge did not order as first expected: 191,322 m³ for the lower datum, 187,062 m³ for the base and 216,541 m³ for the higher. A higher receiving level can raise the total flux through the sewer, including its outflow, so that quantity is recorded as inconclusive and not graded.
 - The unit tests of the working branch ran with no failures and with no simulation.
@@ -194,7 +194,7 @@ The tip tree of this series equals the tip of the working branch apart from the 
 
 ### Checks that did not run
 
-- **Per-commit compilation has not been run.** The condition that each of the nine commits compiles on its own, with the CPU and GPU backends, on a university cluster is the run-close condition RC-T1 of this work. It is pending, so no commit short of the tip is known to compile.
+- **Per-commit compilation has not been run.** The check that each of the nine commits compiles on its own, with the CPU and GPU backends, on a university cluster has not run yet. Until it does, no commit short of the tip is known to compile.
 - **The neutrality suite and the coupled resume suite were not run for this report.** The neutrality suite is the instrument for the claim that every new key is byte-identical when off. This report restates that claim from the commit messages and records no run of the suite. Two of its arms are reported `BLIND`.
 - **The unit tests of the series were not compiled or run for this report.** The one record is the unit-test result at the tip of the working branch.
 
@@ -210,9 +210,9 @@ The tip tree of this series equals the tip of the working branch apart from the 
 
 ## 7. Found in the upstream tree, not fixed here
 
-Each of these is present at `db2c4cc` and, as far as the code shows, at `faba2232`. None is caused by this set, and none is repaired by it. Items 1, 2, 3, and 5 were first found while preparing the set of 2026-10-24. The file and line of each were checked again at `db2c4cc`, and none was rerun.
+Each of these is present at `db2c4cc` and, as far as the code shows, at `faba2232`. None is caused by this set, and none is repaired by it. Items 1 to 5 were first found while preparing the set of 2026-10-24. The file and line of each were checked again at `db2c4cc`, and none was rerun.
 
-1. **A coupled run with an absolute `output_folder` stops at `swmm_open`.** The raster writer function `build_output_path` at `src/output.h:1800` to `1815` accepts an absolute folder unchanged. The function `init_swmm` at `src/swmm_triton.h:2119` and the SWMM output path in the simulation loop at `src/triton.h:2684` assemble theirs as `project_dir + "/" + output_folder + "/swmm/"` with no such check. An absolute folder becomes a path such as `{project_dir}//tmp/x/out/swmm/`. The earlier measurement reported `ERROR 305: cannot open report file`, and that measurement was not repeated.
+1. **A coupled run with an absolute `output_folder` stops at `swmm_open`.** The raster writer function `build_output_path` at `src/output.h:1800` to `1815` accepts an absolute folder unchanged. The function `init_swmm` at `src/swmm_triton.h:2119` and the SWMM output path at the end of `simulate` at `src/triton.h:2684` assemble theirs as `project_dir + "/" + output_folder + "/swmm/"` with no such check. An absolute folder becomes a path such as `{project_dir}//tmp/x/out/swmm/`. The earlier measurement reported `ERROR 305: cannot open report file`, and that measurement was not repeated.
 2. **The vendored `runswmm` is a stub.** `swmm_run` at lines 185 to 188 of `swmm5.c` in the vendored SWMM source is `return 0;`, with the original body commented out below it. The executable that the compilation produces therefore writes no `.rpt` and no `.out`, and exits 0.
 3. **`BUILD_TESTS` is one CMake cache variable shared with the vendored EPA tree.** The vendored tree declares `option(BUILD_TESTS ...)` at `external/swmm/CMakeLists.txt:44`, with the text "requires Boost", and the test gate of TRITON reads the same name at `CMakeLists.txt:103`. The `external` directory is added at `CMakeLists.txt:71`, before the test block of TRITON, so a coupled configure with `-DBUILD_TESTS=ON` also turns on the Boost-dependent component tests of EPA.
 4. **`domain_decomposition=dynamic` does not carry the SWMM coupling across a re-partitioning of the domain.** `new_domain_decomposition()` at `src/triton.h:3517` is called at `src/triton.h:2617`. A comment that S9 adds in `driven_outfall_init` at `src/triton.h:3333` to `3335` states the cause for coupled nodes: their device arrays and positions go stale under a dynamic repartition, because `create_device_vectors` recreates the device vector and nothing adds them again. For that reason S9 refuses `swmm_driven_outfalls` under that setting on more than one rank, at `src/triton.h:3336`. It does not change the behaviour of the coupling that existed before.
