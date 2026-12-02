@@ -1,27 +1,37 @@
 ---
 type: workflow
 title: Output artifacts and runtime diagnostics
-description: Trace TRITON raster, observation, checkpoint-metadata and log writers, including parallel layouts and the meaning of runtime performance columns.
+description: Trace TRITON raster and observation writers, resumable diagnostic captures, and the per-rank performance accounting contract.
 tags: [outputs, diagnostics, rasters, timing, checkpoints]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T03:17:13.865Z
+    at: 2026-12-02T17:26:41.427Z
 sources:
   - id: openwiki-source-99a4d4e1b6f34174c1134d7f
     resource: repo://src/constants.h
+  - id: openwiki-source-6e0be7200d0fd23df741e948
+    resource: repo://src/diag_log.h
+  - id: openwiki-source-067140bd70e4154485e1c918
+    resource: repo://src/diagnostics.h
   - id: openwiki-source-d364d949938a433276255c32
     resource: repo://src/main.cpp
   - id: openwiki-source-fbe082bc4fe57162918ea012
     resource: repo://src/output.h
   - id: openwiki-source-a90f44df34a566dc244e7ddf
     resource: repo://src/supertimer.h
+  - id: openwiki-source-c26b636827b23cd5791d2bcb
+    resource: repo://src/swmm_triton.h
   - id: openwiki-source-5e2a25d978c214969fec8491
     resource: repo://src/triton.h
   - id: openwiki-source-47ce21353e1f2c4629fd35a5
     resource: repo://test/coupled_resume_suite.sh
+  - id: openwiki-source-6e9b08714fd32f7ba56cec6f
+    resource: repo://test/neutrality_compare.py
   - id: openwiki-source-c8264fcd41cacbe9ffe1c639
     resource: repo://test/paraboloid_ens1.cfg
-generated: { by: "omp", at: "2026-11-16T03:17:13.865Z" }
+  - id: openwiki-source-d93509fefb71bbf0edfea14c
+    resource: repo://test/test_neutrality_perf_diff.py
+generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
 ---
 
 # Output artifacts and runtime diagnostics
@@ -90,11 +100,32 @@ The run header records hostname, Linux CPU model when available, Kokkos-selected
 
 `log.out` is not a capture of console diagnostics and is overwritten when the header is created. Its line labeled `TRITON total wall time [s]` receives `model.get_simulation_time()`, i.e. the `SIMULATION_TIME` accumulator, not the `TOTAL_TIME` accumulator. For ensemble stream redirection and its concurrency limits, see [Ensemble runs](ensemble-runs.md).
 
+## Optional diagnostic captures
+
+Captures are off by default and write to the output root. Surface captures work in all builds: ranks collect local data, and member rank zero writes the files. A live coupled SWMM model adds rank-zero captures that read the solution after a SWMM step, not after every TRITON step when coupling is batched.
+
+| Configuration | Files and cadence |
+|---|---|
+| `diag_dt_limiter=1` | `dt_limiter.bin`, one record per variable TRITON step: end time, applied dt, winner rank, global row/column, reason, depth and celerity. Reason `0` is the raw minimum, `1` is a print-boundary clip, `2` is the dry-grid fallback. Fixed stepping writes no records. |
+| `diag_domain_balance=1` | `edge_flux.bin` buffers one record per TRITON step and writes at the print boundary: end time and W/E/S/N flows in m³/s. `domain_balance.csv` reports interval volumes in m³, positive into the domain; residual is storage change minus net inputs. With driven outfalls, signed backflow enters that sum; the unserved deficit is reported separately. |
+| `diag_wet_cells=1` | `wet_cells.csv`, one row per rank per print interval: print ID, end time, rank, mean sampled wet count and count at print. Wet means interior depth greater than `hextra`. |
+| `swmm_diag_steps=1` | `swmm_step_diag.bin`, one record per SWMM step: end time, SWMM dt, trials, nonconvergence count and ordinals, domain path-3 volume sums and link volume. `swmm_node_path3.bin` writes per-node positive/negative path-3 sums and nonconvergence counts at each print interval. |
+| `swmm_diag_node_path3_per_step=1` | `swmm_node_path3_step.bin`, end time, SWMM dt and signed per-node path-3 volume at each SWMM step. Independent of `swmm_diag_steps`. |
+| `swmm_diag_links=ALL` or a one-name-per-line list | `swmm_link_flow_diag.bin`, end time followed by flows in cfs, signed by link direction, at each SWMM step. `ALL` uses engine link order; a list uses its requested order. |
+
+Binary captures start with four little-endian int32 fields (`magic`, version `1`, value width `8`, item count). Times and floating values are float64 regardless of model precision; the leading end time is the resume stamp. Records are fixed-size except `swmm_step_diag.bin`, whose 48-byte prefix is followed by a counted int32 ordinal block. CSV headers start with `%`. `swmm_node_diag.nodes` maps non-outfall node ordinals in engine order for the node captures and the nonconvergence block; `swmm_link_flow_diag.links` maps columns to selected link names. Use the sidecars from the same run.
+
+Clean start truncates the files. On resume, enabled captures must already exist with compatible headers; the writer keeps complete records through checkpoint time (with a 1 µs tolerance), strips later or partial records, then appends. At a checkpoint, interval output precedes the capture flush, which precedes cfg publication. Failures to position, append or flush abort through MPI. At normal close, pending surface intervals and the SWMM node interval (if it has a SWMM step) are emitted at final simulated time before captures close. This does not write another raster or checkpoint.
+
+These captures are not the restart inputs. `swmm/<input-stem>_exchange_replay.bin` records the inputs to each SWMM step for replay; driven coupling also needs `outfall_stage.bin` to recover stages and held backflow. The stage stream is not enabled by the optional capture switches.
+
 ## Interpret performance accounting
 
 `SuperTimer` uses `gettimeofday`, accumulates elapsed microseconds on `stop`, and converts its default units to seconds. `start` establishes another interval without clearing accumulated time; `restart` clears that category. The values below describe instrumentation boundaries, not benchmark results.
 
 At raster checkpoints, `WRITE_PERFORMANCE` enables a GPU synchronization and member barrier, stops simulation/total timers, writes `performance/performance{id}.txt`, and restarts those timers. End of simulation synchronizes again and writes root `performance.txt` with `print_id=-1`. Checkpoint timing reports are cumulative, not per-checkpoint deltas; their own writes are outside the stopped simulation/total intervals. The final timing report also precedes SWMM end/report cleanup.
+
+The 17 columns, in file order, are `%Rank` followed by the 16 time fields below (seconds, printed to four significant digits).
 
 | Column | Accounting meaning |
 |---|---|
@@ -107,14 +138,17 @@ At raster checkpoints, `WRITE_PERFORMANCE` enables a GPU synchronization and mem
 | `SWMM_MPI` | Gather plus scatter brackets, excluding the rank-zero solve between them |
 | `SWMM_STEP` | Rank-zero remaps, exchange-history append and `swmm_step`; an upper bound on solver-only time |
 | `SWMM_OTHER` | Residual `SWMM - SWMM_XFER - SWMM_MPI - SWMM_STEP` |
-| `Other` | Residual `Simulation - Compute - MPI - IO - Resize - SWMM` |
+| `SWMM_SOLVE` | `swmm_step` call alone, nested inside rank zero's `SWMM_STEP` |
+| `SWMM_LOG` | Exchange-replay append alone, also inside `SWMM_STEP`, not overlapping `SWMM_SOLVE` |
+| `DIAG` | Top-level capture work, including reductions, writes, checkpoint capture flush and close; zero with all optional captures off |
+| `Other` | Residual `Simulation - Compute - MPI - IO - Resize - SWMM - DIAG` |
 | `Simulation` | Simulation accumulator, including work not charged to a child category |
 | `Init` | Residual `Total - Simulation` |
 | `Total` | Accumulator started in the model constructor |
 
-Do not add SWMM children to their parent again. Each `Average` cell is the plain mean across ranks, not the critical-path time. In particular `SWMM_STEP` is measured only on rank zero, so its average is diluted by rank count; inspect rank zero's row to assess that serial bracket. Residuals are calculated by subtraction, not independently measured or clamped.
+`DIAG` substitutes for the surrounding `Compute` or `IO` bracket at capture sites, or runs between timed categories (for example, after `SWMM` closes for the step). The exchange-replay flush and SWMM snapshot stay in `IO`. Do not add SWMM children to their parent again. `Average` is the arithmetic mean across ranks, not the critical path: read rank zero for `SWMM_STEP`, `SWMM_SOLVE` and `SWMM_LOG`, and inspect individual rows for capture skew. Residuals are calculated by subtraction, not independently measured or clamped.
 
-The coupled resume suite checks the SWMM child-column header and nonnegative `SWMM_OTHER`, and checks accounting closure within the printed precision. That is an accounting assertion, not a performance comparison. See [Regression and resume](../testing/regression-and-resume.md).
+Section G of the coupled resume suite checks the exact header, nonnegative `SWMM_OTHER`, child containment, a positive rank-zero solve control, and zero `DIAG` with captures off. Closure identities check the printed file within rounding tolerance; they cannot prove a bracket was placed correctly or that enabling captures leaves other timers unchanged. The [diagnostics neutrality checks](../testing/diagnostics-neutrality.md) compare capture-on rank rows against repeated capture-off runs; for `MPI`, the comparator allows extra wait up to the rank's `DIAG` gap from the busiest rank in addition to the baseline band.
 
 ## Source anchors
 
@@ -122,6 +156,7 @@ The coupled resume suite checks the SWMM child-column header and nonnegative `SW
 - `src/output.h:723-1098`: ASCII/binary and ghost-ring layouts.
 - `src/output.h:1101-1438`: GeoTIFF geometry, VRT construction and filename formatter.
 - `src/output.h:384-520`, `src/output.h:1440-1565`: observation mapping/appends and cfg rewriting.
-- `src/output.h:1568-1727`, `src/output.h:1759-1994`: performance reports, partition metadata and run logs.
-- `src/triton.h:2200-2403`, `src/triton.h:2451-2474`, `src/triton.h:2570-2645`: scheduling, cleanup ordering and coupling timers.
-- `src/supertimer.h:176-292`, `src/constants.h:142-161`, `test/coupled_resume_suite.sh:259-279`: timer mechanics/categories and accounting assertions.
+- `src/output.h:1570-1768`, `src/output.h:1799-1994`: performance reports, partition metadata and run logs.
+- `src/triton.h:2422-2685`, `src/triton.h:2757-2794`: capture and raster scheduling, checkpoint flush ordering, timestep clipping and cleanup.
+- `src/diag_log.h`, `src/diagnostics.h:356-387,558-663`, `src/output.h:2045-2130`, `src/swmm_triton.h:866-1000,2566-2701`: capture lifecycle and schemas.
+- `src/triton.h:2966-3103`, `src/supertimer.h:269-300`, `test/coupled_resume_suite.sh:297-369`, `test/neutrality_compare.py:351-405`: timer scopes, printed accounting and capture-on/off comparison.

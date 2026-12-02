@@ -5,10 +5,12 @@ description: Select and preserve a surface or coupled checkpoint, understand sna
 tags: [checkpoint, restart, swmm, operations]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T03:17:13.865Z
+    at: 2026-12-02T17:26:41.427Z
 sources:
   - id: openwiki-source-34648547d88511ebf4f3016d
     resource: repo://src/config_utils.h
+  - id: openwiki-source-6e0be7200d0fd23df741e948
+    resource: repo://src/diag_log.h
   - id: openwiki-source-fbe082bc4fe57162918ea012
     resource: repo://src/output.h
   - id: openwiki-source-c26b636827b23cd5791d2bcb
@@ -19,7 +21,7 @@ sources:
     resource: repo://test/coupled_resume_suite.sh
   - id: openwiki-source-d08c570a9c098cb2385720da
     resource: repo://test/unit/test_quality_resume.py
-generated: { by: "omp", at: "2026-11-16T03:17:13.865Z" }
+generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
 ---
 
 # Checkpoint artifacts and coupled resume
@@ -30,9 +32,9 @@ Pass the saved `cfg/config_{checkpoint}.cfg` as the executable's configuration a
 
 Preserve the original inputs, build precision, coupling declaration/order, output layout, and rank decomposition. The executable derives `project_dir` by making its invocation path absolute and stripping two path components; it does not resolve symlinks. Output and SWMM paths in these checkpoint paths concatenate `project_dir` with `output_folder`. A standalone copy therefore needs the same coherent project layout, or the temporary project/bin symlink arrangement used by the tests, plus a relative output folder. Do not assume an absolute output folder is honored consistently by these paths.
 
-For a copied output tree, update its saved cfg's `output_folder` to the copy before launch. Resume mutates the exchange side-file by trimming its tail and reopening it for append; archive an untouched tree separately if the original must remain evidence. The quality test and standalone suite both clone outputs before changing this key.
+For a copied output tree, update its saved cfg's `output_folder` to the copy before launch. Resume trims journals and any enabled capture files in place, then opens them for append; archive an untouched tree separately if the original must remain evidence. The quality test and standalone suite both clone outputs before changing this key.
 
-Evidence: [configuration selection](../../src/triton.h#L631-L650), [saved cfg writer](../../src/output.h#L1503-L1564), [root derivation](../../src/config_utils.h#L608-L645), [coupled paths](../../src/swmm_triton.h#L1091-L1149), [copy-and-resume test](../../test/unit/test_quality_resume.py#L324-L356).
+Evidence: [configuration selection](../../src/triton.h#L784-L803), [saved cfg writer](../../src/output.h#L1503-L1564), [root derivation](../../src/config_utils.h#L712-L750), [coupled paths](../../src/swmm_triton.h#L2118-L2165), [copy-and-resume test](../../test/unit/test_quality_resume.py#L324-L356).
 
 ## Preserve the checkpoint set, not just its cfg
 
@@ -46,12 +48,14 @@ Evidence: [configuration selection](../../src/triton.h#L631-L650), [saved cfg wr
 | `swmm/{model}_exchange_replay.bin` for a coupled run | Stores the full exchange prefix and remains required even on the snapshot route. |
 | `swmm/{model}_state_cp{id}.snapshot` when retained | Restores SWMM state directly, avoiding repeated SWMM stepping over the prefix. |
 | Existing SWMM binary output | Carries the pre-checkpoint output periods for snapshot-based output continuity. |
+| `outfall_stage.bin` at the output root when driven outfalls are active | Required on both routes; paired by record count with the exchange journal. The corresponding `.nodes` name sidecar is regenerated. |
+| Enabled SWMM and surface capture streams at the output root | Optional for hydraulics, but a resume that leaves a capture enabled requires its stream and compatible header for continuation. |
 
 Raster emission is controlled by `print_option`: `h`, `u`, and `v` select H, QX, and QY. The checkpoint readers still load all three. Omitting a selected field can therefore leave a cfg that is not a complete restart set. `max_value_print_option` must match the preserved MH state. ASC and GDAL-enabled GTIFF output also emit binary companions for selected fields; those text/image products do not replace the binary checkpoint state.
 
 Use the conventional `outfile_pattern` compatible with the fixed raster readers. The writer formats `root/subdir/field/checkpoint/rank` arguments through that pattern, whereas loaders explicitly construct names such as `H_01_00.out`. An arbitrary output naming pattern is not proven restart-compatible.
 
-Evidence: [sequential reads](../../src/triton.h#L849-L888), [parallel reads and MAXH fallback](../../src/triton.h#L1683-L1774), [output selection](../../src/output.h#L525-L704), [formatter](../../src/output.h#L1423-L1437).
+Evidence: [sequential reads](../../src/triton.h#L1002-L1052), [parallel reads and MAXH fallback](../../src/triton.h#L1836-L1928), [output selection](../../src/output.h#L525-L704), [formatter](../../src/output.h#L1423-L1437).
 
 ## Rank decomposition and the ghost ring
 
@@ -61,15 +65,17 @@ Ghost rings make the same-rank/layout requirement relevant even for SEQ rasters.
 
 Dynamic partition metadata is written for the checkpoint before a subsequent rebalance. A checkpoint thus records the decomposition that wrote its state, not the next decomposition after balancing. See [parallel execution](../architecture/parallel-execution.md).
 
-Evidence: [partition restore](../../src/triton.h#L400-L424), [partition parser](../../src/config_utils.h#L649-L679), [ghost I/O](../../src/output.h#L796-L882), [ghost device restore](../../src/triton.h#L2227-L2245), [partition publication order](../../src/triton.h#L2351-L2361).
+Evidence: [partition restore](../../src/triton.h#L466-L477), [partition parser](../../src/config_utils.h#L753-L785), [ghost I/O](../../src/output.h#L796-L882), [ghost device restore](../../src/triton.h#L2389-L2406), [partition publication order](../../src/triton.h#L2608-L2619).
 
 ## Checkpoint publication order
 
-At a print boundary the solver copies surface state to host and synchronizes. For coupled runs rank zero flushes the exchange log **before** `out.write_output` can publish the new saved cfg. Append or flush failure aborts the communicator rather than continuing with later checkpoint cfgs above an incomplete exchange prefix. This is buffered-stream flushing, not a documented fsync/transaction guarantee for the whole checkpoint set.
+The interval coupling path drains on print and run boundaries: it steps SWMM for pending exchange, clears the interval accumulator and applies the freshest depths without waiting out the normal lag. The checkpoint therefore does not need to serialize an in-flight interval or pending depth promotion.
 
-`out.write_output` writes selected rasters and each rank's ghost ring, then rank zero writes the saved cfg and current-directory `cid`. SWMM snapshot writing follows. It flushes SWMM binary output before saving the snapshot, so its restored output-period count refers to flushed output bytes. Snapshot save failure warns and lets the live simulation continue; the surviving marker controls the next resume policy. A cfg's existence therefore does not establish that its snapshot was published, or that every other artifact is usable.
+At a print boundary, SWMM and surface interval capture rows are written before the checkpoint flushes. Rank zero flushes the exchange log and, if active, the paired driven-stage log. All open capture streams are also flushed before `out.write_output`, including in builds or runs without SWMM coupling. Journal append or flush failures and capture flush failures abort rather than publishing another cfg over a known incomplete stream.
 
-Evidence: [checkpoint ordering](../../src/triton.h#L2300-L2335), [cfg publication](../../src/output.h#L704-L716), [exchange stream failures](../../src/swmm_triton.h#L1411-L1453), [snapshot writer](../../src/swmm_triton.h#L1774-L1812).
+`out.write_output` writes selected rasters and each rank's ghost ring, then rank zero writes the saved cfg and current-directory `cid`. SWMM snapshot writing follows; it flushes SWMM binary output before saving so the restored output-period count refers to flushed output bytes. Snapshot save failure warns and lets the live simulation continue; surviving artifacts determine the next resume policy. These are stream flushes and ordered writes, not a transaction or documented `fsync` guarantee. A cfg alone proves neither snapshot publication nor a complete restart set.
+
+Evidence: [print/run drain and settle](../../src/triton.h#L3001-L3080), [lag handling](../../src/swmm_triton.h#L817-L856), [checkpoint ordering](../../src/triton.h#L2520-L2584), [cfg publication](../../src/output.h#L704-L720), [journal append and flush](../../src/swmm_triton.h#L2469-L2520), [snapshot writer](../../src/swmm_triton.h#L3354-L3404).
 
 ## Coupled restore: snapshot first, exchange history always
 
@@ -79,9 +85,13 @@ An absent snapshot takes exchange replay: each stored `(dt, exchange_q[])` recor
 
 The V2 exchange header contains magic, node count, and stored `value_t` width. Validation checks completeness/magic before node count before width, rejecting legacy V1 rather than interpreting its third field as a width. Records must cover the requested time within the positioning tolerance. Missing files, incompatible headers, or incomplete history stop the operation. The accepted prefix is retained and any later/partial tail is removed before append. Header checks do not establish equality of all model settings or the identity/order of same-count coupling nodes; preserve those inputs rather than treating equal counts as a model fingerprint.
 
+When driven outfalls are active, both routes require compatible `outfall_stage.bin` and read one stage record per exchange record in the checkpoint prefix. A missing or incompatible stage journal or a short paired prefix refuses resume. Replay applies each recorded stage before the corresponding `swmm_step`; snapshot resume does not re-step. Both routes trim the stage file to the kept exchange count and use the final record's signed outfall discharge to restore the requested backflow rate held until SWMM steps again.
+
+Optional captures are positioned by timestamp rather than exchange count. Both coupled routes position enabled SWMM captures after exchange validation; enabled surface captures are positioned independently of coupling and seed storage from the restored surface. A partial final record or row and records newer than the checkpoint are discarded. Missing streams, incompatible headers and positioning failures are fatal when enabled, but a valid stream ending before the checkpoint is not itself refused: some captures legitimately emit no record there.
+
 After either successful route, rank zero reorders global node depths and every rank participates in `MPI_Scatterv`, including ranks owning no coupled node. This happens before device state construction. It prevents the first resumed exchange from using initialization's zero-depth sewer values. Whole-model restore guards use the global count, not rank zero's local count.
 
-Evidence: [restore orchestration and depth scatter](../../src/triton.h#L453-L521), [header contract](../../src/swmm_triton.h#L72-L140), [history scan/replay/truncation](../../src/swmm_triton.h#L1603-L1735), [snapshot export and positioning](../../src/swmm_triton.h#L2000-L2080).
+Evidence: [restore routing and depth scatter](../../src/triton.h#L541-L616), [exchange validation and positioning](../../src/swmm_triton.h#L3103-L3274), [stage and capture positioning](../../src/swmm_triton.h#L3276-L3315), [snapshot output recovery](../../src/swmm_triton.h#L3612-L3647), [surface capture startup](../../src/triton.h#L2422-L2448), [held backflow broadcast](../../src/triton.h#L3386-L3394), [capture scanner and refusal](../../src/diag_log.h#L213-L303).
 
 ## Snapshot decision table
 
@@ -100,7 +110,7 @@ All snapshot policy keys below default to false in configuration parsing. Decisi
 
 A `.failed` marker takes precedence over interrupted-write markers when no published snapshot exists. Machine-readable refusal lines distinguish `path=step-back`, `path=stop`, and `path=clean-start`, with checkpoint/target fields. These are instructions to orchestration or the operator: the refusing invocation aborts instead of automatically restarting from the target. A subsequent successful earlier-snapshot launch may emit `path=step-back-taken` naming a higher live marker.
 
-Evidence: [policy defaults](../../src/config_utils.h#L531-L534), [restore classifier](../../src/swmm_triton.h#L1827-L2080), [orchestrator abort](../../src/triton.h#L466-L501).
+Evidence: [policy defaults](../../src/config_utils.h#L612-L615), [restore classifier](../../src/swmm_triton.h#L3407-L3660), [orchestrator abort](../../src/triton.h#L561-L584).
 
 ## Retention and clean-start behavior
 
@@ -110,7 +120,7 @@ On a clean start, enabled snapshot machinery disposes of the earlier run's publi
 
 Failure to dispose of a published snapshot refuses the clean start because a later resume could otherwise load stale state. Marker disposal failure warns and continues because markers are not loaded as snapshots. This cleanup is not an archive policy for all rasters, cfgs, reports, or exchange logs; preserve an entire desired run separately.
 
-Evidence: [pruning](../../src/swmm_triton.h#L1815-L1823), [name parsing and disposal](../../src/swmm_triton.h#L1470-L1571), [missing classification](../../src/swmm_triton.h#L2084-L2113), [clean-start hook](../../src/triton.h#L492-L501).
+Evidence: [pruning](../../src/swmm_triton.h#L3397-L3404), [name parsing and disposal](../../src/swmm_triton.h#L2959-L3059), [missing classification](../../src/swmm_triton.h#L3664-L3694), [clean-start hook](../../src/triton.h#L586-L595).
 
 ## Verification and related pages
 

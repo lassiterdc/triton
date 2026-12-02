@@ -1,3 +1,3 @@
 # Files
 
-- [Surface-sewer coupling contract](swmm-coupling.md) - Coupling-node declarations, grid and unit mapping, shared-cell surface exchange, collective execution, and fail-fast SWMM diagnostics.
+- [Surface-sewer coupling contract](swmm-coupling.md) - Coupling-node selection, manhole geometry and rims, shared-cell exchange, interval scheduling, and driven fixed-stage outfalls.

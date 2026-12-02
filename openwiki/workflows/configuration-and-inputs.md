@@ -5,7 +5,7 @@ description: Prepare a cfg and compatible grid/forcing inputs using the actual p
 tags: [configuration, inputs, rasters, forcing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T03:17:13.865Z
+    at: 2026-12-02T17:26:41.427Z
 sources:
   - id: openwiki-source-aa1ee9798c4a664b9278054e
     resource: repo://doc/configuration_reference.rst
@@ -25,6 +25,8 @@ sources:
     resource: repo://src/output.h
   - id: openwiki-source-8c8851b95d1dd205c6313010
     resource: repo://src/string_utils.h
+  - id: openwiki-source-c26b636827b23cd5791d2bcb
+    resource: repo://src/swmm_triton.h
   - id: openwiki-source-5e2a25d978c214969fec8491
     resource: repo://src/triton.h
   - id: openwiki-source-bf72216494b5e09a47393d71
@@ -33,7 +35,7 @@ sources:
     resource: repo://test/circular_dambreak.cfg
   - id: openwiki-source-bdbd350f7b09dfbcb292e92a
     resource: repo://test/paraboloid.cfg
-generated: { by: "omp", at: "2026-11-16T03:17:13.865Z" }
+generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
 ---
 
 # Preparing configuration, rasters, and forcing
@@ -41,6 +43,8 @@ generated: { by: "omp", at: "2026-11-16T03:17:13.865Z" }
 ## Preparation workflow
 
 Choose a sample cfg matching the intended forcing, then prepare its referenced inputs in the launch directory's path layout. The Allatoona test cfg combines point hydrographs, a roughness raster, runoff zones, and external boundaries. Paraboloid uses initial H/QX/QY rasters and observations without hydrologic forcing; circular dambreak supplies initial depth with empty initial discharge paths. These are concrete examples, not schemas or validation guarantees.
+
+For coupled input examples, [`test/coupled_case/TRITONSWMM.cfg`](../../test/coupled_case/TRITONSWMM.cfg) combines an external boundary and point inflow with the SWMM model; the [outfall fixture cfg](../../test/coupled_case_outfall/TRITONSWMM.cfg) separately declares its coupling nodes. The neutrality driver adds the driven-outfall option in selected arms; it is not enabled by that fixture cfg alone.
 
 For a new case:
 
@@ -68,7 +72,7 @@ This is not an INI, YAML, or general quoted-string parser:
 
 Selected real defaults include `checkpoint_id=0`, `it_count=0`, `it_print=10000`, empty optional paths, `input_folder=input`, `output_folder=output`, and observation print interval falling back to the raster print interval. Empty/missing `input_option` becomes `SEQ` for legacy cfgs. SWMM-specific keys are parsed only in a coupled build; snapshot policy and DEM-rim booleans default off, while `swmm_coupling_nodes` defaults empty. Use [SWMM coupling](../integrations/swmm-coupling.md) for that separate input contract.
 
-Evidence: [parser and defaults](../../src/config_utils.h#L227-L292), [typed cfg population](../../src/config_utils.h#L476-L582), [untrimmed split](../../src/string_utils.h#L197-L213).
+Evidence: [parser and defaults](../../src/config_utils.h#L308-L373), [typed cfg population](../../src/config_utils.h#L559-L686), [untrimmed split](../../src/string_utils.h#L197-L213).
 
 ## Paths: input filenames are not relative to the cfg
 
@@ -78,7 +82,7 @@ Output/checkpoint paths use an executable-derived project root. `get_root_dir` m
 
 The test cfgs deliberately use paths such as `../input/...`, matching their configured working directory. A cfg copied elsewhere does not carry its own path base with it. See [checkpoint and resume](checkpoint-and-resume.md) before moving output trees.
 
-Evidence: [cfg opening](../../src/triton.h#L631-L650), [direct forcing and DEM opens](../../src/triton.h#L686-L753), [coordinate readers](../../src/config_utils.h#L295-L355), [boundary path join](../../src/config_utils.h#L387-L451), [project root](../../src/config_utils.h#L608-L645).
+Evidence: [cfg opening](../../src/triton.h#L784-L803), [direct forcing and DEM opens](../../src/triton.h#L840-L891), [coordinate reader](../../src/config_utils.h#L376-L437), [boundary path join](../../src/config_utils.h#L526-L533), [project root](../../src/config_utils.h#L712-L750).
 
 ## Raster encoding and distribution
 
@@ -136,7 +140,7 @@ Evidence: [conversion](../../src/triton.h#L700-L708), [zone table construction](
 
 `time_series_flag` enables parsing `observation_loc_file` using the same x,y reader. Observation cells use the same coordinate formulas and row-strip ownership mapping as sources; `print_observation` controls their output interval. A critical validation difference: the shown out-of-bounds observation branch prints an error but does **not** exit there, unlike the source branch. Check observation locations before launching rather than treating the message as a guaranteed clean refusal.
 
-Evidence: [observation parse gate](../../src/config_utils.h#L555-L560), [observation mapping](../../src/triton.h#L1381-L1454), [interval default](../../src/config_utils.h#L539-L543).
+Evidence: [observation parse gate](../../src/config_utils.h#L659-L664), [observation mapping](../../src/triton.h#L1537-L1598), [interval default](../../src/config_utils.h#L643-L647).
 
 ## Global edges and explicit external boundaries
 
@@ -153,11 +157,30 @@ Evidence: [observation parse gate](../../src/config_utils.h#L555-L560), [observa
 
 Do not infer complete numeric/range validation from these types. The endpoint checker enforces specific upper-bound, perimeter and alignment conditions, not a full geospatial schema; unsupported type codes and malformed/undersized tables are not a validated extension mechanism. Use ordered time series extending safely beyond the simulated midpoint times rather than relying on every equality endpoint case.
 
-Evidence: [declaration parser](../../src/config_utils.h#L359-L472), [boundary object and endpoint checks](../../src/extbc.h#L138-L292), [hours conversion](../../src/extbc.h#L329-L337), [rank setup](../../src/triton.h#L1467-L1530), [application order](../../src/triton.h#L2537-L2546), [type behavior](../../src/kernels.h#L1169-L1262).
+Evidence: [declaration parser](../../src/config_utils.h#L440-L553), [boundary object and endpoint checks](../../src/extbc.h#L138-L292), [hours conversion](../../src/extbc.h#L329-L337), [rank setup](../../src/triton.h#L1618-L1688), [application order](../../src/triton.h#L2919-L2937), [type behavior](../../src/kernels.h#L1169-L1262).
+
+## Coupled model and optional captures
+
+Omit `inp_filename` for a surface-only run, even in a SWMM-enabled build. A supplied model must couple at least one junction. `swmm_coupling_nodes` defaults to legacy selection from `[INFLOWS]` FLOW entries; use `ALL_JUNCTIONS` or a list file to select explicitly. SWMM `[COORDINATES]` must already match the DEM coordinate system regardless of SWMM flow units. Name-list files have no header, one name per line, and ignore blanks and whole-line `;` comments; names are matched case-insensitively.
+
+| Key | Default and accepted input |
+|---|---|
+| `swmm_manhole_table` | Empty uses global `manhole_diameter` and `manhole_loss`. Otherwise use a headerless whitespace-separated `node diameter_m loss` table, one row per coupling node, no unknown or duplicate names. Diameter must be finite and positive; loss finite and nonnegative. Blank lines and whole-line `;` comments are ignored. |
+| `swmm_node_rim_from_dem`, `swmm_dem_rim_exempt_nodes` | DEM rims are off and the exemption path is empty by default. With DEM rims on, an optional list of coupling nodes keeps their SWMM rims. A nonempty list with no model or DEM rims off is refused, as are repeated or non-coupled names. An empty list exempts nobody. |
+| `swmm_driven_outfalls` | Empty or an empty list disables driving. A nonempty list requires a coupled model and distinct `FIXED` outfalls with coordinates and exactly one connected link each. Each outfall needs an in-domain cell not shared with a coupling node or another driven outfall; outfalls are not themselves coupling junctions. |
+| `swmm_coupling_interval`, `swmm_coupling_lag` | Defaults `1`, `0`. Parsed integer interval must be at least `1`; lag must be `0` or `1`. The interval counts TRITON steps per SWMM step, lag `1` defers new depths by one TRITON step, and print and run boundaries drain pending work. |
+| `swmm_diag_steps`, `swmm_diag_node_path3_per_step`, `swmm_diag_links` | Off by default. The first two are numeric toggles for SWMM step/interval capture and per-step node capture respectively. For link flow use `ALL` or a nonempty list of distinct valid link names; lists preserve file order. |
+| `diag_domain_balance`, `diag_wet_cells`, `diag_dt_limiter` | Off by default, available with or without SWMM coupling. A nonzero value enables its capture; the timestep-limiter stream has no records for fixed timesteps. |
+
+See [SWMM coupling](../integrations/swmm-coupling.md) for the exchange mechanism and [outputs and diagnostics](outputs-and-diagnostics.md) for artifact names and formats. Preserve model inputs, name ordering, and enabled streams when [resuming a checkpoint](checkpoint-and-resume.md).
+
+Evidence: [coupled and capture defaults](../../src/config_utils.h#L608-L630), [model declaration](../../src/swmm_triton.h#L1821-L1878), [input validation and zero-node refusal](../../src/swmm_triton.h#L2285-L2313), [interval check](../../src/swmm_triton.h#L739-L770), [outfall validation](../../src/swmm_triton.h#L2711-L2887).
 
 ## Timing and verification boundary
 
 Simulation control uses seconds after input conversion. `sim_duration` is the ending simulation time, not an extra duration added to `sim_start_time`; checkpoint restarts retain that distinction. `time_increment_fixed`, `time_step`, `courant`, and `hextra` affect the solver and wet/dry path; see [shallow-water numerics](../concepts/shallow-water-numerics.md). Output naming, selected fields, and print intervals are covered by [outputs and diagnostics](outputs-and-diagnostics.md).
+
+Evidence: [time keys](../../src/config_utils.h#L643-L647), [time initialization](../../src/triton.h#L450-L459), [forcing conversion](../../src/triton.h#L840-L865), [run-loop condition](../../src/triton.h#L2450-L2468).
 
 No cfg execution or raster-payload validation was performed during page generation. Large sample rasters and excluded `*.out` files were not opened. Source readers establish the behavior described here; documentation recommendations do not imply startup checks absent from those readers.
 

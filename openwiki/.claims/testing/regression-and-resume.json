@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8060de603ed39d99623ddc6e14e8b0382a72a26dada54a1017c90a6c0dde2aa9",
+  "pageVersion": "sha256:bbbf46b65684279e771fb78c853c3e44994cab5f24a3cd343b52ed0820d8fcdc",
   "claims": [
     {
       "id": "claim_d46759721c2c400ebd8338cb41b5e90f",
@@ -23,7 +23,7 @@
           "version": "repo-lines-v1:sha256:a30ff6c2ceafeefb716cdd9f8ce0780e368d9607041d921382e069f1eddf3bfb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlOTA3NGZjZmM0YjdhZDUxMzNhODUzOGNiYmU2YTU2M2Y3ZmYwNmEwY2Y1MDdhOTA1ZDExN2I0OWEzMmIyNDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiMDY4M2M5Y2Y3Y2ZlZWM5NzcxM2EwY2Q2MDY1MmQ1YzQxZWZjMGQyY2U2OWJiMjM3OGVkZWQ2ZmUwZDc1NGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE3NTlhZjFlY2NjNmViOGMwYTI0ZDE4ZjJhOTVkZmY3Zjk2N2YzM2U5MTBjZWUwMjA3NWMyMTUzMDVhZmYwNWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2MjQ2ZWI5ODVkYTk4OTg2OGRjMWZkZGQxNTM2ZWZmYTQ5Y2Y5Yjk1ZGJkOGE2YmQ4M2JmNWNjN2M0YzAwZDEifQ"
         },
         {
-          "resource": "repo://test/unit/CMakeLists.txt#L146-L169",
+          "resource": "repo://test/unit/CMakeLists.txt#L272-L295",
           "version": "repo-lines-v1:sha256:00ce0c612ab94797103aa81d744ddb5cf3baa9329b8b51b341ca9bbdc98fc138:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiNmZhNjQxOTZkNWZmZGMxNWM2NmE5ZTJlOTM1NDc2MTYyYTdjYzAxZWI0MGVkNWJlMTg2MDA1ZTRkOTNhOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODBjNjIzMTY4ZWE2YzBhNzg5ZDNiZTAwMDg1MmE1NjlkZjUxOThlZWIzNjUwY2Y1YjJhNzVlODYzZjIxNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5N2Y4MGQ5YjIxNGQ2NjhiZTc1NDVmNmJlZTg1NDA0OWQzZmQzNWU0YmIzZTMwNTIwZjMwMGNmODhmZWJmMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -57,7 +57,7 @@
       "statement": "Zero-node integration requires both an unsuccessful solver exit and the couples-no-node diagnostic from an isolated current-executable launch, with SERIAL-only registration and a five-second CTest timeout.",
       "evidence": [
         {
-          "resource": "repo://test/unit/CMakeLists.txt#L146-L156",
+          "resource": "repo://test/unit/CMakeLists.txt#L272-L282",
           "version": "repo-lines-v1:sha256:d993010ee4c055ce717b6c167d9c3b2cf4971fe5992d08fd78ae7e72f3d97a09:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiNmZhNjQxOTZkNWZmZGMxNWM2NmE5ZTJlOTM1NDc2MTYyYTdjYzAxZWI0MGVkNWJlMTg2MDA1ZTRkOTNhOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODBjNjIzMTY4ZWE2YzBhNzg5ZDNiZTAwMDg1MmE1NjlkZjUxOThlZWIzNjUwY2Y1YjJhNzVlODYzZjIxNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5N2Y4MGQ5YjIxNGQ2NjhiZTc1NDVmNmJlZTg1NDA0OWQzZmQzNWU0YmIzZTMwNTIwZjMwMGNmODhmZWJmMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3ZDVjMGI5ZGMwYWFhZjUyOWE3NzFkMmMxNWUxN2U5ZGY0MDFhMWIwYzZlMmM4NDJjOTRkNmVmZDRjZDNkNjMifQ"
         },
         {
@@ -71,7 +71,7 @@
       "statement": "Quality-resume integration compares snapshot and forced-replay checkpoint-2 arms with an uninterrupted run, requiring positive pollutant concentration, run completion and route diagnostics, removal/regeneration of report and node files, binary rewrite stamps, byte-equal outputs and matching named report sections.",
       "evidence": [
         {
-          "resource": "repo://test/unit/CMakeLists.txt#L158-L169",
+          "resource": "repo://test/unit/CMakeLists.txt#L284-L295",
           "version": "repo-lines-v1:sha256:53e8f9bcb3fd23e3ce05713a082412f47d058ffaedb8b6420a2ca42065329b87:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmODQ5ZGMwOTc0YzlhODdhOTFkYjJiYTUzOGViZWFmOTVjNDQ4YzA3ZjY1NWE5ODc0YzA4OGE5MmMyMjljZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODBjNjIzMTY4ZWE2YzBhNzg5ZDNiZTAwMDg1MmE1NjlkZjUxOThlZWIzNjUwY2Y1YjJhNzVlODYzZjIxNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyMWU1NDAxNDY1OTNkMmYzNWVmMGE4OGE2NWM3ZDRjZWI0NzkxMGYwNjEzNGFjYTU2YzAwMjNiM2E1MzQ5MDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
@@ -136,25 +136,67 @@
     },
     {
       "id": "claim_46c262b024ed466ebc96364a76001fc5",
-      "statement": "The standalone resume suite depends on benchmark inputs and hard-coded MPI launch commands, tests multiple resume routes and MPI output modes, requires completion before byte comparison, and separately checks degraded startup, failure diagnostics and performance accounting; its np16 leg checks completion rather than resume.",
+      "statement": "The standalone resume suite copies the checked-in coupled fixture, derives checkpoint indices from its config, and uses hard-coded MPI launch commands with matching rank counts. It compares completed serial and eight-rank resumes and separately checks sixteen-rank completion, degraded startup refusal and invalid resume inputs.",
       "evidence": [
         {
-          "resource": "repo://test/CMakeLists.txt",
-          "version": "repo-file-v1:sha256:d1263be35cc458a043b2e7af0ae5c911a7c141c116b5d24b04550d635872c865"
+          "resource": "repo://test/coupled_resume_suite.sh#L142-L226",
+          "version": "repo-lines-v1:sha256:48d95060b80878902dd421df70096a0c46cdc1ec18d46c04f5b3df23f9c286ba:eyJzZWxlY3RlZExpbmVDb3VudCI6ODUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlZDVmOGEzNmViMTg4M2RiNWI0N2Y1NzgxYjYxOWI1YTA1M2Y1MjU3Yzc4N2UxMzZkZTdlZmI3NDMxNmUwMzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NjlkMjM3Y2Q0MjBiOWQzOGI5ODFhMGE0ZjY3NzAxOTBhNGE4M2RjYTFmZTU2YzRmNWJhMWUyY2JjMGVmNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiMjNlZWYxZjUxMmQ0ZjBmMmEyOGY2YzIzMWU5NjkwNTY1NWFkZWYwMDY0MzExNzNjNWJjZDVjOGI4NGYxNmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg1ZGM5Nzc1MzYyNDM1ZWMxOGY2ZjY1YzVjN2EyZTI5NGJlMGJjZWNiYzAwMjE0MGQ0Mjg2ODlhNTJmYTFlYTYifQ"
         },
         {
-          "resource": "repo://test/coupled_resume_suite.sh#L179-L285",
-          "version": "repo-lines-v1:sha256:3b37026ac04de732d0c4630b05fa3fa50862c2689d965dd2ecde1799b287a15e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5NDkzZjlhNDE3MDBhNDcxNGZhN2UzNDc3ZGZhOTA2NTM1Y2RiOTYxZDUyN2Y5YjdjYmEyOWZlMTExYmQwMWM3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI5ZGVjMzYxMGNiOWNmNDZjOGY2NGU5ZGRkZjRkZWExOTdkYzYzNDgwY2UwMjhkYmY2NmQxMjI2NjNmZDJlYWU5IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI1YWMwMjlhZTU5ZDRhOWY2ZWM5NDA4NjU5NzZmMWE4ZWI4MjRjYTg0NGE5ODA5MWE3YWI4ZGU4MmY4NjAwYjhhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+          "resource": "repo://test/coupled_resume_suite.sh#L228-L295",
+          "version": "repo-lines-v1:sha256:b276a01b277470af4fe8575725d090f98b4936f89aa6c3da48f00446f42ff708:eyJzZWxlY3RlZExpbmVDb3VudCI6NjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxMzk5OWIyMTNkZWMwODU1YjIwNTYwNjU4NjdiOGU5OGViMzc5NThjODJhZDViMzY3ZmZlNTFlNzFlYjYwZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4MTNmMWY4MTM0NWNkZjY3YTI3YjgyOWRlNGZlYTEwMTRlNzc5MjM4ZDhlYmYzMWEyNDYxOWIyNmZjNjY2OGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0OTFiZWMyM2E0NGE3ZTZlOTMwYzkwNmM3ZmVmMWEyMWQ0ZjAzNzI2NGNkM2RiZWQ5MzcwMWY1YTU2ODdiZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3N2E1MGRiMDE0ZGVhNzY5ODE4ODViMjdkYjI2NTVlNjVjY2Y3ZGJjNWU0ZDg4YzQyZGM4YTE3YTc2NzMwN2UifQ"
         },
         {
-          "resource": "repo://test/coupled_resume_suite.sh#L37-L177",
-          "version": "repo-lines-v1:sha256:11a8deb3746b61acb479b6a074bcf9e53deb22771ff76f4a1535f75b5cc4c51c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzNGU5MDVjMjhlM2M2YWQxZDg4ZjJkNTdjNGVmYThjMjk4OTMxZmM0NjQ1ZjFjOTJhZDRmYWQyZDZmMzc3ZjRmIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI4YjBkZTRjODZlNDE1NjQ1YTQ4YzA2NGIwNzU1MmVjZDU4YmQ0OWQxMjdhZTNmMWNhNzI3Y2Q4MjQ5ZjVkNDVjIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiNzRkYWNjNzMyNDkyMzllNGJjZmE0MmEzNTYzZjQ0Yzc3NjQ0MDFjMmY5NDgxNTNkZmIyY2YyYTk4MzMzMDBkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJkNDEwNjM5NDBlMDc4NjJlY2NhYmU2OWRlNjYwODliNGRkMTg1ZmIyMmEwNzUwMWQwMzY1NGQ5MmJkY2RhN2EzIn0"
+          "resource": "repo://test/coupled_resume_suite.sh#L51-L137",
+          "version": "repo-lines-v1:sha256:d09c9ee56d601350c445da87e68d62cbbc746d4ea4c8d16294d0bad2f0e3ea22:eyJzZWxlY3RlZExpbmVDb3VudCI6ODcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhZDQzNzVhNDg0MWY1OTcyOWY5NjY5MTNjMjFmZDdkYjNhNDVjMzI3NmQzZTlmOTgzNWJiZTNhZGE2ZTgyNGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3OTQ1YzkxZDM1MDcwYWU5NWFiNzM4YzRlNjA2Zjk0MmU3NzkzNTAyYTRiNWE5MWM4YWFjZmVlNjkyYzU5YWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4OGNhYTUyYmExZjczOTAwMjcyZjMyZDkyMjFmOGFjOGI0ZmRjY2VjNjRhNzlmZWVjY2U2ZDg3YmJlZDU5NjcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d8ee0a324c614cedb834a89f0b04c2eb",
+      "statement": "The standalone suite checks the exact 17-column performance schema, nested timers and rounded accounting separately from a captures-on matrix that requires all ten artifacts and compares them byte for byte after snapshot or replay resume.",
+      "evidence": [
+        {
+          "resource": "repo://test/coupled_resume_suite.sh#L105-L118",
+          "version": "repo-lines-v1:sha256:83c9f6fbd986206bc79b408d619369c2e6f859e0ddb0654bc0e2929ebd917bf1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjYWMyZDQ3MjJjZGI3NzQxZmUxNmUwNzdjZThiNmQ2ZjJiZWQzNTc2ZDBlZWVmYjFkMDgwYWI5NDgzOTJkOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiYjkzZmIzNGRlNTcwM2U3ODI4NGUwYjA2M2U1YzBmNTExOTk0NTM1ZGY0MWUwYTdiYWRlZTE5YjhiMDlkNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZjMmFiMTI2ZjQxYzMzYTBiNDdiZDdhNTU1MjhlYjkyNzU1M2M5NjEzMmJhY2UwY2RiOTU2MjQ3Njg3MWYxMjMifQ"
+        },
+        {
+          "resource": "repo://test/coupled_resume_suite.sh#L297-L394",
+          "version": "repo-lines-v1:sha256:87f5ee13566cbf43ca93a2e8d9f3bc0d7631a84d7c7386e150534fd38a446632:eyJzZWxlY3RlZExpbmVDb3VudCI6OTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1Njc4ZDAyMjVjOTZkYjI2NDIyYThlY2I3N2JkMzg3MTI5YWRhN2E3YWJlZTVhN2VjYjY3NmJiN2IwNTc4Y2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2NDUxYWQ1ZmExMTk1ZmE4MjgxMmIyMjBhYjU2M2FmMmQ3NTRkYjU3ZTA4MDA4YmM0ZmZjZGI1YWFhZDE0OTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyZWZkMGVhZWU1Y2FlMzMyZTAxNjU0N2M0YmFlODZmM2U4OTNhOTE1NTY5ZTg5Nzc1ODQ0MjMyYjI5ZDczODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxYWE3OTgyOGM3YzVlZWMzNDU4ZTA1YTUxNjQ2NDUxOWQzYTllYzZmNGEzZmNiYThkNjIyOTNmODBjZGY3YmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9ad1f129f7ca42b5851ad6fdc4c16d13",
+      "statement": "CTest registers interval, capture-writer and engine API checks as well as focused surface capture placement, timer ordering, and hydraulic-option checks; some review tests inspect source rather than launching a solver.",
+      "evidence": [
+        {
+          "resource": "repo://test/unit/CMakeLists.txt#L146-L270",
+          "version": "repo-lines-v1:sha256:b01e345c7b5a347a8e4d1541814f4d0f8601d891c332c6074d18b92caf3352a0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJkYzBkMzY5ZGE1YmRkMTBiODk2MWVjODMyOTA2MTAzYWVlN2Y2YmRiYTExNWI3MDg1ZTMyYzEwMDg4NGI4M2ViIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3Y2RlOTc3NDY4YThmODQ3MGY4YTU5NTAwODU2ZTBiZWQwNDk4OGFjZDBkMGYyYWQ5YmJhNDAxM2MwYmU4YWJiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI5OTdmODBkOWIyMTRkNjY4YmU3NTQ1ZjZiZWU4NTQwNDlkM2ZkMzVlNGJiM2UzMDUyMGYzMDBjZjg4ZmViZjM1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIyNzM0ZjgyYmZmNzc2MmI4YzZiODZlMmFiMDI4NTQ4MWU0MjY4MjEzOWQ4NjZmZmJiNTUyNWRjNDk5MDM3MTRlIn0"
+        },
+        {
+          "resource": "repo://test/unit/CMakeLists.txt#L297-L487",
+          "version": "repo-lines-v1:sha256:c91ae4c7984bacb746278a0591314683b97b7c2ed646cb0b489c2a61c59a98b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTkxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5YTM5ZWVlODU5MzYxMDJiMGZiMDMzNmQ4MWI0MDE2ZjdhYzEyYjlkMDEzMDg1YzU1MzE1OWNhNzFiMjhkYmJiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3Y2RlOTc3NDY4YThmODQ3MGY4YTU5NTAwODU2ZTBiZWQwNDk4OGFjZDBkMGYyYWQ5YmJhNDAxM2MwYmU4YWJiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiZGZiODMwNDgzZGViNmMxMjY4MjNhZTRlMGZlZWU0YTY1ZWFjMTQwZWEzOWVmMjBiMzU4M2Q5MmFhMjFhYTdkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_f2efcd318e144780b3e65b11d71d7d4d",
+      "statement": "The standalone T1 consistency test, called by neutrality case N2, compares independently derived capture timestamps, counts, values and units; full mode adds restart parity, partial-record recovery and capture-off checks.",
+      "evidence": [
+        {
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L377-L389",
+          "version": "repo-lines-v1:sha256:aca60460f098d4fd0c456f4f86291c2678062e1f3cf11c9f9229ad329f8fa66d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkMzUxMmZlYTdlNTJlOWE5N2FiMjRmODYyNmYxMDg4MDc1MjBlN2FmZTZhM2Q4NjliOTk2Zjk2OGU1ZWVkZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2ZjBhNzk2MDRhZWU0ZWMyMjNiNzQ3NzA1ZDYzZGNhOGRmMzUxMmE5MzA4OTMwMWYzZmZmMGVhZWQ0MzE4ZjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2ZmM0YjYzNjk0ZjVkYmMxYTM4Y2QwODFlMGQ3NWRjOTViNGVkZDY0YTQxODYzZTU0ZDcxMGYxMmMwYWJhNTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1MmU2NTQ5OGQwNzgwYTllYjRhYjg4ODE1YzgwMmM4YWU5NjBjNzVhMTQwYjk3MDdmODc3YzU2OGFmNzQ4OGYifQ"
+        },
+        {
+          "resource": "repo://test/test_t1_capture_consistency.py#L1-L20",
+          "version": "repo-lines-v1:sha256:d5dcfcd5079f8ae364af3c0daf028fe43631fb312b80468ce88830f52906b9c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmYTY0Y2MxZTVmZjI1ZTNmOGM2MGZkODVmNDk3YjM4NTViMGIxNzAwY2IyZjkyZDgyNTc1MzRiODgxNjc1NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxYzUzNDZiNjI5ZGQyMjc5ZTIxYzRlMzM2ZjhjZTRmYjI2ZDllZmFkMTE3MjBhZGY4MDNjODYwY2Q0ZjI4MDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4YjNkMThkZmI4NTY0MmY1YzdhYzlkMDBiMTI3ZDAwMmYyMGI1N2I4YjdjMjdhNmE3OTYwYjIwMDQwMWI1ZDYifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-16T03:17:13.865Z"
+    "at": "2026-12-02T17:26:41.427Z"
   }
 }

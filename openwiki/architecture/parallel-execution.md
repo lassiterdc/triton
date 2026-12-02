@@ -5,21 +5,25 @@ description: How TRITON distributes raster rows, stages device state, exchanges 
 tags: [mpi, parallelism, gpu, decomposition]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T03:17:13.865Z
+    at: 2026-12-02T17:26:41.427Z
 sources:
   - id: openwiki-source-99a4d4e1b6f34174c1134d7f
     resource: repo://src/constants.h
+  - id: openwiki-source-067140bd70e4154485e1c918
+    resource: repo://src/diagnostics.h
   - id: openwiki-source-8ca55e77f7850d2615133c5b
     resource: repo://src/Ensify.h
   - id: openwiki-source-f2da30b3e71ec16ecb6b6fd2
     resource: repo://src/kokkos_utils.h
   - id: openwiki-source-dc493dccd92de1bd10eaf41e
     resource: repo://src/mpi_utils.h
+  - id: openwiki-source-c26b636827b23cd5791d2bcb
+    resource: repo://src/swmm_triton.h
   - id: openwiki-source-5e2a25d978c214969fec8491
     resource: repo://src/triton.h
   - id: openwiki-source-c0c9e3840da0f06d67f05b32
     resource: repo://test/test_swmm_guard_predicate_closure.py
-generated: { by: "omp", at: "2026-11-16T03:17:13.865Z" }
+generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
 ---
 
 # MPI decomposition and device execution
@@ -44,23 +48,27 @@ Sources: [buffer ownership](../../src/triton.h#L1906-L2020), [initial transfers]
 
 ## Step synchronization and halo exchange
 
-Each rank computes a local stable timestep. Multi-rank runs reduce it using `MPI_Allreduce(MPI_MIN)`; the result is also bounded by the next raster-output time. After the local hydrodynamic update and any sewer exchange, `wet_dry` runs before the halo stage.
+With adaptive timesteps, each rank computes a local stable timestep. Multi-rank runs reduce it using `MPI_Allreduce(MPI_MIN)`; the result is bounded by the next raster-output time. Fixed-step runs bypass this calculation. After the local hydrodynamic update and any sewer exchange, `wet_dry` runs before the halo stage.
 
 For multiple ranks, `halo_copy_from_gpu` packs boundary values. With `gpu_direct_flag`, the code fences and passes the device halo pointer directly to MPI. Otherwise it copies the bundle to host, exchanges there, and copies it back. Both paths unpack into state arrays and run `wet_dry_qy_halo` to enforce the cross-strip Y-momentum constraint. GPU-direct operation therefore requires an MPI installation capable of handling that execution-space pointer; the flag is a branch selection, not a capability probe.
 
 `MpiUtils::exchange` uses nonblocking sends/receives followed by waits, first towards the next rank and then towards the previous rank. Edge ranks omit nonexistent neighbors. `USE_HALO` interprets the compact bundle differently from full-matrix exchange.
 
-Sources: [global timestep](../../src/triton.h#L2440-L2474), [halo schedule](../../src/triton.h#L2649-L2687), [neighbor communication](../../src/mpi_utils.h#L125-L185).
+Sources: [step loop](../../src/triton.h#L2451-L2475), [global timestep](../../src/triton.h#L2757-L2794), [halo schedule](../../src/triton.h#L3250-L3288), [neighbor communication](../../src/mpi_utils.h#L125-L185).
 
 ## Coupled participation: global versus local guards
 
-The per-step SWMM region is guarded by `global_num_of_swmm_links > 0`. Every rank in `ENSIFY_COMM_WORLD` must participate in its `MPI_Gatherv` and `MPI_Scatterv`, including a rank whose strip contains no coupled node. Only the device transfers and exchange kernel use the local `num_of_swmm_links > 0` guard, because zero-node ranks never append the SWMM pointer-table entries.
+Both SWMM step paths use the global coupled-node count. Every rank in `ENSIFY_COMM_WORLD` participates in the exchange gather and depth scatter whenever SWMM steps, including ranks with no local manholes. Only manhole device transfers and the exchange kernel require a positive local count: zero-node ranks have no corresponding pointer-table entries. The default path uses model-owned exchange and depth vectors directly; interval mode uses its own mean-flow and staged-depth buffers.
 
-Collectives use `swmm_model.exchange_q.data()` and `new_depth.data()` directly rather than indexing those optional pointer-table entries. Rank zero alone reorders the gathered flows, logs the step, advances SWMM, and prepares redistributed depths. The coupling block precedes wet/dry and halo enforcement. Rank-zero checkpoint flush/snapshot operations likewise use the global count, not rank zero's strip population.
+In interval mode, all ranks accumulate the same step count and elapsed time, including those with no exchange values. They therefore agree when the interval is due or must drain at a print boundary. Rank zero reorders the gathered flows, logs the step, advances SWMM, and prepares redistributed depths. Checkpoint flush and snapshot operations on rank zero likewise use the global count.
 
-`ENSIFY_COMM_WORLD` is the ensemble member communicator in ensemble builds and `MPI_COMM_WORLD` otherwise. Communication must not accidentally escape the selected member.
+With driven outfalls, the owners sample surface stage before manhole exchange. On each SWMM step all ranks reduce the stages to rank zero after the flow gather and before the solve. A broadcast after the depth scatter distributes requested backflow; owners apply the held rate before wet/dry on every surface step, including steps without a SWMM solve.
 
-Sources: [coupling schedule and guards](../../src/triton.h#L2557-L2649), [checkpoint guards](../../src/triton.h#L2315-L2334), [communicator selection](../../src/Ensify.h#L49-L78), [communicator macro](../../src/Ensify.h#L116-L120).
+Diagnostics follow the same participation discipline: the optional timestep-limiter collective follows the solver's timestep reduction, and surface balance and wet-cell reductions run at print boundaries under shared configuration, not local manhole ownership. SWMM per-step captures are rank-zero writes after the coupling collectives.
+
+`ENSIFY_COMM_WORLD` is the ensemble member communicator in ensemble builds and `MPI_COMM_WORLD` otherwise. The per-step collectives described here use the member communicator. Do not assume every startup call does: the initial dry-step minimum and SWMM ownership setup still use `MPI_COMM_WORLD`.
+
+Sources: [interval schedule](../../src/triton.h#L2954-L3106), [default coupling](../../src/triton.h#L3109-L3246), [driven stage and backflow collectives](../../src/triton.h#L3399-L3448), [diagnostic collectives](../../src/diagnostics.h#L539-L649), [checkpoint guards](../../src/triton.h#L2537-L2584), [communicator macro](../../src/Ensify.h#L116-L120), [initial timestep](../../src/triton.h#L2694-L2716), [ownership setup](../../src/swmm_triton.h#L2080-L2097).
 
 ## Dynamic repartitioning and resume
 
@@ -68,11 +76,11 @@ At configured checkpoint intervals, multi-rank `dynamic` runs may call `new_doma
 
 When a change is selected, the model frees auxiliary/device buffers, remaps sources, observations and boundaries, redistributes rasters, and rebuilds host/device vectors and output metadata. Sequential input reuses root-owned static rasters; parallel input gathers those rasters first. H, QX, QY and MAXH are gathered using the old output layout and scattered using the new partition.
 
-**Coupled limitation:** this rebuild does not rerun SWMM node ownership processing or reappend/reallocate the conditional coupling buffers. Direct coupling-vector access keeps collectives independent of optional host-table slots, but does not make dynamic coupled repartitioning a validated combination. Treat it separately from static coupled MPI operation.
+**Coupled limitation:** this rebuild does not rerun SWMM node ownership processing or reappend/reallocate the conditional coupling buffers. Direct coupling-vector access keeps collectives independent of optional host-table slots, but does not make dynamic coupled repartitioning a validated combination. A nonempty driven-outfall list explicitly aborts at initialization with `domain_decomposition=dynamic` and more than one rank: the flat cell indices would go stale at repartition.
 
 Before any post-checkpoint repartition, the current partition is written. On a dynamic multi-rank resume, rank zero reads the saved real-row counts, broadcasts them, and reconstructs padded dimensions before input distribution. Parallel input also retains a regular auxiliary partition for loading before conversion.
 
-Sources: [checkpoint trigger](../../src/triton.h#L2351-L2361), [controller and rebuild](../../src/triton.h#L2719-L2825), [buffer reset and redistribution](../../src/triton.h#L2830-L2999), [restore](../../src/triton.h#L400-L423).
+Sources: [checkpoint trigger](../../src/triton.h#L2608-L2619), [rebuild](../../src/triton.h#L3517-L3548), [driven-outfall refusal](../../src/triton.h#L3328-L3342), [restore](../../src/triton.h#L467-L489).
 
 ## Focused verification and boundaries
 

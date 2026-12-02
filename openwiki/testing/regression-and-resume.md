@@ -1,11 +1,11 @@
 ---
 type: testing-guide
 title: Regression, coupling, and resume verification
-description: Build gates, fixture ordering, focused CTest entrypoints, and standalone coupled-resume checks, including non-vacuity controls and external benchmark requirements.
+description: Build gates, fixture ordering, focused CTest entrypoints, and standalone coupled-resume and capture checks, including their non-vacuity controls.
 tags: [testing, ctest, swmm, restart]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T03:17:13.865Z
+    at: 2026-12-02T17:26:41.427Z
 sources:
   - id: openwiki-source-8a69e9dd86720528c61788e4
     resource: repo://cmake/util.cmake
@@ -15,6 +15,8 @@ sources:
     resource: repo://test/CMakeLists.txt
   - id: openwiki-source-47ce21353e1f2c4629fd35a5
     resource: repo://test/coupled_resume_suite.sh
+  - id: openwiki-source-a10179da0c454e427bfbac09
+    resource: repo://test/diagnostics_neutrality_suite.sh
   - id: openwiki-source-83cd1e3fd74a62467366891d
     resource: repo://test/inventory/CMakeLists.txt
   - id: openwiki-source-0b10da7888a2bce763889ee3
@@ -27,6 +29,8 @@ sources:
     resource: repo://test/test_swmm_guard_predicate_closure.py
   - id: openwiki-source-067d862a7f99c83abd27847f
     resource: repo://test/test_swmm_return_codes_source.py
+  - id: openwiki-source-6337aa163ebc7f020c6d2a25
+    resource: repo://test/test_t1_capture_consistency.py
   - id: openwiki-source-c7d7d29065ef3bf66ae5cb6c
     resource: repo://test/unit/CMakeLists.txt
   - id: openwiki-source-c82914037a426374077d0a2b
@@ -35,7 +39,7 @@ sources:
     resource: repo://test/unit/test_quality_resume.py
   - id: openwiki-source-56d2799c89ed33060f1c34bf
     resource: repo://test/unit/test_zero_node_refusal.py
-generated: { by: "omp", at: "2026-11-16T03:17:13.865Z" }
+generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
 ---
 
 # Regression, coupling, and resume verification
@@ -54,7 +58,7 @@ Within that test tree:
 | Coupled build with `BACKEND=SERIAL` | `UNIT-ZERO-NODE-REFUSAL` and `UNIT-QUALITY-RESUME`, which launch the actual solver. |
 | Every enabled test build | Inventory subtree and `SOURCE-SWMM-RETURN-CODES`; Python-dependent inventory registrations include source closure checks. |
 
-Evidence: [root test gate](../../CMakeLists.txt#L100-L107), [test tree](../../test/CMakeLists.txt), [unit gates](../../test/unit/CMakeLists.txt#L146-L169), [snapshot dependencies](../../test/snapshot/CMakeLists.txt#L7-L19).
+Evidence: [root test gate](../../CMakeLists.txt#L100-L107), [test tree](../../test/CMakeLists.txt), [unit gates](../../test/unit/CMakeLists.txt#L272-L295), [snapshot dependencies](../../test/snapshot/CMakeLists.txt#L7-L19).
 
 ## Surface regressions and ensemble comparison
 
@@ -79,11 +83,13 @@ The conservation review computes surface volume change plus summed SWMM exchange
 
 Evidence: [unit registry](../../test/unit/CMakeLists.txt#L7-L144), [conservation assertions](../../test/unit/test_coupled_cells_review.cpp#L41-L125).
 
+Additional CTest groups cover interval weighting, lag and drain rules; T1 record layout and recovery from cuts at every byte of the last record; and SWMM step-capture getter behavior on a generated dynamic-wave model. The registry also covers surface capture placement and timer ordering, manhole tables, the driven-outfall kernel and engine API, and the DEM-rim exemption. Several review targets are source checks rather than solver runs. See [interval and SWMM capture registrations](../../test/unit/CMakeLists.txt#L146-L270) and [surface capture and hydraulic-option registrations](../../test/unit/CMakeLists.txt#L297-L487).
+
 ### Zero-node refusal
 
 `UNIT-ZERO-NODE-REFUSAL` writes a temporary DEM, SWMM model without a coupling FLOW declaration, and cfg, then invokes the current executable through a temporary project/bin symlink using the configured launcher. It requires **both** a nonzero return code and `couples no node` in combined output. An unrelated startup error or a warning followed by successful completion cannot satisfy both conditions. CTest sets a five-second timeout and `RUN_SERIAL=TRUE`; registration is SERIAL-backend-only. Temporary artifacts are removed.
 
-Evidence: [refusal runner](../../test/unit/test_zero_node_refusal.py#L122-L153), [registration](../../test/unit/CMakeLists.txt#L146-L156).
+Evidence: [refusal runner](../../test/unit/test_zero_node_refusal.py#L122-L153), [registration](../../test/unit/CMakeLists.txt#L272-L282).
 
 ### Water-quality resume and non-vacuity
 
@@ -98,7 +104,7 @@ Controls prevent an equality result from being only a comparison of copied artif
 
 CTest gives this SERIAL-only integration node a 120-second timeout. This is stronger evidence than snapshot save/load symmetry alone, but covers the generated fixture rather than every possible SWMM model.
 
-Evidence: [comparison and runtime checks](../../test/unit/test_quality_resume.py#L186-L363), [registration](../../test/unit/CMakeLists.txt#L158-L169).
+Evidence: [comparison and runtime checks](../../test/unit/test_quality_resume.py#L186-L363), [registration](../../test/unit/CMakeLists.txt#L284-L295).
 
 ## Snapshot serializer and refusal coverage
 
@@ -124,15 +130,22 @@ Evidence: [guard assertions](../../test/test_swmm_guard_predicate_closure.py#L19
 
 ## Standalone coupled-resume suite
 
-`test/coupled_resume_suite.sh {executable} {suite-directory}` is a separate shell entrypoint, not registered in the inspected CTest tree. It copies inputs from repository `benchmark/`, creates a build/executable symlink, clones clean outputs for resume legs, and uses matching rank counts. Required assets include `TRITONSWMM.cfg`, DEM/Manning rasters, `strmflow`, `extbc`, `cid`, the SWMM model tree, and the external `dats` files copied into that model tree. The attempted directory read of `benchmark/` during page research returned `Path 'benchmark' not found`; **this checkout was not established as ready to run this suite**. Supply its real benchmark assets before attempting it.
+`test/coupled_resume_suite.sh <path-to-triton.exe> [suite-dir]` is not registered in CTest. It copies the checked-in `test/coupled_case/` (DEM, initial depth, inflows and exterior boundary, SWMM model and `swmm/dats/` input), creates the executable symlink under each case's `build/`, and derives checkpoint numbers from the run duration and print interval. The same fixture is used by the [diagnostics neutrality suite](diagnostics-neutrality.md).
 
-The script uses `mpirun --allow-run-as-root --oversubscribe` for MPI legs, plus `timeout`, Python, file-copy/diff tools, and `ldd`/`gomp` detection for its optional OpenMP leg. Those hard-coded launcher options require an appropriate MPI environment; a configured CMake `RUN_COMMAND` is not used by this shell suite.
+MPI legs use `mpirun --allow-run-as-root --oversubscribe`, not CMake's `RUN_COMMAND`; resumes use the checkpoint producer's rank count. The script also uses `timeout`, Python, file-copy/diff tools, and `ldd`/`gomp` detection for its optional OpenMP leg.
 
-Implemented legs include first/middle/last checkpoint resumes, forced replay, snapshots, chained resumes, retention collision, eight-rank SEQ/PAR outputs, and a sixteen-rank completion/report regression. The latter does not itself perform a resume. The degraded-input leg now checks refusal at `swmm_open` with ERROR 361 and a report, despite older introductory comments describing baseline comparison. Failure legs match missing/V1 replay-side-file and corrupt-snapshot diagnostics. Performance checks inspect SWMM child columns, nonnegative residual time, and approximate child/parent accounting.
+| Leg | What is checked |
+|---|---|
+| A–C | Serial SEQ first, quarter-run and last checkpoints, snapshot and forced replay, chained resumes and keep-two retention collision; eight-rank SEQ and PAR snapshot resumes; optional one-rank OpenMP resume. |
+| D–F | Sixteen-rank completion and a nonempty report, **not** a resume; missing `swmm/dats/` must produce nonzero exit, `swmm_open` error 361, and a nonempty report; missing/V1 replay logs and truncated snapshots are checked by diagnostic text. |
+| G | Exact 17-column `performance.txt` header; SWMM residual and timer nesting, rank-zero positive solve time, zero `DIAG` with captures off, and per-rank accounting at printed precision. The accounting identity is a format check, not proof of timer attribution. |
+| H | Captures-on quarter-run snapshot and forced replay at one rank; snapshot at eight ranks. In addition to comparing hydraulics, the oracle requires all ten clean capture artifacts and byte-compares them to the resumed files. |
 
-The comparison helper requires `Simulation ends` before recursive binary-raster comparison and byte comparisons of the exchange side-file and SWMM binary. This blocks the simplest copied-tree startup-failure false pass, but unlike the quality test it does not delete copied report/node outputs or enforce binary rewrite stamps. Do not attribute those stronger controls to this suite.
+The comparator requires `Simulation ends` in the resume log before reading the recursive `bin/` raster tree, exchange replay side-file, and SWMM `.out`. This blocks the simplest copied-tree false pass after startup failure. Unlike the quality test, it does not delete cloned report/node outputs or assert that the binary was rewritten.
 
-Evidence: [suite setup and comparison](../../test/coupled_resume_suite.sh#L37-L102), [runtime matrix](../../test/coupled_resume_suite.sh#L107-L219), [failure and performance checks](../../test/coupled_resume_suite.sh#L221-L285).
+Evidence: [fixture and comparators](../../test/coupled_resume_suite.sh#L51-L137), [checkpoint matrix](../../test/coupled_resume_suite.sh#L142-L226), [completion, refusal and timers](../../test/coupled_resume_suite.sh#L228-L370), [capture parity](../../test/coupled_resume_suite.sh#L372-L394).
+
+`test/test_t1_capture_consistency.py SRC EXE NP full|quick` is another standalone entrypoint, called by neutrality case N2. It cross-checks timestamps, aggregate/per-node sums, non-convergence counts, link-flow units and exchange-side-file counts rather than relying on clean/resumed byte equality alone. Full mode adds capture-off, snapshot and replay comparisons plus recovery from partial records. Restart parity asks whether resumed output matches uninterrupted output with the same configuration; neutrality asks whether enabling capture changes the hydraulics.
 
 ## Verification status and neighbors
 

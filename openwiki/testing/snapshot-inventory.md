@@ -5,10 +5,10 @@ description: How source-derived report and routing inventories, explicit triage,
 tags: [testing, swmm, snapshots, inventory]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T03:17:13.865Z
+    at: 2026-12-02T17:26:41.427Z
 sources:
-  - id: openwiki-source-38bc7820992350740b3f6d1c
-    resource: repo://external/swmm/src/solver/snapshot.c
+  - id: openwiki-source-c26b636827b23cd5791d2bcb
+    resource: repo://src/swmm_triton.h
   - id: openwiki-source-83cd1e3fd74a62467366891d
     resource: repo://test/inventory/CMakeLists.txt
   - id: openwiki-source-d6984c93d926b9621612c12d
@@ -23,7 +23,7 @@ sources:
     resource: repo://test/test_snapshot_inventory_closure_modes.py
   - id: openwiki-source-5a3e33c1d6c6fc2379101a5b
     resource: repo://test/test_snapshot_inventory_criterion_p.py
-generated: { by: "omp", at: "2026-11-16T03:17:13.865Z" }
+generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
 ---
 
 # Snapshot inventory and closure checks
@@ -82,13 +82,19 @@ Evidence: [events and kill pass](../../test/inventory/regenerate_snapshot_invent
 
 Live P rows consult `ADMITTED_ROUTING_STATE`, then explicit field exclusions, then whole-object exclusion rules; remaining candidates become `UNTRIAGED`. Killed rows are emitted separately. Reasons distinguish persisted state from configuration re-read from the model and derived/reinitialized quantities. Whole-object rules still emit each discovered member, so they do not hide changes to the generated record's extent.
 
+The committed inventory classifies `Outfall.fixedStage` as live but excluded: the generator's rationale is that the `.inp` supplies the configured value, while driven outfalls receive a staging value on each routing step. The TRITON replay path walks the stage stream with the exchange stream and applies the logged stage before the replayed SWMM step. Excluding the field from the snapshot is therefore not permission to discard the stage stream.
+
+The record also marks `DiagPath3`, `DiagStepRan`, and the test-only `DiagTestP3Neg`/`DiagTestP3Pos` as live but excluded. The generator describes them as capture-only step scratch: the flag is reset each step and gates reads of the per-step values; the heap pointer cannot be carried between processes. These are explicit triage decisions, not kills inferred by the ordered scanner.
+
+Evidence: [stage triage](../../test/inventory/regenerate_snapshot_inventory.py#L520-L524), [diagnostics triage](../../test/inventory/regenerate_snapshot_inventory.py#L1037-L1070), [scalar rows](../../test/inventory/snapshot_inventory.txt#L340-L343), [outfall row](../../test/inventory/snapshot_inventory.txt#L568), [stage replay](../../src/swmm_triton.h#L3159-L3164).
+
 Stream positions have a separate type-keyed `TFILE-TRIAGE` table. Its enumerator scans both global `TFile` declarations and `TFile` members in object types, rather than assuming all streams are globals. These are handle decisions, not `Object.field` payload entries. In particular, the committed `Fout` row admits continuity without storing a raw file offset: the recorded design derives output position from restored `Nperiods` and output-layout information. That row does not add a stream-position field to the snapshot payload.
 
-Evidence: [triage emission](../../test/inventory/regenerate_snapshot_inventory.py#L2011-L2055), [type-keyed enumeration](../../test/inventory/regenerate_snapshot_inventory.py#L2073-L2099), [committed handle decisions](../../test/inventory/snapshot_inventory.txt#L657-L676).
+Evidence: [triage emission](../../test/inventory/regenerate_snapshot_inventory.py#L2011-L2055), [type-keyed enumeration](../../test/inventory/regenerate_snapshot_inventory.py#L2073-L2099), [committed handle decisions](../../test/inventory/snapshot_inventory.txt#L662-L680).
 
 ## Serializer manifest contract
 
-`snapshot.c` shares one traversal between manifest, write, read, and count modes. Names are `Object.field`; singleton scalar names use `Name.value`. Manifest mode uses dummy storage/counts so the manifest is available without an open model. That makes the runtime manifest a stronger connection to serializer implementation than a second hand-maintained field list.
+T6 calls `snapshot_buildManifest` without an open model and requires a nonempty manifest. It checks the names returned by that API, not the bytes written by a snapshot round trip. The solver's `snapshot.c` is absent from this checkout, so whether the current manifest, writer, reader and counter share the same traversal cannot be rechecked here.
 
 T6 treats the inventory's sections distinctly:
 
@@ -99,7 +105,7 @@ T6 treats the inventory's sections distinctly:
 
 The test reports missing and overcaptured names and requires nonempty R, admitted-P, and refused-P populations. This guards against a parser that finds nothing and passes set comparisons vacuously. It is not a global equality assertion over arbitrary manifest names: its negative arm specifically checks known refused keys.
 
-Evidence: [shared serializer modes](../../external/swmm/src/solver/snapshot.c#L147-L299), [manifest entrypoint](../../external/swmm/src/solver/snapshot.c#L823-L838), [section-aware reconciliation](../../test/snapshot/test_state_snapshot.cpp#L592-L761).
+Evidence: [manifest invocation and section-aware reconciliation](../../test/snapshot/test_state_snapshot.cpp#L592-L761).
 
 ## Check mode, regeneration, and failure meanings
 
@@ -127,7 +133,7 @@ Comments refer to an upstream-bump process document; this page does not establis
 
 This is a regex/brace/event parser over source conventions, **not a C compiler or path-sensitive formal analyzer**. Report closure is explicitly bounded; routing closure can follow several same-named definitions, while event streaming selects a body by name and follows textual call order rather than evaluating branches. Changes in declarations, macros, aliasing, or call structure require checking the instrument as well as its output.
 
-The generator's full-tree inputs were described from its allowed code only. Excluded solver inputs were not opened, and neither the generator nor tests were executed to bypass `.openwikiignore`. No regeneration or runtime passing result is claimed for this session.
+The generator needs the solver tree, not just the committed rows. The exclusion tables establish recorded decisions; validating the engine-side fixed-stage reads, step-diagnostic reset and getters, or serializer traversal requires the corresponding solver source. Neither regeneration nor runtime tests were run for this update.
 
 - [SWMM state snapshots](../architecture/swmm-state-snapshots.md)
 - [Regression and resume verification](regression-and-resume.md)

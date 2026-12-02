@@ -1,11 +1,11 @@
 ---
 type: quickstart
 title: Quickstart and task routing
-description: Build and launch the supplied surface-model sample, find its outputs, and navigate the TRITON architecture, coupling, restart, ensemble and verification guides.
+description: Build and launch the surface-model sample, find its outputs, and choose the right guides for SWMM coupling, diagnostic captures, restart, ensembles, and verification.
 tags: [quickstart, navigation, build, simulation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T03:17:13.865Z
+    at: 2026-12-02T17:26:41.427Z
 sources:
   - id: openwiki-source-ed77bc20b48d193bace3dde6
     resource: repo://.gitmodules
@@ -33,9 +33,11 @@ sources:
     resource: repo://src/triton.h
   - id: openwiki-source-4b8e7dce368774e92d99ea30
     resource: repo://test/CMakeLists.txt
+  - id: openwiki-source-a10179da0c454e427bfbac09
+    resource: repo://test/diagnostics_neutrality_suite.sh
   - id: openwiki-source-bdbd350f7b09dfbcb292e92a
     resource: repo://test/paraboloid.cfg
-generated: { by: "omp", at: "2026-11-16T03:17:13.865Z" }
+generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
 ---
 
 # Quickstart and task routing
@@ -103,6 +105,8 @@ The comparator's required CTest fixtures schedule clean output, its simulation a
 
 The `BIT4BIT` name is not a guarantee of bitwise equality; consult [Regression, coupling, and resume verification](testing/regression-and-resume.md) for oracle limits, empty-output hazards, coupled-only tests and external benchmark requirements. No tests are claimed to have passed by this guide.
 
+For baseline-versus-candidate checks of diagnostic captures or coupling options, use the separate [diagnostics neutrality suite](testing/diagnostics-neutrality.md#provision-comparable-runs). It builds both revisions with a shared Kokkos source tree and runs a differential case matrix in a provisioned cluster allocation. It is not the local paraboloid smoke test.
+
 ## Choose the next task
 
 | Task | Read next |
@@ -113,11 +117,16 @@ The `BIT4BIT` name is not a guarantee of bitwise equality; consult [Regression, 
 | Inspect flux ordering, friction, wet/dry enforcement, timestep or forcing equations | [Shallow-water timestep and forcing](concepts/shallow-water-numerics.md) |
 | Prepare a cfg, rasters, hydrographs, runoff zones or external boundaries | [Preparing configuration, rasters, and forcing](workflows/configuration-and-inputs.md) |
 | Interpret output formats, series, checkpoint IDs, run logs or performance columns | [Output artifacts and runtime diagnostics](workflows/outputs-and-diagnostics.md) |
+| Enable surface or SWMM diagnostic captures, decode their records, or interpret `DIAG` | [Optional diagnostic captures](workflows/outputs-and-diagnostics.md#optional-diagnostic-captures) |
 | Launch multiple members in one MPI job | [Ensemble execution with Ensify](workflows/ensemble-runs.md) |
-| Configure coupled junctions, units, rims or shared-cell exchange | [Surface-sewer coupling contract](integrations/swmm-coupling.md) |
+| Declare coupled junctions or understand shared-cell exchange | [Surface-sewer coupling contract](integrations/swmm-coupling.md) |
+| Choose `swmm_coupling_interval` and `swmm_coupling_lag`; understand when they drain | [Gather, step, scatter, enforce](integrations/swmm-coupling.md#gather-step-scatter-enforce) |
+| Set per-node manhole parameters or use DEM rims with node exemptions | [Grid placement, units, and rims](integrations/swmm-coupling.md#grid-placement-units-and-rims) |
+| Configure driven fixed-stage outfalls and interpret backflow | [Driven fixed-stage outfalls](integrations/swmm-coupling.md#driven-fixed-stage-outfalls) |
 | Preserve a checkpoint and choose coupled snapshot/replay recovery | [Checkpoint artifacts and coupled resume](workflows/checkpoint-and-resume.md) |
 | Change SWMM snapshot serialization or investigate binary-output continuity | [SWMM snapshot format and output continuity](architecture/swmm-state-snapshots.md) |
 | Choose/run CTest or standalone coupled resume checks | [Regression, coupling, and resume verification](testing/regression-and-resume.md) |
+| Compare capture-on and capture-off runs, or verify a hydraulic coupling option | [Diagnostics neutrality and differential verification](testing/diagnostics-neutrality.md) |
 | Extend field discovery, triage inventory differences or verify serializer coverage | [Snapshot inventory and closure checks](testing/snapshot-inventory.md) |
 
 ## Optional modes and operational cautions
@@ -134,3 +143,4 @@ The `BIT4BIT` name is not a guarantee of bitwise equality; consult [Regression, 
 - `cmake/util.cmake:23-121`: generated launch/build/test/clean helpers and sample symlink.
 - `input/paraboloid/paraboloid.cfg`, `test/paraboloid.cfg`, `test/CMakeLists.txt:1-12`, `test/CMakeLists.txt:65-89`: sample paths and CTest fixtures.
 - `src/config_utils.h:545-546`, `src/main.cpp:66-104`, `src/output.h:524-719`, `src/triton.h:2200-2403`: default output, runtime lifecycle and artifact scheduling.
+- `test/diagnostics_neutrality_suite.sh:2-33,104-125`: differential suite scope, cluster prerequisites, and matched source inputs.
