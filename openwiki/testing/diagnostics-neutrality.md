@@ -1,0 +1,43 @@
+---
+type: testing workflow
+title: Diagnostics neutrality and differential verification
+description: Compare matched baseline and candidate builds for hydraulic neutrality, capture integrity, and timer attribution, then check hydraulic options against separate feature-specific oracles.
+tags: [testing, diagnostics, neutrality, swmm, mpi]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-02T17:26:41.427Z
+sources:
+  - id: openwiki-source-47ce21353e1f2c4629fd35a5
+    resource: repo://test/coupled_resume_suite.sh
+  - id: openwiki-source-a10179da0c454e427bfbac09
+    resource: repo://test/diagnostics_neutrality_suite.sh
+  - id: openwiki-source-6e9b08714fd32f7ba56cec6f
+    resource: repo://test/neutrality_compare.py
+generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
+---
+
+# Diagnostics neutrality and differential verification
+
+## Provision comparable runs
+
+Use `test/diagnostics_neutrality_suite.sh` with `--baseline-sha` and `--test-sha` (the suite names `faba2232` as its reference baseline). Use a fresh `--work` directory on Rivanna scratch: build directories can be reused by name if they already contain a marked executable. Supply the modules, Slurm allocation, and Open MPI launcher environment before starting. The script archives both commits, uses the candidate's case inputs and comparison tools, and copies one populated Kokkos source tree into both builds. It verifies the copied Kokkos contents by hash and records flags, builds, and executable hashes. Use `--kokkos-dir` if the default checkout has no populated Kokkos tree. The default CPU flags enable OpenMP; `--cpu-cmake-flags-from` and `--cmake-flags-from` take flags from the first `cmake` line of the respective compile scripts. Baseline and candidate use the same backend flags unless a case deliberately varies them. Serial runs launch directly; multi-rank runs use `mpirun`. The default OpenMP pool size is one except where a case explicitly varies it.
+
+Select a subset with `--cases`, set the larger rank count with `--np-big` (default 8), and split the A100 matrix with `--n6-part small|big|all` to match the allocation. `--build-only` skips solver runs. Without GPU flags, or with `--no-gpu`, N6 and the GPU arm of N9 are skipped, not passed. N4 is emitted by N1, not dispatched separately. Inspect `results.txt`, `build_record.txt`, and `logs/`: `FAIL`, `ERROR`, and `BLIND` count against the suite. A must-fail comparison passes only on exit 1; an unexpected success is `BLIND`. N9's direct comparison of `-O3` and default C builds records a difference as `REPORT` rather than gating on byte equality.
+
+## Read the oracles separately
+
+- **Hydraulic neutrality:** N1 compares capture-off CPU runs against the baseline; N2 and N3 enable SWMM and surface captures respectively; N6 and N7 exercise backend and threading variants. `neutrality_compare.py compare` requires matching, nonempty sets of `H`, `QX`, `QY`, and `MH` raster filenames and identical file bytes. Coupled comparisons also check the exchange replay file, SWMM `.out`, and the extracted `.rpt` Flow Routing Continuity block, not the entire report. Requested capture files are compared separately. N8 flips a bit in a copied raster and requires rejection, with an unchanged control.
+- **Non-vacuity:** the fixed-case coverage arm looks for non-convergence, flooding, a wetted type-1 exterior boundary, nonzero east/north edge flow, and nonzero initial storage. Capture checks reject unexpected or missing files, malformed headers or partial records, and inconsistent counts. They reconcile T1a with the step/node and link streams when enabled and with exchange-side-file records when available. Surface checks include CSV shape and the edge-flux end stamp when requested; the fixed-step limiter stream is expected to contain only its header. N3 independently derives first-interval storage change from depth grids and tests initial seeding and the final partial balance interval.
+- **Restart integrity:** N5 compares captures as well as hydraulics against a clean run, verifies the logged snapshot and replay routes, and tests interrupted writes. The kill helper requires an isolated, live process group and waits for the selected checkpoint or capture marker. The flush-before-config case resumes at the most recent published config, not at the uncommitted capture tail. Related arms exercise surface-only captures when coupling is disabled or compiled out; N11 checks that surface capture placement is not inadvertently gated by SWMM.
+- **Timer attribution:** compare each candidate rank and timer with capture-off repeats. The tolerance is the largest of the off-run spread, absolute floor, and configured relative floor; only positive MPI drift gets an additional allowance, equal to the largest rank's `DIAG` minus the rank's own `DIAG`. Positive `DIAG` can also be required on specified ranks. N6's skew control tests for time incorrectly charged to `DIAG` before the timestep minimum, and N10's injected busy wait must land in `DIAG`, not `Compute`. The resume suite's section G separately checks the performance schema, SWMM timer nesting, and a per-rank sum against `Simulation`. That sum is a file-integrity check, not attribution evidence: `Other` is the residual.
+
+## Options that intentionally change hydraulics
+
+- **N12 — coupling interval:** tests that an unset interval and the default are equivalent, then chooses an interval that leaves pending work at a checkpoint. It checks clean/resumed equality, capture-to-exchange record counts and end-of-run draining after the last print. Builds without the required drains serve as negative controls.
+- **N13 — per-node manhole parameters:** a table reproducing the global constants must be neutral and survive snapshot resume. Changing only one node's diameter or loss must change hydraulics, and the first differing exchange record must isolate that node's column. Another node and a synthetic two-column change test the detector. Invalid tables must refuse before stepping, with file and line context where applicable.
+- **N14 — driven outfalls:** uses a separate case with below- and above-invert cells on non-root ranks. Listed outfalls must differ from the inactive case; the oracle reconstructs stage from the depth grid and applied backflow at print instants, checks mass-balance residuals and SWMM report totals, and refuses a fixture with no positive wet backflow even when reconstructed stages agree. Invalid outfalls must stop before stepping with the specific diagnostic and without leaving active ranks. Test-only builds include ignored selection, wrong-cell stage, and booked backflow without removing the corresponding surface depth.
+- **N15 — DEM-rim exemptions:** with DEM rims enabled, select a node whose DEM and SWMM rims differ and observe that only its column differs at the first exchange divergence. The below-invert variant must be refused without the exemption before a successful exempted run can count as evidence. Test-only builds that ignore the list or exempt all nodes challenge the must-differ and per-node log checks.
+
+For N13–N15, cross-rank-count byte comparisons of the changed hydraulics are interpreted only if the unchanged control agrees across those rank counts. A control that disagrees produces a `REPORT`, not proof about ownership; the same-rank and feature-specific oracles still apply.
+
+Related: [SWMM coupling](../integrations/swmm-coupling.md), [regression and resume](regression-and-resume.md), [checkpoint and resume](../workflows/checkpoint-and-resume.md), [outputs and diagnostics](../workflows/outputs-and-diagnostics.md).

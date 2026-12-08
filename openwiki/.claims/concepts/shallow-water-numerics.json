@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:9a73634c3821ccbf3252d56a3ee300f195befb8c473aa30167d47748ca87c18d",
+  "claims": [
+    {
+      "id": "claim_26553700dc2a4d91b469a027d741c126",
+      "statement": "Surface QX/QY are unit discharges from which flux kernels recover velocity by division by depth, and prepared Manning arrays are squared before numerical use.",
+      "evidence": [
+        {
+          "resource": "repo://src/kernels.h#L106-L133",
+          "version": "repo-lines-v1:sha256:3caee32f2ad511a8409be637ec144663cf323ba026465c5ed9e6975b713bc00a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiZGI4NjllZmEzZmMyNjkzZDBjMmY3MTk3YjVmYjhiYTMyNTZjMmQ2ZmYzY2JjMjAwN2IyNTdiN2RkNzllM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyNTFiZmFiY2ZiNmQ4OWZkOWY0ZTNiN2JjNGExNzRmZDkwYzk5ODE4NmU0ZmRlMmM4ZmEzNGU2ZDVjMjkzYWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNmMmViYTcwOWE5YjAxMGJjZmU4YmI0MTU4NDUzM2IyYzYyNzUzNzcwYThjOTlhOThiNmUzYjAzYTMxOGYzNDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5MGVhMjUyMjYzNWU0MTY3MjlkNjVkYmVlZjJmZjM4Njk5NWE4NDM4ZDZkNzhkZTEzOThhNTQ2NWE2NzAxM2QifQ"
+        },
+        {
+          "resource": "repo://src/triton.h#L1158-L1168",
+          "version": "repo-lines-v1:sha256:941b21429cc59f8082ed9a4b4ee0904fed8ccd8e382727989c76cc305684e334:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzNTBjNjhjMDZiNzljODA2ZmM1YjA2NDYyOTJhNTg3ZjFlNGY0M2I3ZTcwMTg1Mjk2Nzc3ZjdhYWZkNTE5OTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4OWY3MDVlYTEyZTIwYjNmZDhkNWU4Zjc3NTRjNWU3YjVlYWQzODkyMzhiMTY0NzU4ZTU1YmYzNjUzMTMzNTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxODg4YWUwYjMwOWI5MmMxNzE2ZTMwNzU2ZThhY2VkYWZlNzdkMGEyNzQwYjkzNzVhZjlhY2ExNjViYWQwYTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0OTkzODYyOWE3MTc0N2Q0M2MzMDZjNzJmYThkM2M0YjBiZmU5OGYwZjk0YWY3MzFjZTg2MTA3MzI0MWZkMDkifQ"
+        },
+        {
+          "resource": "repo://src/triton.h#L930-L940",
+          "version": "repo-lines-v1:sha256:56d1ffcd0d18c413f5fba7ab9b0499708a58e53bc79cb7ecb73415954e2be65c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzNjI4ZjQ3ODFkNzQyYWE4ODNmMmZiNGNiMTM2NWViZTgzNGM2YTllYzBkMzQ2YTUwN2E4MDM0YzNmN2UzMWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4NDUyZWU2ZjNmNjI3YTZlNTk0YzI5YTBiZmU2NTMwY2JhOTc2MjNmY2Q0MDc3NzQ1OWQ5NDUyZTNlOGJkMWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmZjczMzE5ODc2Mzg0ZjM2NDQ3YmFhYzBjZGVhZmY2NDUxN2M1MDFhNmVjYTk2MDYxNjExMDk1ODRjZmQ4MjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY4NGU0ZDAxMWVhZjI2NzY4OTU1YzgzM2MxMzNmZmRjOTg5MWM1YjgxMGU2ODA4MGU4OGU5NGQ4MmI4NDY0NDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e0301a5b9b764d65991a9f82d11d3141",
+      "statement": "Precision selects float/MPI_FLOAT/EPS12=1e-6 or double/MPI_DOUBLE/EPS12=1e-12, with finite MAX_VALUE=1e10 and separate configured depth threshold hextra.",
+      "evidence": [
+        {
+          "resource": "repo://src/constants.h#L37-L51",
+          "version": "repo-lines-v1:sha256:eff3a6e658a6464c2977e95e12ee1e09bbc8e0f49a26692883a20f8e84381e20:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMDBjNDFjN2E2YzBmZTdjMjYxNTI4YmNmNDdiMTJhZGVmN2FlMmY3N2ZhYzA2ZjM0YWEyMjBkZjNkYzA0NmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkYzViNjViMzAzZTk0ZDU0M2IxMDEyMjFmOTU5MGY3YjI1ZTRhYzRhNGVkNDUxMWU1OTRiZTQ5ZTRhZGYxNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiZmM5N2EwZDU5ZmIwZTUyMTc3MzcyZDkzMjlhZGQ0ZjNlMzNjNmQ0ZGYzMGQ4NjVhMmMyOGViYjE5MDIwZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmMmJiMzIwMzE4MzI4YTM4NWQ1MzIxODI1Zjg4ZmQ3ZjhjNDQ2YzMxYjk1M2YyNjJlYzA3M2E2MGY0ZWU4MjAifQ"
+        },
+        {
+          "resource": "repo://src/kernels.h#L629-L657",
+          "version": "repo-lines-v1:sha256:661782a4c87092078ed8647876f0a0dd1dceef8a1f773de83431be5950a3446d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0NzA4NWRmM2M0NzJlYTU5MmQ0NDYxNzY2ZmIxYjNmMmExMDc0MmEyYTQwN2UzMDQwYTc3YzJjYWYxNjZmY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0MjM0NTkxODY3MjY1YWY0ZTAwYjFiNGZlNjIwMmNiMWUyY2U2ZDZiZmFhMzc0N2JhYjExMDFmYTczNzk4NWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhNDM2M2E0MzAzOTk3YzYzZDg3NGM3OGQ5YTFmNjY5MmJkMDYxZjg0ZGIwYzcyMzI1MTE0MDI1ZjhmOTBhZDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ1YWYwYTUzMmI1ZTJmNGY3MDIzNGRhOWViZTJlYTJkYWQ3YWU5YTYyZmM0ZmZiZDM1Y2E5MTA0NzY4OWJlNmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e0ab931ce32344c29cc3c765b84fb4aa",
+      "statement": "Directional fluxes use weighted characteristic states, entropy and bed-step corrections; X assigns RHS contributions and Y accumulates them, requiring X then Y then cell-update ordering.",
+      "evidence": [
+        {
+          "resource": "repo://src/kernels.h#L135-L298",
+          "version": "repo-lines-v1:sha256:5b3220d2c9616a0665886dd453448b6322f3ea22d3e509811906700d2d9491d5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTY0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3ODQxNzdkZjYyMzFiMzg2MGM2YWNkMmMxNGVmODY5ZWQ4OWQyNTNhNzg5YWQ1MzNlNmQ0OGIyNDEwNTg3MGJkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJlZTEyMzZmMmFlYTFjZTQyZmEyYjBjY2IyNzgzMmM3OGY1ZDhjMWMxOTIzOGEyNDA5MjIxMDY2M2Q1MzllZDYxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJhNzM3NDJmOWJlZjBkMWZhYTMwZjg0ODkxZDhjOGRjMWRmY2M0M2M4YWQ3Y2FhNTU3MDk1MWY4MTdkMDhhNTJhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI2ZWVmMmE5NTcyOTM5MDYyY2Q3ZjdhYjQ5ZDExOThjNTNmM2UxYzBhODNiNjIzNjAwNDM1MjIzOWRiOGE1NDNlIn0"
+        },
+        {
+          "resource": "repo://src/kernels.h#L397-L572",
+          "version": "repo-lines-v1:sha256:bcf450a63feec7aac415f5e70070486cef86604d8bb86529cd704b510efd387f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTc2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5NzhkZmU5ODNkOTI5MGVmZTU1MWJmN2NiODI4NjdhNmNhOTNkMWQ4MWMzMjI0M2JlY2RjOTBiMTQwZTQ4N2YzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1MzMxYTE0M2EzNDQ3ZTM1ZDkxNjUyMDcxN2JlNDAzOGU0YjBlM2E4Zjg4YTg2YzAxNDM5NzY4ZDI4MTJjZWY1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJhZTM2OThhOWM3MTExNjRkMDIxMjAwYjA1ODBhMWZkY2FlZDIxNzc5YjhlNWExZDgzMzEzYzAzZjVjNmYxYjI4IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1Y2Y3MTg2YjFlMzFjOWZjODg1YzVlOWU0ODNiOWE0NzJiMWUyNGEzODFkNzkxNjczNmRhMzliMTc0MzhlMGFmIn0"
+        },
+        {
+          "resource": "repo://src/triton.h#L2809-L2851",
+          "version": "repo-lines-v1:sha256:a8ea148fd5062448104111597da567614375cb7d5ecce0ee8a4349e34be6f654:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzOWQxYWMxNDNjNmQ1NzVkZjY3OTc1ZjEyZTcwODZhMjBkYWZmMzExMGU2NzRiMTJkMjUyMTUzOGI1NGJjOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkYTk0YjE2YzE0M2VhMDlhZjcyZmVjMGEwNTFkNjViNDEzNTE3MTVjYjVmZTYwOTZlNjYwMjUwY2RmN2ZhZmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyZWIwMzdmYzZhNzdkZTFjZDM2OGE0ZTllOTQ0Zjc1NDY5MjRlY2I5Y2NhM2VlY2UwMTZmMmJiNmVjZGZkNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlNzA5MDlkODQwYWIwZjc4ZDAxMWMyMWM4MDI3ODc2NWJlZmM0OTNhZjUyNGZjM2Y0NjcyNjk0YTlmN2ExMTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_16aa8262180a4a51b0bfad3ad0ce78ed",
+      "statement": "Cell update clips negative depth, zeroes discharges below hextra and otherwise applies guarded Manning friction using the old-depth hn*hn*cbrt(hn) denominator and sqrt(1+4*tt) component formula.",
+      "evidence": [
+        {
+          "resource": "repo://src/kernels.h#L597-L670",
+          "version": "repo-lines-v1:sha256:0e6dcaf136b6c8db56205e7e7bb698d83cfaf49c1ed682ae6dd2fe630ef742c0:eyJzZWxlY3RlZExpbmVDb3VudCI6NzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxNDliNDExODY1ZjNiZjEyNWJjMTBlMGZiNDk1ZWNlODFiMzA3MzYzZDk2OGVmMjU5MTMyYjcyNTA3MDg1ZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxMDU5YzhjZmI1YTA3MmM2ZjY0ZGQzZDFiZmRiYzM1NmZiZWM5M2FlZWM4ODc5MWRhN2VkYmE4OWMwODg1ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwNzQ5OTljMjdiYzgzZTkyYjJlMjMyYzdkMGU5NGE4ZWU1Zjc3OTFhNmE0ZTYyNjE3YTgwMmZmNzRjMjE0ODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmMDQ3MTg0NTlkMjEwNTUyMDgyMzQ4MGRlYjNiNzU3MGJjOTdlMTFmYmE4ZTc0MjNlYWE1MTlmYjI2ZTU2YTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_244ad026f56c475dbc6fde2a61f1fdce",
+      "statement": "Adaptive timestep computation refreshes square roots, uses Courant times cell size divided by max component velocity plus wave speed, reduces the minimum and clamps to the next raster output time, with a forcing/output-derived fallback for dry domains.",
+      "evidence": [
+        {
+          "resource": "repo://src/kernels.h#L1006-L1052",
+          "version": "repo-lines-v1:sha256:9cc43070fb30a448090309377a4f8e9ecb5bb2d6aa61563a164b2195aa471f6e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxNDliNDExODY1ZjNiZjEyNWJjMTBlMGZiNDk1ZWNlODFiMzA3MzYzZDk2OGVmMjU5MTMyYjcyNTA3MDg1ZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxMzQ1MTgwMTA1YjBjNjZhNzdkYWQ1MWJiMzc5MDFhMzczMmM5NjU0YmE0ZGUzOTgxZjgxZTE4MTc1MjQ4YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzMTQ3NTFkYjY5ZDFlMTMzNGJhNjQyYzYyYzg2YmIyMGY5NTBlODg4NTY5ZjRmNmE5YWEzNGFkNzZkNjQwZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3MTVkYjhiNTcwY2FkNDEyZjQ3MzRmMjRkZGRjMmNmNGZlZTFlNjQxZGYwYzVkZmQ5MDRjZmQxNTg3YjNhYjAifQ"
+        },
+        {
+          "resource": "repo://src/triton.h#L2694-L2728",
+          "version": "repo-lines-v1:sha256:a93b5e9a45b30026392b0e991ced3a278bd1ef7a3ab124e5ac2ea56b050b3721:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3ODFhZmE3YWY3ZWY4ZWFkMTM5YTY4YjM4ZGI3NjgyZmVkNzQyOGFhODE5YWQ3MzQxODg3Y2VjZGFiOGNhMjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlMWZlMDdkZjU3YzBiYzQ5MjNlOTBiMDBkN2U1OTg1ODUwMDVlYzgzYzE4ODdjMjhlMWRlNTI3YzNmOWUzMDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxZGQwN2NiY2QzMzYyODA1ZTQwYjM4ZmM2ZWYyODZjMzJmM2JmYmNhOGM0MDIxYjMwYmE2NzNjYTEwMmI5NjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxZTE4YzA2YzM2YzdmZTc1NmM2NGJmNDk1YzIyNDU3Mjg1MTBiMjAzZDUzNjc2NjUzYjgxMmQ3NGI3NjdhMTEifQ"
+        },
+        {
+          "resource": "repo://src/triton.h#L2757-L2794",
+          "version": "repo-lines-v1:sha256:045487e4b6d669c75e8ff448bda6cebaa8dfb9d94291fd0fe8e5a7ab9b5c68bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmMzg1ZTc0NjkyYTliOWI2N2UxMjg1ZDgxNDQwMWM2YzMwN2NjOWZmZWY0MmI4ODgzY2I3NjQzNGI2YWUwNmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxZGQwN2NiY2QzMzYyODA1ZTQwYjM4ZmM2ZWYyODZjMzJmM2JmYmNhOGM0MDIxYjMwYmE2NzNjYTEwMmI5NjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxZGQwN2NiY2QzMzYyODA1ZTQwYjM4ZmM2ZWYyODZjMzJmM2JmYmNhOGM0MDIxYjMwYmE2NzNjYTEwMmI5NjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_28bb2371b36d4a63a398b939d0d22316",
+      "statement": "Fixed mode bypasses both timestep functions, including adaptive output clipping and square-root refresh, so output is checked at the time reached after a full step; host square-root storage starts at zero.",
+      "evidence": [
+        {
+          "resource": "repo://src/triton.h#L2070-L2074",
+          "version": "repo-lines-v1:sha256:d875521172239f6a8e7144289a64ea9c7ce9ffbb49fa294de2e94dd8e154ae57:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjlhMWQ5ZDMzOGI4NzA1MDBlYmU5MjhjNzc2YzNhYWM1YWUyMzgzMzdmMTQ4MTI2ZWE5NzhjMzFmZDliMDJhNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDgzNGU1ZmM1NmYwN2MzNDA4YmJmZTQyYTYyZTRmYmM5NTMyNzAzOGEwOGUwNDU4MGU4YTU5Mjk2ZjgyMjg0ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjBhNjdlMzQ0NGFjZmE0MjczZmFlOTc2OGNiZjk5OWRiZWY0OGQwMmIxOTllYmU2NTI5MWZhOWNiNzdhOGM0MCJ9"
+        },
+        {
+          "resource": "repo://src/triton.h#L2409-L2416",
+          "version": "repo-lines-v1:sha256:4c832b562d0c6ae6353420fa002a7b60ef741635c0b2022c37fba75382ee9aaa:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzU5MGVjMTNkOTliNTgwNTc3YTQ5ZDk3NTA1ZTBiMWFiNjg0YzRkNGJiZmZjMDFmMWQ4OTlkNWIzMGRlZWFkMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjNhZDhlODUzNDlmZTExODE5ODg1OTc2ZWY5NmNiZTNmNmY2NWMyODhiMjkwNzEzYWNhZGJkZjlhOTI4MDM4OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGZiZDAwOTMxNGJjMjcwODQxNjczNGEwMmFlNWZmMzlhMWU0OGEwNTBiZTkxZjQzYjJmYWE5MjAwMmM2MmJmYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmU0ZDM0NjVkYjlhZjAzOTRiOWNmMjMxYjVjOTgzY2Q4MzQ4YTBkZGQ1YmFiYmZiYjhhZGE0OGIxOGZjYmYzYiJ9"
+        },
+        {
+          "resource": "repo://src/triton.h#L2451-L2503",
+          "version": "repo-lines-v1:sha256:a53877af9872d32142dc7403dd1c8449b6f51fbd7c529254d2aaa9ca3cfd6b10:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMDcyMmE1ZGRkNjFlMDE1YzhkODQ4MzVjM2NhMmI2ODllODUyNzgzNGJhNTYyMmUwOTg1ZDg5Y2IyYzg1MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczYmMyMTQzNjA4NzRhOTk5OTQ5MzZmMjAzM2IxMmM4NzRkNTQ0MTQwNWFjMDkyOGVmYjExNjlhMzYwM2FjOGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiZmVkYWI2YWMyODI1NzVjYWRmOGFiYzZlNWIzNTk1NzliOWQ1YjRhMTRjMWMyOWQ1NTAwYjc0OGUwYWRjMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNmMTkyMzRlNGE3NTAzN2Q5YzRjYTkzNzQyNDM0MTkyZDhiM2ZhMDRkZTIwOWM2ZWZkOTVhY2U4NzQ4YzkzMTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2c7543cd2b0744298a6be75329b57e96",
+      "statement": "Point hydrographs interpolate at current simtime and add flow*dt/cell-area to depth without momentum, while runoff holds a selected region intensity row and adds intensity*dt with shallow/negative-depth handling.",
+      "evidence": [
+        {
+          "resource": "repo://src/kernels.h#L890-L992",
+          "version": "repo-lines-v1:sha256:d9e3870fd83edbd1fbcd393e2343bda15a930212162dab72b1d05556a46355ea:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1MTQ5YjQxMTg2NWYzYmYxMjViYzEwZTBmYjQ5NWVjZTgxYjMwNzM2M2Q5NjhlZjI1OTEzMmI3MjUwNzA4NWY4IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3MTM0NTE4MDEwNWIwYzY2YTc3ZGFkNTFiYjM3OTAxYTM3MzJjOTY1NGJhNGRlMzk4MWY4MWUxODE3NTI0OGJmIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkY2MzYjkwNmUwMjBlMjU0ODcxMzlhOGQ0ZGU3ZmFlMGJmMzhlYmEyNzYxODJjN2RjNmRjYmQ5Y2M4YmMyMWVmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2QzMzA5Y2IzODg2OTM3ODkyMDNhZDY5NDcxMjhkNGIxYzlkY2ZkMmUyM2I1NWI2NDhhOTE4NWQzZjcyYmM5In0"
+        },
+        {
+          "resource": "repo://src/triton.h#L2858-L2916",
+          "version": "repo-lines-v1:sha256:8d737c2f1a98452105096e034792921300cec870d5079cd8aefb9ce2165369a4:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0ODgxZjEyZGFjMzdiZDRmZmY5ZjhiYTczOGE1NzQxYzM4OGFhM2RmNDVlNzMxODRkNzE3ZjVkNmVkMWU4ODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4MjI3YjYyMmVlYmI1YjY2NDU4OWZhMGQxNDczY2RmNjA0YTg5ZTU5ZjJjZDI5NDM0OGM4YzIyZjIzMzJkYjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmNzllYjk4Y2QxNTE4MmE4ZDRlY2Q5NGRhNzcxZjFmZmM4NjM0NmFhZGM1NjA1YmYwZWVjYjYzM2FmYjJmYmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b915a6d73a8240d9a4cf75b6035c0dfe",
+      "statement": "Hydrograph times convert hours to seconds and runoff additionally converts millimetre hourly rates into metre-per-second rates before simulation.",
+      "evidence": [
+        {
+          "resource": "repo://src/inflow.h#L255-L296",
+          "version": "repo-lines-v1:sha256:bab1590e73d16e54304f349f2c7ad033cdb96b188105390e9bdfd35af2ab0461:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmNjUyNThkODZmMGUyYzI1YTY1NzIwYTMxZTNhM2NlZmY3ZGJhYzc2YTgyZjZiZjA5OTJmYTU0Mjg3ZDEzMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiMjZlNzI3NDkyOWE3OTQzMWYxNjkwMmIzNmU1NWY4MTE0NDJiNTA4YWJkN2UyMWQyYjVjM2I2MmVmMWYwODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzZmQxMjhiNDMxN2I1Y2FjYzVlOTFiYWVjNGUyMTkxMTlhYzMzNzg0YmZjMDU1ZmU0Yzg1YzNkYTczNjhkMmMifQ"
+        },
+        {
+          "resource": "repo://src/triton.h#L847-L861",
+          "version": "repo-lines-v1:sha256:21f4d9c0541a74fc71fd585405ee32cf7300f6d134594b9830cdc9e4e4b268e9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2ODExYTkxNWRkMDYxYWIxMDIzYTE0NTQxMDkyZTA4ODQ4NzJlNzQ2NGE3MThhNjZmMmYxZjgyNzFjMzdhMzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiNTI4Y2RiMzUzYmEyNzRkNTM2MjI4ZTYwNjkxNjYzNDg1NTg2NWJjN2RjYmRjOGU0M2E0NzA2NmExZmFlMGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhNTdiMTMzN2ZmNzY3Yjc4NDFhMGRjMTRiOWNjMzYxYTYwY2QwMTQ1MDE2OWRkMWJjOWIzOTQ5ZjFjYWQ3NTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlYjY2MjY4YWRhOWEyNTA0MmVlNmYwYTU3Y2RlNzk5Yjc3MDFkMDI0MTgzNTZmNjYzYTUzZWM5YjQ2NDZiYTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3211dacced5d46a6b3e888804ecd4973",
+      "statement": "Explicit external boundary conditions follow open-boundary mirroring; type 0 propagates state, type 1 interpolates midpoint stage and subtracts DEM, and types 2/3 derive normal-slope/Froude discharge with orientation-dependent inner and ghost writes.",
+      "evidence": [
+        {
+          "resource": "repo://src/kernels.h#L1094-L1258",
+          "version": "repo-lines-v1:sha256:ac7fe763d91c2ebcf7ade61f49f35a2b955cd002ec8252e8c2525a3aae73437f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTY1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0YzZhNjg3YzJlODQ5ZmJlYzIzZjhiZmVhM2JiNmIwMmU3NmFjMmIzYjA4NDMwYjQzYWQyZGNjNzg4OGMwYWY3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJlZTEyMzZmMmFlYTFjZTQyZmEyYjBjY2IyNzgzMmM3OGY1ZDhjMWMxOTIzOGEyNDA5MjIxMDY2M2Q1MzllZDYxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI4MmUwMzBjNTlkNjg2Zjg3MTFlMDUzNjQzYjVmZjMzNzI3YmIyNDM1NDJhNDdiMGIxNWFjMzRkMjdlMDRkN2ZhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJhNzA2NjE1ZDBhNDVhOTI4ZDFhNDIwOGRmYWZlNmRlMGY1MTc5MjJjZjYyNGJmYjQ2ZWRiYWEwZGU1M2VlZWM1In0"
+        },
+        {
+          "resource": "repo://src/triton.h#L2919-L2945",
+          "version": "repo-lines-v1:sha256:b960b3da5f1c345c8a2f28cceca23a3277b374122df10a5052ae1194f157cc4a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlZDI4NDZhZTBhZmJjZDhlMDY0NTQ3NTM2NWNkNTY1MWJmMmE4Zjg1M2U2ZGFhZTdlMTBiNmNhZDZiZDA3ZjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmYmQwMDkzMTRiYzI3MDg0MTY3MzRhMDJhZTVmZjM5YTFlNDhhMDUwYmU5MWY0M2IyZmFhOTIwMDJjNjJiZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiNWI2MTk0OTg4MjY2YzhkYjk1MjIxM2EyYjYwZGVjMzE0MTgyZGRhNjU4OTg5ZGFkNjI1ODZiMjBiMzliNDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_dc41350c89924342926db6caeec5bb86",
+      "statement": "SWMM exchange precedes wet/dry enforcement, which zeros directional discharge against dry higher neighbors and updates maximum depth, with a post-halo Y-discharge correction across partition seams.",
+      "evidence": [
+        {
+          "resource": "repo://src/kernels.h#L687-L795",
+          "version": "repo-lines-v1:sha256:8c684c4ff41c66c16b67745d7b0e9b3227a7d66684d7dce57fd4daa062e8aeff:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1MTQ5YjQxMTg2NWYzYmYxMjViYzEwZTBmYjQ5NWVjZTgxYjMwNzM2M2Q5NjhlZjI1OTEzMmI3MjUwNzA4NWY4IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3MTM0NTE4MDEwNWIwYzY2YTc3ZGFkNTFiYjM3OTAxYTM3MzJjOTY1NGJhNGRlMzk4MWY4MWUxODE3NTI0OGJmIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkODEzZWRjNzM1Y2NjOWRmNTY3ZTZhMmJiNWQ5OTUzZTY0M2ZjMWJkZWUxNjcxYTc2YzkyOGY4NGQ3MzRkMzQ0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJhZWE1MmQyNzIzMGI4OWNhMWI3MzI4NjZhZmJlMTM3YTk4ZTY1MTAwMDQ5YTU2YjMyOTNkZWY4ZDVmZTdkZGEwIn0"
+        },
+        {
+          "resource": "repo://src/triton.h#L2947-L2953",
+          "version": "repo-lines-v1:sha256:7c87378e1ce98cc227a16c82087a716d3c3d32f726ccc9d9dcae7addef67ae54:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5N2I0NTYyMWI3NDQ3Mzk4MTkyM2VjYzhjODJmNGNjNDRiNDRlNGVjODdjODJmMDM3OGMwYzk5MWU0MmJlMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDgyMzExNmFhODA0OWM4OWU1YTg4NjI2YWJlMjFiNjNkNDQxYWIzMWVjNWQ2ODU5YTQwZjg5YWQ4MjFhOTJlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDRiOWEwYjE2Yjk5MTBiYWE1ZDBhNGRjYWZmOGE2MGM0Mjk2MzNiZjJhZTNjYmFjYzgyMDI5MDc1ODBkMTBjYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmU3MGFlOGQ1NzFhNmRmM2M5MzY0YTY3OTI3ZTg3MzIxNDY4ZGRkNWI4ZDdjMWE3MjQ4N2UxZTQ1YmY2NzQwOCJ9"
+        },
+        {
+          "resource": "repo://src/triton.h#L3250-L3288",
+          "version": "repo-lines-v1:sha256:ad28d0c8b524288bdf7aa9c3f4bdbd9941fb29176b2d3147787146f211006784:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4Njg5MGRmN2Y5ODU3ZjQwZTQ4YmNlNmRkMzVjODhmMjMyYzAxZTZiN2Y5ZDIxYTczZTMzZjg1ZGU2YjI1NzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5ZjIyYTE5YTBjMWZiNmI3OWI1MWU5OWUyY2U5Yjg4NmUyNjlmNGM5YzAzNjUzNmJlYTBkYmUwYjA1M2U2NGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1YjlmM2M4NDhmZDMwNDlmZTllM2U2ZjUwZTRhYjA1OWVjZmNiYzU4MzVkZjEwM2U2NWZhN2ZlZmViZTM2NmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhOTFjM2EyMjkyOWJhMTQxNTMyODE2MmUyNGViOTIzMzQ5NmMyN2VmMTE2ZTU3OWExZTdlN2VmZDQyNTcyZjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_91c0be8ec26b4e06aca7964c84e13971",
+      "statement": "Numerical regression routes include paraboloid, circular dam-break and Allatoona simulations whose raster comparisons are fixture-ordered after clean output and execution.",
+      "evidence": [
+        {
+          "resource": "repo://test/CMakeLists.txt#L27-L89",
+          "version": "repo-lines-v1:sha256:a4f5564046a954146163fd78b310a10229c24ea2fe75707f931d596df8d2ea7a:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5MThmNTQyMTM3YzU4OWY5M2ZkYzU0NjQ2ZmNiNjNmMjc2Y2NlOTBhZTRjNjYzNzMxZTQzYTMxZDYyNDVhNWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyM2E2YmVkOTBjOTUxZThlMmE5Yzg4OTEwYTM5ZGMxMWNhOTQ1MzcyZmJiOTJjZDYxYTBiM2VhOTRiYTA4ZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhOTE0MGNlMzllMTRhOWNjNjBmMTdhYmFiNjc1ZTM3NzU2MDQzYzcyODgyOTU1ZjRhNDk1MDFlZDJhYzg5NDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlYjk2MjdlNTY3YTgwMGZlNGQzYzgyNzFmZDJhY2I5M2QyMDEzZjg1ODNjZDQ4MTZkMGE5YWUwMzg0NjZlMjcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_678e923acac04b6fb0fcdf0d997ea32e",
+      "statement": "The optional adaptive limiting-cell diagnostic does not set global_dt. It prefers an interior cell on an exact local tie, then smaller index within each class; its MPI_MINLOC follows the solver minimum by default and prefers smaller rank on a tie. Fixed steps emit no limiter records.",
+      "evidence": [
+        {
+          "resource": "repo://src/diagnostics.h#L225-L254",
+          "version": "repo-lines-v1:sha256:a817e3cb52b17ebbb1f3153f7f9c2d526d07f33fdeb70453d05b88695ddffdda:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjNmQ5NjExMjQzOTAyM2E1MmE5NzI1ZDRiNzc0YmZlMzc4ZWRiYWE5ZWI3ZTg1NjhlZWJjYjdkNzA2YWYyOTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Y2RhODJkYTYwNjIzOGUwNWU2MjM5OTU2OWM1ZWUwMzk5MzQxOTY0OGFlNWQ0M2EyYmY4Y2Q2MzQ3ZjgyNjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVkODQzNzEyNDZlZGI2Mjk1ZWIxYzlkOGZiOTk4N2ZhNTFiYzY3ZmZiODM2MmE0Y2ExNDExZTViOGEzZTkxOTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhMGMwNTNkN2U0MmYzYTllYzJkOTZhNjExZjFkYTYyMGNhYmJlNmE2NmZiMTBiYTJmMWQyODYxNzc5YjJhZTUifQ"
+        },
+        {
+          "resource": "repo://src/diagnostics.h#L539-L579",
+          "version": "repo-lines-v1:sha256:ff2841bbcdeed1407d33dbf6a0d9f9a6102329a70a94ee210904ca9843d12e64:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiMjA5MTQxODRkMTk1ZGM1N2UwYzM2ZjgwMzBlNjUxOGIzMmFhYzhjZmVhODlhYzg3MDMyNDgzZmU5OGFkZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0ZWZjNDk0MThkMjZkY2YxMjliMjJhNmFhMjExMDhjZWVjMzc2NzdhMzJkMDhlOWQ1ZmVlMzVkZGE2NmJiOWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjMjYxYjNjMmNmMWNiNjYxNGEyZDhjMjkzOTc4YjY0MGQ3YzE3YWFkNjMxYjEzNzRhZTgzYzk1NDNhNzMwM2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlZmFiZWMxMGUzNDNmN2E1ZWE4NmE2MWQ5N2JiNjk1ZjJlY2I5ZGViYzk0OWI2N2M2OTg5ZTdhNGM3NjQ5NjkifQ"
+        },
+        {
+          "resource": "repo://src/triton.h#L2451-L2469",
+          "version": "repo-lines-v1:sha256:63ed959c1da3420a94b6c2e326cde2295b0afd5278ed90f8f427b39fe995bb94:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMDcyMmE1ZGRkNjFlMDE1YzhkODQ4MzVjM2NhMmI2ODllODUyNzgzNGJhNTYyMmUwOTg1ZDg5Y2IyYzg1MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiZmVkYWI2YWMyODI1NzVjYWRmOGFiYzZlNWIzNTk1NzliOWQ1YjRhMTRjMWMyOWQ1NTAwYjc0OGUwYWRjMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiNDk5YjMwMDljNTUzMGMzYzU2MTJjMDE4Njk3Y2Y0ZmI0MGQ4MDA0ZTdmNjM4ZjRiZmZlZDViMjZiOWM5ZGEifQ"
+        },
+        {
+          "resource": "repo://src/triton.h#L2757-L2794",
+          "version": "repo-lines-v1:sha256:045487e4b6d669c75e8ff448bda6cebaa8dfb9d94291fd0fe8e5a7ab9b5c68bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmMzg1ZTc0NjkyYTliOWI2N2UxMjg1ZDgxNDQwMWM2YzMwN2NjOWZmZWY0MmI4ODgzY2I3NjQzNGI2YWUwNmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxZGQwN2NiY2QzMzYyODA1ZTQwYjM4ZmM2ZWYyODZjMzJmM2JmYmNhOGM0MDIxYjMwYmE2NzNjYTEwMmI5NjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxZGQwN2NiY2QzMzYyODA1ZTQwYjM4ZmM2ZWYyODZjMzJmM2JmYmNhOGM0MDIxYjMwYmE2NzNjYTEwMmI5NjEifQ"
+        },
+        {
+          "resource": "repo://test/unit/test_dt_tiebreak.cpp#L67-L87",
+          "version": "repo-lines-v1:sha256:877246b843d4f4059612ed10916dc216e9065c4e16b71cb091ca68556752b2d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhYzdmZjJiNTUxZmU3YjdjNTUzY2YxYWI3NjE0YmY0NTBlNjY3MjU5NGE3MTY3ZmQxNTBmNzBiYjk1OWQyNDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0ZWZjNDk0MThkMjZkY2YxMjliMjJhNmFhMjExMDhjZWVjMzc2NzdhMzJkMDhlOWQ1ZmVlMzVkZGE2NmJiOWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0Yjc2NWNlZDhhYzFmMTA3OWEyYzJkYWRkMTBhZTYwMTA5NDRjNzljZDFiMTNiZjJkOGFlZTAwOTY3NTY5ZTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzNjQ5YzIyNTA5MTliMDI4MjI1YWY1YjUwNDJiNDc3NzllMDA5Y2E1NTViM2UyYjBkZTkzYjBhNjAxODBjMTgifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-02T17:26:41.427Z"
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:267cf30755e191122e584f47efd140415a9f77cb486bb100919fe5988da0f8e3",
+  "claims": [
+    {
+      "id": "claim_20d08ddf44d846a4b6600005d84d409b",
+      "statement": "The adapter allows replay on the engine loader's SNAPSHOT_ABSENT status and refuses other snapshot load errors.",
+      "evidence": [
+        {
+          "resource": "repo://src/swmm_triton.h#L3580-L3609",
+          "version": "repo-lines-v1:sha256:ce6feef55717f97cc9ea4759884b37de68e1de2e2a7f1225afb31a384a143c18:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyM2JkNWJjNzEyMGZjNmE2YWU4N2NmY2NkOTM2ZWEyMzlmMGQzNzQzZmFmMjA2NGI2YmIzNDYyNDYwMTc1ZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiZmU5ODFmZjRmZmE0YTA2MGRlZWUwM2M1OTg5ZmJhMGFhZTU4MDI5Y2I5NjQyZDY4ZjQwYWE4MmZmN2YyODkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlMjhkNDdjMDU1OTdjYTIzNGNmMGI2NzRkZjU5MmU0YTBkNmJiMzJiOGY5Zjg5YmFhYzhhZjFiNjFhNWMxZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1NTU0M2Q0M2QyMzQyNTgyZGQ2Yzc1ZGZkYTJiY2YzNTI5M2RhZWM5MWRjYzM5MGVmYTIxY2JiN2EwZDZhNTcifQ"
+        },
+        {
+          "resource": "repo://src/triton.h#L561-L584",
+          "version": "repo-lines-v1:sha256:976ad739e5ae7496f3820382fce7174394ef1d2dcbb6cb530142aeec793dcee1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkNjhhMDZlNDNmOThmNGExZDJkMTdmNWYwMzFkM2VlNWQ0ZWEzZjlmZDg5ODkyZjliOGZiZDM1MjkzZDY2Y2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiNzAyYjhkYjBiZmVjOTc2NmQyZGRlZTIxMGYzMTAzMjBjYTQ1Mzg3NjBmZTYyNmNjYWQ1Y2FkZWJkZjIyODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzMmE1ODI5NTBmY2ExOTU1ZDBkMjM2ZGQzNzk2YmYwOWNlYWYzOGRkNjdlMDI5M2MyMWYxY2E2MjcyYzk0OTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_121e5d49f2744fc4980f4400dc625264",
+      "statement": "A published snapshot takes precedence over markers; without one the wrapper recognizes .part/.killed/.failed, renames .part when possible, and supports an explicit failed-write replay policy rather than treating all markers as absence.",
+      "evidence": [
+        {
+          "resource": "repo://src/swmm_triton.h#L3415-L3497",
+          "version": "repo-lines-v1:sha256:8a49dd03950d9ce1b881e5a3504e150696bf23fb2b8ff0c9ffab93f1712da5c0:eyJzZWxlY3RlZExpbmVDb3VudCI6ODMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjZmY4OWVmYTE0MzVjYzNiYWEwMTM4ZDJlOTE5YzliN2UyYTE1N2M5N2FlM2U3NjJhNTU0NDg0M2Q0MjdmOWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2MTJlNjIyMjM2ODQ4ZmJmODJjN2I4ODUyYzVhMDk2NjlhYjg5MGZkZmNjNThlYmJiY2U4ZTg2OTFiYzE3OGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3MTg2NDJhMDFmOGE3MDg5YjdhNDEzZWM4ZDdiYzUxZmQ3ZjUxODU1MDQ2YjMzYjFlZjJkMWI5YThhMDgyNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg3NjZjNjM1ZDllYmY4MThiNWIxNGY5MmQ4YThhMzVkYTcyOWY3NGZjZmYxYjI0MTkyMWJkMzZlNjhjMTAzNTYifQ"
+        },
+        {
+          "resource": "repo://src/swmm_triton.h#L3552-L3576",
+          "version": "repo-lines-v1:sha256:0c2c41a248d384a6658fff3c441f3186b09ee2bbae6bf9b28c5f524224e88459:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2ZDI0NTg0Y2JjYjEyYjc1Yzk0ZThiNjMwMTAzMWEyODM5YjQ4YmQxNjVkZDVlZGY4NDJhODQ0M2YxYTc4NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4NTY1YTQyNmNhZTU0OGZmODQwYzUxNDc5NTg3OGE2ZTEzY2VkMjg0NmM5MGZhOWJkYzUxOTM0ZGVkMjc3NDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1NDQ1YWFiZjMzOTc0ZWU1ZjliNzYzYzc0MjQxZDFjNGNmOTYzOGM0YTc2YzNiMDgxZDY2NTAxMTFkNmZmOTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlMjhkNDdjMDU1OTdjYTIzNGNmMGI2NzRkZjU5MmU0YTBkNmJiMzJiOGY5Zjg5YmFhYzhhZjFiNjFhNWMxZDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_756598a1f7074e498457efef3953a7b6",
+      "statement": "Before snapshot save the wrapper calls output_flush; after a successful load it exports coupled depths, positions exchange history without replay, and requests output positioning based on the restored period count.",
+      "evidence": [
+        {
+          "resource": "repo://src/swmm_triton.h#L3354-L3366",
+          "version": "repo-lines-v1:sha256:7d35988d79349fc2e81b32d11175ecf8d125227f670e2ae621a211156f68cdba:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3MDAxMjU4YThhOWU2MGQ2YmIwYTkzODMyMzRjNTAwMGIwMDcwN2Y1NWQ1YmU1ZGJiODg2ZTM2YmQ1OGVhZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2ODNjY2ExYzc3N2E3YjY0NzE0ODgzM2FhYTYwOTllNjIwZjMwMDNhM2NiNWUyYWNiYzFjYjJmYWE4NTAwZTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ4OGIyOTk0MjJiYWFhYTJkMDI1MmE1OWQzMjcyZTFmM2RhMmFmNTc1MDRhNTJhZDI4YTNjMTM3ZWMxN2NmOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzMzA1NmI5MzYyY2VhMWQyNDk3MDgyMDJmOGQzZjZiNjUyYWVkNmQzZDlhZGVjMjJkNWY4MjM5YjU5MDY1YjQifQ"
+        },
+        {
+          "resource": "repo://src/swmm_triton.h#L3612-L3638",
+          "version": "repo-lines-v1:sha256:a9437cf913e579756bbb52dad1a44276088958c4a007a13024ca30545138ceca:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5NzM3MTgzN2ZhZjRjNzJjNmJkYzI0NGRkNDhiOTZlM2IyODA2ZGVmOTQ5YmZiN2NlZGYxNDQwNGUyZTUzYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3ODgxMzM3OWMxNTg5ZWFjYjA5OWMzNzYyZWEwMjNjNGEyNGU2ZjJhMmE0YzIwZjJjYzY5MDNhMjFmNTk0NzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllYTQ5MzE4NDU1NWYzNmY3ZGFiZGRmZWMzZDlmZTI2YzExZDliOTNjODI2NTg3NTJhZWI2ZTQyNzI5NTczODEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlMjhkNDdjMDU1OTdjYTIzNGNmMGI2NzRkZjU5MmU0YTBkNmJiMzJiOGY5Zjg5YmFhYzhhZjFiNjFhNWMxZDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e2391c51d75a40c589057dfb36ed0fc2",
+      "statement": "Output positioning failure after snapshot restore yields OutputMismatch and cannot safely replay on restored accumulators.",
+      "evidence": [
+        {
+          "resource": "repo://src/swmm_triton.h#L3625-L3638",
+          "version": "repo-lines-v1:sha256:de4eeeb95f96a7639d015527cffb5469e45ea0eb67a9d21b8003e727af3ed160:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4NTBlM2I1NWNjOWE0NTE0ZTdkM2I3NTFjNmYwM2FiOWIwOTIyZTFiODA5OWI0YjhmNmY4OThmOTBlOGNhOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3ODgxMzM3OWMxNTg5ZWFjYjA5OWMzNzYyZWEwMjNjNGEyNGU2ZjJhMmE0YzIwZjJjYzY5MDNhMjFmNTk0NzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1ZmJjMWEyZTVlYzA2YTBjM2ViMTFhOTNlNjI5MDk4YWFjYWZlM2Y3NzdjNjJjNWZmMDA1MGQ0MGVhYjY0MGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlMjhkNDdjMDU1OTdjYTIzNGNmMGI2NzRkZjU5MmU0YTBkNmJiMzJiOGY5Zjg5YmFhYzhhZjFiNjFhNWMxZDEifQ"
+        },
+        {
+          "resource": "repo://src/triton.h#L561-L584",
+          "version": "repo-lines-v1:sha256:976ad739e5ae7496f3820382fce7174394ef1d2dcbb6cb530142aeec793dcee1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkNjhhMDZlNDNmOThmNGExZDJkMTdmNWYwMzFkM2VlNWQ0ZWEzZjlmZDg5ODkyZjliOGZiZDM1MjkzZDY2Y2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiNzAyYjhkYjBiZmVjOTc2NmQyZGRlZTIxMGYzMTAzMjBjYTQ1Mzg3NjBmZTYyNmNjYWQ1Y2FkZWJkZjIyODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzMmE1ODI5NTBmY2ExOTU1ZDBkMjM2ZGQzNzk2YmYwOWNlYWYzOGRkNjdlMDI5M2MyMWYxY2E2MjcyYzk0OTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_57fe302fd7b8434cae969bfb29a0fb23",
+      "statement": "Focused snapshot tests use clobber-before-restore bit checks, short-output and trailer-length fixtures, plus an independent quality fixture testing IgnoreQuality invariance, but their documented tier boundary excludes full real-model output validation.",
+      "evidence": [
+        {
+          "resource": "repo://test/snapshot/test_quality_snapshot_review.cpp#L202-L244",
+          "version": "repo-lines-v1:sha256:2f29068dbc16e997d7772a236ba4bcce2dd365c9ddc259a817b12298489792da:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0YWQyN2Y2MzA1OGNmYTliNDc2MjJjNGRmNzIxOTM4ODZkYjNlNDVlOGQ5ZTM0NmZiMWIxYWY4NzEyYTc0NmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhMTkwMDI0ODQ0MGRkZDc4YWIwMTA3N2RiYzk1ZDQ5M2RlNWExZGQ4Y2YxZjVjMjRiOWNmZmYzZTkyYjUzYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkMDUyMzdlZTJlMWM1NmFiYTNkNTA0ZTBmYTNhYjQ3Yjc3NDZlNWY0ZGZmM2VjM2EzZjEwZTc3NmZkMjdhYmEifQ"
+        },
+        {
+          "resource": "repo://test/snapshot/test_state_snapshot.cpp#L183-L287",
+          "version": "repo-lines-v1:sha256:1ea0719d360211d6e432eb68c3e019bd343fb3554d34a680c986ed2c0dda220d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2NmJhMmI1OTk2NzMyZTcxMzkwZDNlMGNjNWI5YmZkZmU1OGFlM2Q2ZDM4M2NlYWEzMjc0YjM3NTk2NTVkZWJlIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1ZDEyZGRiMGZlNGQ4YTIyNzk4YWRmOTllN2RjNjY2MmYyZTM3YWI4ZTk4MzQxMDI1Mjk2MWVjMGQxODA4NDJjIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJhODBhNjJiMmQyNTQ2Y2IxMjdmYjIyY2FkODllOTZkOGE4ZjNmMTU0ODE5MjBhNGE3Mzc2ZDliYjJlNTM4OGRjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiYTJiZjQ4MDI1NTNmZmJlNmUzY2Q5YTk4MWE3ZGNmNDIzNjgxNTc2ZTUzZTc2NTAwYzE4MTdlODJmZWQzMzBlIn0"
+        },
+        {
+          "resource": "repo://test/snapshot/test_state_snapshot.cpp#L837-L857",
+          "version": "repo-lines-v1:sha256:4e308dbd0f1a2dbd479935b5b79e66cdef29544428c19d1fef3a46cfac45d6cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1ZGQ3MDYxYzcwNjU5ZmFlMjYwZjFlMDZmNmM2ZTlkYTJmZTZhODIzZDQ0NjE3N2Q1MzU0ODkwZTIzYjNhMGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYmRmNTE5NjRlNWU2MGRiZWI0YTYxYmFjYWYwOThlZjkxOWExNGMwYmVhYzAwNGE3YjMyNjg0YjQ2ZTYzNDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhMmJmNDgwMjU1M2ZmYmU2ZTNjZDlhOTgxYTdkY2Y0MjM2ODE1NzZlNTNlNzY1MDBjMTgxN2U4MmZlZDMzMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmYWNhMTlmMzAyN2QzNWY4MzUxZmVkYzIzMDQ1MmE2YTAwMDc2N2RjZDcxNTk4MDg2NGU3ZGU4N2ExMGIxM2EifQ"
+        },
+        {
+          "resource": "repo://test/snapshot/test_state_snapshot.cpp#L955-L1022",
+          "version": "repo-lines-v1:sha256:72190122ca35b50033d3c38d29b6fe5134c6d44a6d1c8738a8c1dd515a4fcc40:eyJzZWxlY3RlZExpbmVDb3VudCI6NjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkMzJlNTE0NDI5Y2MxNDY4NzdlMTZmZmYwYzllMWZkZDQyM2FjY2EyOTNkNThlYTc4MDcwZTM2M2MwYzVmZDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFlZjcwZTQyYTMxZTk1NThlOTBhZmRmYmQwNzg4ZTI0MDA2Y2E3MzdhNTdhMjM5YmEyMzYwYTk5MjQ5ZDQxMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyZmMxN2MxZGU4NmQ2NDllNzkwYzNhYmM2NDA1OGMwNDBiMDk2NmUxYmFiMTUzMjUxMmZhODk1ZjViMzBmMzEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e6d5ba2fda754254aa5fe20923ca66e1",
+      "statement": "The adapter names snapshots by checkpoint ID, warns and continues on save failure, and attempts to prune the snapshot two IDs behind after a successful save unless keep-all is enabled.",
+      "evidence": [
+        {
+          "resource": "repo://src/swmm_triton.h#L3325-L3404",
+          "version": "repo-lines-v1:sha256:a4363a0060ba3143874584562fe55fe643dc3563232915c53eaa3c9aacae8cbc:eyJzZWxlY3RlZExpbmVDb3VudCI6ODAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlOTlhMzI3ZTY0NmE4YjYxYTM3NWI5MzI4YzA0MGY2NDFkMGI2MzQ1YTAxNDU1OTJjNTNlMTQ2ZDVkZjU1YmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzZDE0YWIwYWE1MWYxMzBmMWU3NmUyMGJhMjBlNGQ3MzdkYjA2MjZlNTY2ZjhiNTBhOGIwYzk0MGExNjk3OTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmMmEzNWMxMWM2YjI5OWYwODI0YzU2MTQxNTYzY2YyZWVjZmJmNTc1YjhjYzE3YzdjN2MxMjVmNDU4Y2QwMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhMGU4N2ZmNDZiYTUxNGVjNDBjMmU4OWYzNzRiMDE2MDM5ZTQwYTc1MDZjODc5Y2IxNWE3OTQwYjhhZDViZjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_066dccd3d7d94f0fb0c43340589e96f8",
+      "statement": "Both coupled resume routes position declared SWMM diagnostics at the checkpoint after exchange-history validation, independently of the engine snapshot fields.",
+      "evidence": [
+        {
+          "resource": "repo://src/diag_log.h#L18-L28",
+          "version": "repo-lines-v1:sha256:e7af3893b4dfb105954df94fe1e26fda45539d6bcec6db295dace9e8539336d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwNTc4M2I3MjNjNjM3NDNhNWZlNWFiMTRiMzA3YzczOGM0MzUzZWQ2MDViMThmZTFhNTkzOWUyYzdkNzA4Y2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0YTI4MjljNjc5NTAwYTNkYzZjMDU5YWQ3NTU2NTZjMDY3Mzk0YTAwZDY2M2FlMmMyMTZlZGM1NGViZDcwMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxMzkxNTdlZjkzYWM5Y2RlMDYxN2Y3YmVlNDkyODJkZmNlMTA3MTZlYTAyMDYyYjczNTQxZDBhZTZmYzg0YjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlZTVkNDNmZjE1NWQ0ZTBlNjg0Mjk0MDc5ZGRlZmM4ODVlMzRmNTg1NzU0YjIwNDY2ZDhkZjQ3NGM4MGE4MzcifQ"
+        },
+        {
+          "resource": "repo://src/swmm_triton.h#L3263-L3282",
+          "version": "repo-lines-v1:sha256:6d7176907da792327f2d1812559f145f04055da8de8baa6bb96fda5863a73f72:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhNzkzYjE5YTQxMGQwOTk5ZmNjNDU0ZWNiMjM2YTA0ZGZkMDViMmIzMzhlMDAzNTNiOGIxMjAyZDRjYzY1N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwMWUyMmEyOThkZWUwZjBmYzRmNmZkNzkxODU2MmI1YTJiYmJjNjE5YjBlODYzY2RiODgyOWU1YTg3Y2YyYzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjMWQ1NGVjYjE4ZWZiM2MwOGMzY2VmYzc4Zjk1ZTIzNWYzYWRkNThlZjRkYWMzNDU1MzBjMzA1ZDZkNTBlMWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhNWVjYTQzOTQxNjkzZmQ2NDA4NWZiYjFjODE4ZDE3NzA1MDE2ZTk1NTVkZTdmZTdkZmZkNjFhNTllNTQ5NzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4162cf948c4e4f83bb14e069b522bb82",
+      "statement": "Driven outfall resume uses the validated exchange record count to position the stage journal, refuses a mismatch, and reconstructs the held backflow from the last retained record before broadcasting it to the ranks.",
+      "evidence": [
+        {
+          "resource": "repo://src/swmm_triton.h#L3284-L3312",
+          "version": "repo-lines-v1:sha256:7813ef7e26fc570411513260e6c06531aaa42ca18e674d41a55509ff1948d221:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhOGFjNzlhMjY3NmI0MjQxZmIxZmU2ZGNiMjA0MzczZGQ3NDk1YWJiMDhkYzZjNDllYzE3ODlhMTk3NzkwMjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiYzQ3ZmNkZmUzNmJlMmQ0NTNjNWZlYTk1ZDY4MGZhMGMzY2Q5NThjZjA3NDM2Njk0YjEyOTgyMGRmMTgwOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0ZDA3ZTJjYjVhZjEzNDE1N2IxY2IwOTVjMzViYjU5ZWU5M2E5YTMwMjU2ZGU5Y2ZlNDY2NWRiOTUzNmEwYTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5NDRjNDE1Yzk2NmM1YzgwYzhlZmY4MjBlMDYwYTM1MDFjNDNkMjEyMzk5NGJmZTI2NmRmMmZmMGY2NzQzNTYifQ"
+        },
+        {
+          "resource": "repo://src/triton.h#L3386-L3394",
+          "version": "repo-lines-v1:sha256:cf0fafe307449ae2bbf851fba47d92b552114ba211e5a02c131c2d360ac0da3b:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzk0ODcxNGEwOGQ4MjUyNjBjYjM1OWJhODI1YzhiNGI2N2ZmZDU0M2M1MTAxZjAzOTIzNDY0M2QyOTY2NWMyNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTZmMWM4OWUwYTUxYzgyMTVkMWRmMzFiOGY4ZjViZWUxYmU1MDA4MjM4NTE3NGI2NzcxNjI4Zjc1NWRmN2I5MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmE5YjYzMTRkNjJhYjM4YzY3NmU4NWE4NTllMjgzNDBjNDFmYmM5NDc1MDA2YWM1OGVhYWQyMDUzZWNiZGM4NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_fb353ef63c5747228509790053817bea",
+      "statement": "The coupled resume suite compares raster bytes, exchange journal and SWMM binary output against clean runs, and the enabled-capture cases additionally require and compare the diagnostic files.",
+      "evidence": [
+        {
+          "resource": "repo://test/coupled_resume_suite.sh#L105-L136",
+          "version": "repo-lines-v1:sha256:f8d38a93180d3fa40e7eed2f28561fd6f820bb6c94be7fa11f5c7a7749dc3cff:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjYWMyZDQ3MjJjZGI3NzQxZmUxNmUwNzdjZThiNmQ2ZjJiZWQzNTc2ZDBlZWVmYjFkMDgwYWI5NDgzOTJkOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxYjZkNmMwYmE2OTIzYmE3OGRjNTc1NWNmM2VjM2IzYjY4NTEwYTAwMDAxYjQzM2M4ZmM5ZDgxMDU2ODQ5YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiYjkzZmIzNGRlNTcwM2U3ODI4NGUwYjA2M2U1YzBmNTExOTk0NTM1ZGY0MWUwYTdiYWRlZTE5YjhiMDlkNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0ODI4YzIxNWEwYmVkNDJiZDIyMjI1NGE5NDk1MThhNDVlZGFlMzRjMTI3ODQ3OWExY2ZkZDZjOWFiODk4OGEifQ"
+        },
+        {
+          "resource": "repo://test/coupled_resume_suite.sh#L374-L394",
+          "version": "repo-lines-v1:sha256:d6bdd2f8ed0b2e21441d742dbcb100e0e15fb225b67071617d15893fcc159631:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmYTk3MzZlZDJhZTUzNjQ3ZDBkODNkZGJkYmU1ODYyYTg2NjAxNWI0MjAyNjU5M2JlYWMxYzFjOWFlMmVmMmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2NDUxYWQ1ZmExMTk1ZmE4MjgxMmIyMjBhYjU2M2FmMmQ3NTRkYjU3ZTA4MDA4YmM0ZmZjZGI1YWFhZDE0OTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzYjcxMmRiYjY4NDc5ZmQzZTdhZWQ3ZWM0YmFkZDY2NjJjNjE2OTI1ZWI2OTdmZDkzZTVjMWM1ZDNkNDI0YTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxYWE3OTgyOGM3YzVlZWMzNDU4ZTA1YTUxNjQ2NDUxOWQzYTllYzZmNGEzZmNiYThkNjIyOTNmODBjZGY3YmUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-02T17:26:41.427Z"
+  }
+}
