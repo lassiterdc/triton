@@ -1308,6 +1308,13 @@ namespace SWMM_triton
 		applied = -flow;
 	}
 
+	/// exchange_hold.bin: header {int32 magic, version, value_width, n_nodes, n_outfalls},
+	/// then int32 cell_index[n_nodes], then per TRITON step {f64 simtime_end, f64 dt,
+	/// f64 hold[n_nodes], f64 new_depth[n_nodes], f64 scale[n_nodes], f64 outfall_hold[n_outfalls]}.
+	/// value_width is diag_log::VALUE_WIDTH (8): the records are f64 whatever value_t is.
+	static constexpr int32_t MAGIC_EXCHANGE_HOLD = 0x45484331;   // "EHC1"
+	static const char* const EXCHANGE_HOLD_NAME = "exchange_hold.bin";
+
 	/// outfall_stage.bin: header {int32 magic, version, value_width, n_items} (diag_log),
 	/// then per SWMM step {f64 simtime, f64 dt, f64 stage_m[n], f64 q_out_m3s[n],
 	/// f64 q_back_applied_m3s[n]}. simtime is the END time of the TRITON step the SWMM
@@ -1531,6 +1538,37 @@ namespace SWMM_triton
 		/// is above 1). Leaves the requested rates in driven.q_back_req.
 		void log_driven_flows(double step_end_time, double swmm_dt, double triton_dt, double dx, double hextra);
 
+		// --- pre-exchange depth capture (cfg swmm_diag_steps=1) -----------------------
+		// exchange_hold.bin, beside the exchange side-file: per TRITON step, for every
+		// coupling node in coupling-node-file order, the depth of its cell before the
+		// exchange (hold), the node depth the exchange used (new_depth) and the outflow
+		// scale it applied (1 for a node alone in its cell, the limiter's scale in a
+		// shared cell), and each driven outfall's hold. Diagnostic only: the three
+		// device arrays are written by exchange_one_coupled_cell and read by nothing.
+		//
+		// Active only with swmm_diag_steps 1, swmm_coupling_interval 1 and
+		// swmm_coupling_lag 0 (triton.h refuses the other combinations at startup,
+		// and a resume): the side-file then holds one record per TRITON step, as this
+		// file does.
+		bool exchange_hold_active = false;
+
+		/// Called once per process, by every rank, after initialize(), when the capture
+		/// is active: sizes the per-rank arrays the exchange kernel fills and, on rank 0,
+		/// the gather buffers and the file's path (beside the exchange side-file).
+		void prepare_exchange_hold();
+
+		/// Rank 0, right after log_exchange_step: maps the gathered arrays to slot order
+		/// (slot k is line k of the coupling-node file) and appends the step's record.
+		/// simtime_end is simtime + dt of the TRITON step, the side-file's stamp.
+		void log_exchange_hold(double simtime_end, double dt);
+
+		/// This rank's captured values, one per local coupling node (the arrays the
+		/// device copies fill), and rank 0's gather buffers (global_num_of_swmm_links
+		/// long, in the order the ranks hold them) and slot-ordered results.
+		std::vector<value_t> hold_cap, new_depth_cap, scale_cap;
+		std::vector<value_t> aux_global_hold_cap, aux_global_new_depth_cap, aux_global_scale_cap;
+		std::vector<value_t> global_hold_cap, global_new_depth_cap, global_scale_cap;
+
 		// --- full-precision state snapshot (bounds the resume cost) ---------
 		// The replay above is exact but its cost grows with t_k, and the GPU sits
 		// idle for its whole duration (no device vector exists until it returns).
@@ -1717,6 +1755,14 @@ namespace SWMM_triton
 		/// route), flushed with it at each checkpoint write, closed with it.
 		std::string outfall_stage_path_;
 		std::ofstream outfall_stage_log_;
+
+		/// exchange_hold.bin (rank 0): its path, its append stream, and the global
+		/// cell index (row * global_cols + col, 0-based, the DEM's own numbering) of
+		/// every coupling node in coupling-node-file order, which the file's header
+		/// carries so a reader can tell which slots share a cell.
+		std::string exchange_hold_path_;
+		std::ofstream exchange_hold_log_;
+		std::vector<int32_t> global_cell_index_;
 
 		/// Reads the list file named by `key`, checks it against the .inp every rank
 		/// reads, and fills `driven` (names, lines). Every refusal stops every rank with
@@ -1986,6 +2032,7 @@ namespace SWMM_triton
 
 		node_swmm_rows.assign(global_num_of_swmm_links, -1);
 		node_swmm_cols.assign(global_num_of_swmm_links, -1);
+		global_cell_index_.assign(global_num_of_swmm_links, -1);
 
 
 		int exit_failure=0;
@@ -1999,6 +2046,7 @@ namespace SWMM_triton
 				std::cerr << ERROR "Node_swmm " << global_nodeID[i]  << " is out of bounds" << std::endl;
 				exit_failure=1;
 			}
+			global_cell_index_[i] = node_swmm_rows[i] * global_cols + node_swmm_cols[i];
 			std::pair<int, int> scell(node_swmm_rows[i]+ GHOST_CELL_PADDING, node_swmm_cols[i]+ GHOST_CELL_PADDING);
 			global_swmm_cells.push_back(scell);
 			// Several coupling nodes may share a cell: the exchange kernel runs one
@@ -2443,6 +2491,21 @@ namespace SWMM_triton
 		exchange_log.flush();
 		// Clean start of the declared capture files, beside the side-file's own.
 		diag_log::open_clean_all(diag_files);
+		// The pre-exchange depth capture starts clean with the side-file it pairs with.
+		if (exchange_hold_active)
+		{
+			exchange_hold_log_.close();
+			exchange_hold_log_.open(exchange_hold_path_, std::ios::binary | std::ios::trunc);
+			if (!exchange_hold_log_.is_open()) diag_log::fatal("could not open " + exchange_hold_path_ + " for writing");
+			const int32_t fields[5] = { MAGIC_EXCHANGE_HOLD, diag_log::FORMAT_VERSION, diag_log::VALUE_WIDTH,
+			                            static_cast<int32_t>(exchange_num_nodes),
+			                            static_cast<int32_t>(driven_active() ? driven.n() : 0) };
+			exchange_hold_log_.write(reinterpret_cast<const char*>(fields), sizeof(fields));
+			exchange_hold_log_.write(reinterpret_cast<const char*>(global_cell_index_.data()),
+			                         static_cast<std::streamsize>(sizeof(int32_t) * global_cell_index_.size()));
+			exchange_hold_log_.flush();
+			if (!exchange_hold_log_.good()) diag_log::fatal("could not write the header of " + exchange_hold_path_);
+		}
 
 		// The driven outfalls' stage file starts clean with the side-file it pairs with.
 		if (driven_active())
@@ -2517,6 +2580,15 @@ namespace SWMM_triton
 				MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
 			}
 		}
+		if (exchange_hold_log_.is_open())
+		{
+			exchange_hold_log_.flush();
+			if (!exchange_hold_log_.good())
+			{
+				std::cerr << ERROR "Could not flush " << exchange_hold_path_ << " at a checkpoint write." << std::endl;
+				MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+			}
+		}
 	}
 
 
@@ -2525,6 +2597,55 @@ namespace SWMM_triton
 		if (rank_ != 0) return;
 		if (exchange_log.is_open()) { exchange_log.flush(); exchange_log.close(); }
 		if (outfall_stage_log_.is_open()) { outfall_stage_log_.flush(); outfall_stage_log_.close(); }
+		if (exchange_hold_log_.is_open()) { exchange_hold_log_.flush(); exchange_hold_log_.close(); }
+	}
+
+
+	void swmm_triton::prepare_exchange_hold()
+	{
+		exchange_hold_active = true;
+		hold_cap.assign(num_of_swmm_links, 0.0);
+		new_depth_cap.assign(num_of_swmm_links, 0.0);
+		scale_cap.assign(num_of_swmm_links, 0.0);
+		if (rank_ != 0) return;
+		const std::size_t n = (std::size_t)global_num_of_swmm_links;
+		aux_global_hold_cap.assign(n, 0.0);
+		aux_global_new_depth_cap.assign(n, 0.0);
+		aux_global_scale_cap.assign(n, 0.0);
+		global_hold_cap.assign(n, 0.0);
+		global_new_depth_cap.assign(n, 0.0);
+		global_scale_cap.assign(n, 0.0);
+		exchange_hold_path_ = exchange_log_path.substr(0, exchange_log_path.find_last_of('/') + 1) + EXCHANGE_HOLD_NAME;
+	}
+
+
+	void swmm_triton::log_exchange_hold(double simtime_end, double dt)
+	{
+		if (rank_ != 0 || !exchange_hold_log_.is_open()) return;
+		local_to_global(aux_global_hold_cap.data(), global_hold_cap.data(), node_to_rank_dict);
+		local_to_global(aux_global_new_depth_cap.data(), global_new_depth_cap.data(), node_to_rank_dict);
+		local_to_global(aux_global_scale_cap.data(), global_scale_cap.data(), node_to_rank_dict);
+		const int n = exchange_num_nodes;
+		const int m = driven_active() ? driven.n() : 0;
+		std::vector<double> rec(2 + 3 * (std::size_t)n + (std::size_t)m);
+		rec[0] = simtime_end;
+		rec[1] = dt;
+		for (int k = 0; k < n; ++k)
+		{
+			rec[2 + k] = static_cast<double>(global_hold_cap[k]);
+			rec[2 + n + k] = static_cast<double>(global_new_depth_cap[k]);
+			rec[2 + 2 * n + k] = static_cast<double>(global_scale_cap[k]);
+		}
+		// driven.hold_m is the depth each outfall's stage was read from this step, set by
+		// set_driven_stages before the swmm_step this record pairs with.
+		for (int i = 0; i < m; ++i) rec[2 + 3 * (std::size_t)n + i] = driven.hold_m[i];
+		exchange_hold_log_.write(reinterpret_cast<const char*>(rec.data()),
+		                         static_cast<std::streamsize>(sizeof(double) * rec.size()));
+		if (!exchange_hold_log_.good())
+		{
+			std::cerr << ERROR "Could not append to " << exchange_hold_path_ << "." << std::endl;
+			MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+		}
 	}
 
 
@@ -3775,7 +3896,8 @@ namespace SWMM_triton
 	template<typename T>
 	KOKKOS_INLINE_FUNCTION void exchange_one_coupled_cell(int c, const int *cell_start, const int *cell_nodes,
 		T dx, T dt, T *h_arr, T *qx_arr, T *qy_arr, T hextra, const int *pos_arr,
-		const T *swmm_loss, const T *swmm_d, const T *swmm_max_depth, const T *swmm_new_depth, T *exchange_q)
+		const T *swmm_loss, const T *swmm_d, const T *swmm_max_depth, const T *swmm_new_depth, T *exchange_q,
+		T *hold_out = nullptr, T *new_depth_out = nullptr, T *scale_out = nullptr)
 	{
 		const int first = cell_start[c];
 		const int count = cell_start[c + 1] - first;
@@ -3790,6 +3912,11 @@ namespace SWMM_triton
 			T loss=swmm_loss[id];
 			T diam=swmm_d[id];
 			T areaM = PI_*0.25*diam*diam;                       // Manhole's area
+			if (hold_out != nullptr) {          // pre-exchange depth capture: records only, changes no state
+				hold_out[id] = hold;
+				new_depth_out[id] = new_depth;
+				scale_out[id] = 1.0;
+			}
 
 
 		   // Case 1 (Surface to sewer - weir-type equation)
@@ -3854,6 +3981,11 @@ namespace SWMM_triton
 		h_arr[sid] = hij;
 		for (int k = first; k < first + count; ++k) {
 			const int id = cell_nodes[k];
+			if (hold_out != nullptr) {
+				hold_out[id] = hold;
+				new_depth_out[id] = swmm_new_depth[id];
+				scale_out[id] = scale;
+			}
 			T f = coupled_node_flow(hold, swmm_new_depth[id], swmm_max_depth[id], swmm_loss[id], swmm_d[id]);
 			if (f < 0.0) f *= scale;
 			exchange_q[id] = -f/FT3_TO_M3_FACTOR; // m3/s to ft3/s
@@ -3863,12 +3995,14 @@ namespace SWMM_triton
 	template<typename T>
 	void compute_swmm_triton_exchange(int ncells, const int *cell_start, const int *cell_nodes, T dx, T dt,
 	T *h_arr, T *qx_arr, T *qy_arr, T hextra, int *pos_arr,
-	T *swmm_loss, T *swmm_d, T *swmm_max_depth, T *swmm_new_depth, T *exchange_q)
+	T *swmm_loss, T *swmm_d, T *swmm_max_depth, T *swmm_new_depth, T *exchange_q,
+	T *hold_out = nullptr, T *new_depth_out = nullptr, T *scale_out = nullptr)
 	{
 		#include "kokkos_utils.h"
 		triton::parallel_for( AUTO_LABEL() , ncells , KOKKOS_LAMBDA (int c) {
 			exchange_one_coupled_cell(c, cell_start, cell_nodes, dx, dt, h_arr, qx_arr, qy_arr, hextra, pos_arr,
-			                          swmm_loss, swmm_d, swmm_max_depth, swmm_new_depth, exchange_q);
+			                          swmm_loss, swmm_d, swmm_max_depth, swmm_new_depth, exchange_q,
+			                          hold_out, new_depth_out, scale_out);
 		});
 	}
 

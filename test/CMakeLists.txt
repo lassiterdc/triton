@@ -95,6 +95,17 @@ endif()
 if(TRITON_ENABLE_SWMM)
   add_subdirectory(${CMAKE_SOURCE_DIR}/test/unit ${CMAKE_BINARY_DIR}/test/unit)
   add_subdirectory(${CMAKE_SOURCE_DIR}/test/snapshot ${CMAKE_BINARY_DIR}/test/snapshot)
+
+  # The pre-exchange depth capture (swmm_diag_steps=1, exchange_hold.bin) against the solver's own
+  # exchange law, on a fixture the suite writes from test/coupled_case_outfall. It runs the solver
+  # (1 and 2 ranks) and needs a build with TRITON_ENABLE_SWMM=ON and BUILD_TESTS=ON.
+  add_test(
+      NAME EXCHANGE-HOLD-CAPTURE
+      COMMAND bash ${CMAKE_SOURCE_DIR}/test/exchange_hold_capture_suite.sh
+                  $<TARGET_FILE:${TRITON_EXECUTABLE}>
+                  ${CMAKE_BINARY_DIR}/test/exchange_hold_capture_run
+  )
+  set_tests_properties(EXCHANGE-HOLD-CAPTURE PROPERTIES TIMEOUT 3000)
 endif()
 add_subdirectory(${CMAKE_SOURCE_DIR}/test/inventory ${CMAKE_BINARY_DIR}/test/inventory)
 
