@@ -1553,7 +1553,7 @@ namespace SWMM_triton
 		bool exchange_hold_active = false;
 
 		/// Called once per process, by every rank, after initialize(), when the capture
-		/// is active: sizes the per-rank arrays the exchange kernel fills and, on rank 0,
+		/// is active (triton.h sets exchange_hold_active before initialize()): sizes the per-rank arrays the exchange kernel fills and, on rank 0,
 		/// the gather buffers and the file's path (beside the exchange side-file).
 		void prepare_exchange_hold();
 
@@ -2032,7 +2032,7 @@ namespace SWMM_triton
 
 		node_swmm_rows.assign(global_num_of_swmm_links, -1);
 		node_swmm_cols.assign(global_num_of_swmm_links, -1);
-		global_cell_index_.assign(global_num_of_swmm_links, -1);
+		if (exchange_hold_active && rank_ == 0) global_cell_index_.assign(global_num_of_swmm_links, -1);
 
 
 		int exit_failure=0;
@@ -2046,7 +2046,7 @@ namespace SWMM_triton
 				std::cerr << ERROR "Node_swmm " << global_nodeID[i]  << " is out of bounds" << std::endl;
 				exit_failure=1;
 			}
-			global_cell_index_[i] = node_swmm_rows[i] * global_cols + node_swmm_cols[i];
+			if (exchange_hold_active && rank_ == 0) global_cell_index_[i] = node_swmm_rows[i] * global_cols + node_swmm_cols[i];
 			std::pair<int, int> scell(node_swmm_rows[i]+ GHOST_CELL_PADDING, node_swmm_cols[i]+ GHOST_CELL_PADDING);
 			global_swmm_cells.push_back(scell);
 			// Several coupling nodes may share a cell: the exchange kernel runs one
@@ -2603,7 +2603,6 @@ namespace SWMM_triton
 
 	void swmm_triton::prepare_exchange_hold()
 	{
-		exchange_hold_active = true;
 		hold_cap.assign(num_of_swmm_links, 0.0);
 		new_depth_cap.assign(num_of_swmm_links, 0.0);
 		scale_cap.assign(num_of_swmm_links, 0.0);

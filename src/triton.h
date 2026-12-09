@@ -509,28 +509,10 @@ namespace Triton
     // takes its uncoupled branch.
     swmm_local_elapsedTime = 0.0;
 
-    // Coupling interval and lag: refuse an out-of-range value before the heavy
-    // SWMM start-up, then hand the pair to the bookkeeping. At the defaults
-    // (1, 0) the bookkeeping stays inactive and the coupling block below runs
-    // exactly as it always has.
-    {
-      const std::string coupling_cfg_err =
-          SWMM_triton::coupling_interval_cfg_error(arglist.swmm_coupling_interval, arglist.swmm_coupling_lag);
-      if (!coupling_cfg_err.empty())
-      {
-        if (rank == 0) std::cerr << ERROR << coupling_cfg_err << std::endl;
-        MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
-      }
-      swmm_model.coupling_interval.configure(arglist.swmm_coupling_interval, arglist.swmm_coupling_lag);
-      if (rank == 0 && (arglist.swmm_coupling_interval != 1 || arglist.swmm_coupling_lag != 0))
-        std::cerr << INFO << "SWMM coupling interval " << arglist.swmm_coupling_interval << " TRITON step(s) per SWMM step, lag "
-                  << arglist.swmm_coupling_lag << " (SWMM also steps at every print instant and at the last step)." << std::endl;
-    }
-
     // Pre-exchange depth capture (cfg swmm_diag_steps=1, exchange_hold.bin): the file holds one
     // record per TRITON step, so it pairs with the exchange side-file only while that file does
-    // (interval 1, lag 0), and it does not position itself at a resume. Both refusals stop every
-    // rank before the heavy SWMM start-up.
+    // (interval 1, lag 0), and it does not position itself at a resume. The refusals run ahead of the generic interval and lag range checks, so a
+    // value outside their range with swmm_diag_steps=1 also names exchange_hold.bin.
     if (arglist.swmm_diag_steps == 1 && !arglist.inp_filename.empty())
     {
       std::string hold_err;
@@ -551,6 +533,27 @@ namespace Triton
         if (rank == 0) std::cerr << ERROR << hold_err << std::endl;
         MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
       }
+    }
+
+    // Whether the capture runs is decided here, before initialize() sizes anything for it.
+    swmm_model.exchange_hold_active = (arglist.swmm_diag_steps == 1 && !arglist.inp_filename.empty());
+
+    // Coupling interval and lag: refuse an out-of-range value before the heavy
+    // SWMM start-up, then hand the pair to the bookkeeping. At the defaults
+    // (1, 0) the bookkeeping stays inactive and the coupling block below runs
+    // exactly as it always has.
+    {
+      const std::string coupling_cfg_err =
+          SWMM_triton::coupling_interval_cfg_error(arglist.swmm_coupling_interval, arglist.swmm_coupling_lag);
+      if (!coupling_cfg_err.empty())
+      {
+        if (rank == 0) std::cerr << ERROR << coupling_cfg_err << std::endl;
+        MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+      }
+      swmm_model.coupling_interval.configure(arglist.swmm_coupling_interval, arglist.swmm_coupling_lag);
+      if (rank == 0 && (arglist.swmm_coupling_interval != 1 || arglist.swmm_coupling_lag != 0))
+        std::cerr << INFO << "SWMM coupling interval " << arglist.swmm_coupling_interval << " TRITON step(s) per SWMM step, lag "
+                  << arglist.swmm_coupling_lag << " (SWMM also steps at every print instant and at the last step)." << std::endl;
     }
 
     if (!arglist.inp_filename.empty())
