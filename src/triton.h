@@ -225,6 +225,14 @@ namespace Triton
     T* driven_dev_q_ = nullptr;         /**< Requested backflow rates (m3/s), on the device */
     T* driven_dev_applied_ = nullptr;   /**< Applied backflow rates (m3/s) the kernel writes, on the device */
     std::vector<T> driven_h_host_, driven_q_host_, driven_applied_host_;
+
+    // Pre-exchange depth capture (swmm_model.exchange_hold_active): the three arrays the exchange
+    // kernel fills beside exchange_q, one slot per coupled node this rank owns. Allocated only on a
+    // rank that owns one and only with the capture active; nullptr otherwise, which keeps the
+    // kernel's capture branch off.
+    T* cap_dev_hold_ = nullptr;         /**< Depth of each node's cell before the exchange, on the device */
+    T* cap_dev_new_depth_ = nullptr;    /**< Node depth the exchange used, on the device */
+    T* cap_dev_scale_ = nullptr;        /**< Outflow scale the exchange applied, on the device */
 #endif
 
     gpuStream_t streams;  /**< Cuda stream */
@@ -501,6 +509,35 @@ namespace Triton
     // takes its uncoupled branch.
     swmm_local_elapsedTime = 0.0;
 
+    // Pre-exchange depth capture (cfg swmm_diag_steps=1, exchange_hold.bin): the file holds one
+    // record per TRITON step, so it pairs with the exchange side-file only while that file does
+    // (interval 1, lag 0), and it does not position itself at a resume. The refusals run ahead of the generic interval and lag range checks, so a
+    // value outside their range with swmm_diag_steps=1 also names exchange_hold.bin.
+    if (arglist.swmm_diag_steps == 1 && !arglist.inp_filename.empty())
+    {
+      std::string hold_err;
+      if (arglist.swmm_coupling_interval != 1)
+        hold_err = "swmm_diag_steps=1 with swmm_coupling_interval=" + std::to_string(arglist.swmm_coupling_interval) +
+                   ": exchange_hold.bin holds one record per TRITON step, but the exchange side-file then holds one "
+                   "interval-mean record per SWMM step. Set swmm_coupling_interval=1 or swmm_diag_steps=0.";
+      else if (arglist.swmm_coupling_lag != 0)
+        hold_err = "swmm_diag_steps=1 with swmm_coupling_lag=" + std::to_string(arglist.swmm_coupling_lag) +
+                   ": exchange_hold.bin records the depth read at every TRITON step, but with a lag the node depth "
+                   "the exchange reads is not the one SWMM last returned. Set swmm_coupling_lag=0 or swmm_diag_steps=0.";
+      else if (arglist.checkpoint_id > 0)
+        hold_err = "swmm_diag_steps=1 with checkpoint_id=" + std::to_string(arglist.checkpoint_id) +
+                   ": a resumed run does not position exchange_hold.bin, so its records would not continue the "
+                   "earlier leg's. Run from a clean start, or set swmm_diag_steps=0.";
+      if (!hold_err.empty())
+      {
+        if (rank == 0) std::cerr << ERROR << hold_err << std::endl;
+        MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+      }
+    }
+
+    // Whether the capture runs is decided here, before initialize() sizes anything for it.
+    swmm_model.exchange_hold_active = (arglist.swmm_diag_steps == 1 && !arglist.inp_filename.empty());
+
     // Coupling interval and lag: refuse an out-of-range value before the heavy
     // SWMM start-up, then hand the pair to the bookkeeping. At the defaults
     // (1, 0) the bookkeeping stays inactive and the coupling block below runs
@@ -537,6 +574,11 @@ namespace Triton
     {
       std::cerr << WARN "No inp_filename in the cfg -- running uncoupled in a coupled build." << std::endl;
     }
+
+    // The capture's per-rank arrays, sized by every rank under the one global condition the
+    // exchange_q gather uses (the refusals above leave only interval 1, lag 0 and a clean start).
+    if (arglist.swmm_diag_steps == 1 && !arglist.inp_filename.empty() && swmm_model.global_num_of_swmm_links > 0)
+      swmm_model.prepare_exchange_hold();
 
     // Hotstart-resume support: on a clean start open a fresh exchange-replay side-file;
     // on a resume, rebuild SWMM's state for 0..t_k so its .out/stats cover the full
@@ -775,6 +817,12 @@ namespace Triton
       gpuMemcpyAsync(device_vec_int[SWMMP], host_vec_int[SWMMP], nbytes_swmm_int, gpuMemcpyHostToDevice, streams);
       gpuMemcpyAsync(device_vec_int[SWMMCELLSTART], host_vec_int[SWMMCELLSTART], nbytes_cell_start, gpuMemcpyHostToDevice, streams);
       gpuMemcpyAsync(device_vec_int[SWMMCELLNODES], host_vec_int[SWMMCELLNODES], nbytes_swmm_int, gpuMemcpyHostToDevice, streams);
+
+      if (swmm_model.exchange_hold_active) {
+        gpuMalloc((void**)&cap_dev_hold_, nbytes_swmm);
+        gpuMalloc((void**)&cap_dev_new_depth_, nbytes_swmm);
+        gpuMalloc((void**)&cap_dev_scale_, nbytes_swmm);
+      }
     }
 #endif
   }
@@ -2352,6 +2400,9 @@ namespace Triton
     if (driven_dev_pos_ != nullptr) { gpuFree(driven_dev_pos_); driven_dev_pos_ = nullptr; }
     if (driven_dev_q_ != nullptr) { gpuFree(driven_dev_q_); driven_dev_q_ = nullptr; }
     if (driven_dev_applied_ != nullptr) { gpuFree(driven_dev_applied_); driven_dev_applied_ = nullptr; }
+    if (cap_dev_hold_ != nullptr) { gpuFree(cap_dev_hold_); cap_dev_hold_ = nullptr; }
+    if (cap_dev_new_depth_ != nullptr) { gpuFree(cap_dev_new_depth_); cap_dev_new_depth_ = nullptr; }
+    if (cap_dev_scale_ != nullptr) { gpuFree(cap_dev_scale_); cap_dev_scale_ = nullptr; }
 #endif
   }
 
@@ -3155,10 +3206,16 @@ namespace Triton
                                                     device_vec[H], device_vec[QX], device_vec[QY], arglist.hextra,
                                                     device_vec_int[SWMMP], device_vec[SWMM_LOSS],
                                                     device_vec[SWMM_DIAMETER], device_vec[SWMM_MAXD],
-                                                    device_vec[SWMM_NEWD], device_vec[SWMM_Q]);
+                                                    device_vec[SWMM_NEWD], device_vec[SWMM_Q],
+                                                    cap_dev_hold_, cap_dev_new_depth_, cap_dev_scale_);
 
         // Copy exchange_q from device to host
         gpuMemcpyAsync(host_vec[SWMM_Q], device_vec[SWMM_Q], nbytes_swmm, gpuMemcpyDeviceToHost, streams);
+        if (swmm_model.exchange_hold_active) {
+          gpuMemcpyAsync(swmm_model.hold_cap.data(), cap_dev_hold_, nbytes_swmm, gpuMemcpyDeviceToHost, streams);
+          gpuMemcpyAsync(swmm_model.new_depth_cap.data(), cap_dev_new_depth_, nbytes_swmm, gpuMemcpyDeviceToHost, streams);
+          gpuMemcpyAsync(swmm_model.scale_cap.data(), cap_dev_scale_, nbytes_swmm, gpuMemcpyDeviceToHost, streams);
+        }
         gpuStreamSynchronize(streams);
 
         st.stop(SWMM_XFER);
@@ -3172,6 +3229,20 @@ namespace Triton
       MPI_Gatherv(swmm_model.exchange_q.data(), swmm_model.num_of_swmm_links, MPI_DATA_TYPE,
                   swmm_model.aux_global_exchange_q, swmm_model.counts, swmm_model.displs,
                   MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
+
+      // The capture's three arrays reach rank 0 the way exchange_q does: every rank enters, under the
+      // same global condition, with the same counts and displacements.
+      if (swmm_model.exchange_hold_active) {
+        MPI_Gatherv(swmm_model.hold_cap.data(), swmm_model.num_of_swmm_links, MPI_DATA_TYPE,
+                    swmm_model.aux_global_hold_cap.data(), swmm_model.counts, swmm_model.displs,
+                    MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
+        MPI_Gatherv(swmm_model.new_depth_cap.data(), swmm_model.num_of_swmm_links, MPI_DATA_TYPE,
+                    swmm_model.aux_global_new_depth_cap.data(), swmm_model.counts, swmm_model.displs,
+                    MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
+        MPI_Gatherv(swmm_model.scale_cap.data(), swmm_model.num_of_swmm_links, MPI_DATA_TYPE,
+                    swmm_model.aux_global_scale_cap.data(), swmm_model.counts, swmm_model.displs,
+                    MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
+      }
       st.stop(SWMM_MPI);
 
       // Driven outfalls: the stages go to rank 0 in one collective, entered by every rank
@@ -3190,6 +3261,8 @@ namespace Triton
         // the same time, so SWMM_SOLVE + SWMM_LOG <= SWMM_STEP holds per rank.
         st.start(SWMM_LOG);
         swmm_model.log_exchange_step(global_dt, swmm_model.global_exchange_q);
+        if (swmm_model.exchange_hold_active)
+          swmm_model.log_exchange_hold((double)(simtime + global_dt), (double)global_dt);
         st.stop(SWMM_LOG);
         // The return code is captured inside the SWMM_SOLVE bracket and checked after
         // it, so the bracket holds the swmm_step() call alone; the check still runs
