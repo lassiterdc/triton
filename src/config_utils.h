@@ -147,6 +147,14 @@ namespace ConfigUtils
 		int
 		swmm_substep;
 
+		/**< 0 (absent key) books the surface exchange at a coupled node as every earlier
+		*   build did (water sent to the surface is External Outflow, and with ponding
+		*   the Flooding Loss line stays zero); 1 books it by direction, water sent to
+		*   the surface as Flooding Loss and water drained from it as External Inflow.
+		*   Changes no hydraulic value. Any other value stops the run at startup. Additive. */
+		int
+		swmm_book_surface_flood;
+
 		/**< T1 capture of the SWMM step (rank 0): 1 writes swmm_step_diag.bin (per
 		*   coupled SWMM step: trials, non-converged nodes, domain path-3 volume sums,
 		*   link volume) and swmm_node_path3.bin (per print interval, per node). 0
@@ -628,6 +636,7 @@ namespace ConfigUtils
 		arglist.swmm_coupling_interval = atoi((argsd("swmm_coupling_interval", argmap, "1")).c_str());
 		arglist.swmm_coupling_lag = atoi((argsd("swmm_coupling_lag", argmap, "0")).c_str());
 		arglist.swmm_substep = atoi((argsd("swmm_substep", argmap, "0")).c_str());
+		arglist.swmm_book_surface_flood = atoi((argsd("swmm_book_surface_flood", argmap, "0")).c_str());
 		arglist.swmm_diag_steps = atoi((argsd("swmm_diag_steps", argmap, "0")).c_str());
 		arglist.swmm_diag_node_path3_per_step = atoi((argsd("swmm_diag_node_path3_per_step", argmap, "0")).c_str());
 		arglist.swmm_diag_links = argsd("swmm_diag_links", argmap, "");

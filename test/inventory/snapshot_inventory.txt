@@ -267,7 +267,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #            it before that step writes it.
 # Seed roots: routing_execute, routeFlow, flowrout_execute, dynwave_execute
 # Walk: UNRESTRICTED -- every solver translation unit the closure reaches.
-# Functions reached: 295 across 37 translation unit(s)
+# Functions reached: 298 across 37 translation unit(s)
 # Step stream rooted at: swmm_step (the declared boundary)
 # Prologue, as declared: initSystemInflows -> link_setOldHydState -> node_setOldHydState -> node_initFlows -> initRoutingStep -> initNodeStates
 # Prologue, as the step stream reaches it: initSystemInflows -> link_setOldHydState -> node_setOldHydState -> node_initFlows -> initRoutingStep -> initNodeStates
@@ -300,7 +300,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #   contributes rdii.c: declares 11 non-const file-scope static(s)
 #   contributes report.c: declares 1 non-const file-scope static(s)
 #   contributes roadway.c: writes through a global
-#   contributes routing.c: declares 5 non-const file-scope static(s)
+#   contributes routing.c: declares 7 non-const file-scope static(s)
 #   contributes shape.c: declares 2 non-const file-scope static(s)
 #   contributes stats.c: declares 6 non-const file-scope static(s)
 #   contributes street.c: writes through a global
@@ -316,7 +316,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #   none -- every declared exclusion holds at this pin
 #
 # scalar-scope census -- a row key is the bare NAME:
-#   none -- each of the 154 file-scope statics the walk reaches is owned by exactly one unit, and none shadows a global
+#   none -- each of the 156 file-scope statics the walk reaches is owned by exactly one unit, and none shadows a global
 # SCALAR-SCOPE COLLISIONS: 0
 #
 # TRIAGE -- object<TAB>field<TAB>liveness<TAB>disposition<TAB>reason
@@ -329,10 +329,12 @@ TotalStepCount	-	long	no	globals.h	extern
 -	Beta	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
 -	Beta1	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
 -	BetweenEvents	LIVE	ADMITTED	event-window flag, live on entry: routing_getRoutingStep READS it (routing.c:166) and routing_execute WRITES it (routing.c:235), and swmm5.c's execRouting calls the two in that order (:540 then :570), so within one step the read precedes the write. routing_open resets it to `(NumEvents > 0)` (routing.c:127), so a run resumed mid-event restarts believing it is BETWEEN events and takes the large-step branch. The ordering is across two functions, which is why reading either one alone does not settle it
+-	BookSurfaceFlood	LIVE	EXCLUDED	configuration, not resume state: cfg swmm_book_surface_flood, handed to the engine by swmm_setSurfaceFloodBooking after every swmm_open and before any step, replay or snapshot restore, so a resumed run re-derives it from its cfg; it changes no hydraulic value and the replay file is the same under either setting
 -	C1	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
 -	C2	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
 -	Cin	LIVE	EXCLUDED	pointer/array name: the value is a heap address produced during open/init, meaningless to carry between processes; any state behind it is carried on its own axis
 -	CoupledSubstep	LIVE	EXCLUDED	configuration, not resume state: cfg swmm_substep, handed to the engine by swmm_setCoupledSubstep after every swmm_open and before any step, replay or snapshot restore, so a resumed run re-derives it from its cfg; a resume under the other setting is refused by the exchange side-file header (coupling_flags_mismatch)
+-	CouplingFloodRate	LIVE	EXCLUDED	pointer/array name: `static double* CouplingFloodRate` (routing.c) is a heap address allocated by routing_setCouplingNodes, meaningless to carry between processes. The values behind it are derived within the step: addExternalInflows writes 0 to a node, then the flow it sent to the surface, before stats_updateNodeStats reads it in the same routing step, so no value crosses a step boundary
 -	CouplingSlot	LIVE	EXCLUDED	configuration, not resume state: TRITON's coupling-node slot map (routing.c, routing_setCouplingNodes), rebuilt by TRITON from its declared coupling nodes after every swmm_open and before any step, so a resumed run re-derives it rather than carrying it
 -	CourantFactor	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open -- the same verdict EXCLUDED_SCALARS records for it under Criterion R
 -	CrownCutoff	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
@@ -565,7 +567,7 @@ Node	overflow	LIVE	ADMITTED	routing state: read at massbal.c:635 by the opening 
 Node	pondedArea	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Node	qualInflow	LIVE	EXCLUDED	derived within the step: a scalar flow (cfs) assigned at routing.c:429 (Node[j].qualInflow = MAX(0.0, Node[j].newLatFlow)) and again at qualrout.c:118 before every read, so no value crosses the step boundary
 Node	subIndex	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
-Node	surDepth	LIVE	EXCLUDED	config: .inp surcharge depth -- every write is in node.c's .inp readers and no routing write exists anywhere in the tree, so it carries nothing across steps; admitting it would let a stale snapshot override the running model. (Read at dynwave.c:736/:799, stats.c:617, link.c:450/:458 and node.c:216 -- reads do not bear on the verdict, which rests on the write side.)
+Node	surDepth	LIVE	EXCLUDED	config: .inp surcharge depth -- every write is in node.c's .inp readers and no routing write exists anywhere in the tree, so it carries nothing across steps; admitting it would let a stale snapshot override the running model. (Read at dynwave.c:736/:799, stats.c:630, link.c:450/:458 and node.c:216 -- reads do not bear on the verdict, which rests on the write side.)
 Node	treatment	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Node	type	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Node	updated	LIVE	ADMITTED	routing state: the per-step updated flag the dynamic-wave solution reads
@@ -689,4 +691,4 @@ TTable.file	objects.h member of TTable	EXCLUDED	per-time-series cursor. It SELF-
 # TFILE-TRIAGE ADMITTED: 1 (an empty admitted set is a PASSING result)
 # TFILE-TRIAGE UNTRIAGED COUNT: 0
 #
-# CRITERION P ROWS: 355
+# CRITERION P ROWS: 357

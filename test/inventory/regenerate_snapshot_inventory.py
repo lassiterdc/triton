@@ -408,7 +408,7 @@ EXCLUDED_ROUTING_STATE = {
     #
     # The earlier reason ALSO said reads are confined to dynwave.c. That half
     # was false and is removed rather than softened. Measured at this commit,
-    # surDepth is read at dynwave.c:736 and :799, stats.c:617, link.c:450 and
+    # surDepth is read at dynwave.c:736 and :799, stats.c:630, link.c:450 and
     # :458, and node.c:216 -- six sites in four files, of which stats.c and
     # link.c are unambiguously routing-side. (node.c:216 is the initDepth
     # validation inside node.c's own reader, so the "written only by node.c"
@@ -426,7 +426,7 @@ EXCLUDED_ROUTING_STATE = {
         "config: .inp surcharge depth -- every write is in node.c's .inp readers "
         "and no routing write exists anywhere in the tree, so it carries nothing "
         "across steps; admitting it would let a stale snapshot override the "
-        "running model. (Read at dynwave.c:736/:799, stats.c:617, link.c:450/:458 "
+        "running model. (Read at dynwave.c:736/:799, stats.c:630, link.c:450/:458 "
         "and node.c:216 -- reads do not bear on the verdict, which rests on the "
         "write side.)",
     ("Conduit", "barrels"):
@@ -1118,6 +1118,20 @@ EXCLUDED_ROUTING_STATE = {
         'top of every swmm_step, dynwave_execute counts the sub-steps that ended '
         'non-converged, and only the capture getter reads it after the step; no '
         'routing statement reads it',
+    # Added with the opt-in surface-flood booking (swmm_book_surface_flood).
+    ("-", 'BookSurfaceFlood'):
+        'configuration, not resume state: cfg swmm_book_surface_flood, handed to '
+        'the engine by swmm_setSurfaceFloodBooking after every swmm_open and '
+        'before any step, replay or snapshot restore, so a resumed run '
+        're-derives it from its cfg; it changes no hydraulic value and the '
+        'replay file is the same under either setting',
+    ("-", 'CouplingFloodRate'):
+        'pointer/array name: `static double* CouplingFloodRate` (routing.c) is a '
+        'heap address allocated by routing_setCouplingNodes, meaningless to carry '
+        'between processes. The values behind it are derived within the step: '
+        'addExternalInflows writes 0 to a node, then the flow it sent to the '
+        'surface, before stats_updateNodeStats reads it in the same routing step, '
+        'so no value crosses a step boundary',
     ("-", 'LastCritNode'):
         'derived within the step: written by getVariableStep with the node the '
         "step-limit computation found critical, and read only by "

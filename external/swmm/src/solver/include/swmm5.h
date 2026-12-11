@@ -149,6 +149,7 @@ int    DLLEXPORT swmm_getNonConvergedNodes(int *ordinals, int capacity);   //TRI
 int    DLLEXPORT swmm_setCoupledSubstep(int on);                    //TRITON
 int    DLLEXPORT swmm_getSubstepDiagnostics(int *nSub, int *nNonConvSub,
                  double *clockSec);                                 //TRITON
+int    DLLEXPORT swmm_setSurfaceFloodBooking(int on);               //TRITON
 
 int    DLLEXPORT swmm_getMassBalErr(float *runoffErr, float *flowErr, float *qualErr);
 int    DLLEXPORT swmm_getVersion(void);

@@ -32,6 +32,9 @@ input error, so the suite reads the verdict from the exit status itself, unpiped
   substep-check    N16: a swmm_substep=1 run (side-file SWM3 with flags 1, swmm_step_diag.bin DSP2 with a
                    record of at least two sub-steps, SWMM's clock equal to each record's stamp, the .out
                    period count of the swmm_substep=0 run, an Average Time Step below the mean TRITON step).
+  booking-check    N17: swmm_book_surface_flood=1 against 0 on one configuration (H, QX, QY, MH, the side-file,
+                   the .out node and link series equal; the printed Continuity Error read from both and not compared; Flooding Loss equal
+                   to the summed negative exchange x dt and to the coupled nodes' Node Flooding Summary total).
 """
 import argparse
 import glob
@@ -522,6 +525,151 @@ def cmd_substep_check(a):
     return 1 if fails else 0
 
 
+def out_blocks(path):
+    """(date, node block, link block) of every reporting period of a SWMM .out file, as raw bytes.
+
+    The layout is the prolog counts, then per period an 8-byte date, the subcatchment block, the node
+    block (6 + pollutants floats per node), the link block (5 + pollutants floats per link) and the 15
+    system floats; the epilogue is six int32 whose fourth is the period count. A file whose size does
+    not equal that layout raises ValueError, so a misread layout cannot give a vacuous comparison."""
+    b = rd(path)
+    magic, ver, units, nsub, nn, nl, npol = struct.unpack_from("<7i", b, 0)
+    idpos, inpos, outpos, nper, err, magic2 = struct.unpack_from("<6i", b, len(b) - 24)
+    vs, vn, vl = 8 + npol, 6 + npol, 5 + npol
+    per = 8 + 4 * (nsub * vs + nn * vn + nl * vl + 15)
+    if outpos + per * nper != len(b) - 24 or nper <= 0 or nn <= 0 or nl <= 0:
+        raise ValueError("%s: size %d does not fit %d period(s) of %d bytes from byte %d (nodes %d, links %d)"
+                         % (path, len(b), nper, per, outpos, nn, nl))
+    out = []
+    for k in range(nper):
+        o = outpos + k * per
+        d = b[o:o + 8]
+        o += 8 + 4 * nsub * vs
+        nb = b[o:o + 4 * nn * vn]
+        o += 4 * nn * vn
+        lb = b[o:o + 4 * nl * vl]
+        out.append((d, nb, lb))
+    return out
+
+
+def rpt_number(lines, label, col=0):
+    """The col-th number after the dotted leader of the report line that starts with `label`; None if absent."""
+    for line in lines:
+        if line.strip().startswith(label):
+            nums = re.findall(r"(?<![\w.])-?\d+\.\d+|(?<![\w.])-?\d+(?![\w.])", line.split("..")[-1])
+            if len(nums) > col:
+                return float(nums[col]), nums[col]
+    return None
+
+
+def rpt_node_flooding(path):
+    """{node: total flood volume (10^6 ltr)} of the Node Flooding Summary; {} when no node floods."""
+    with open(path, errors="replace") as f:
+        lines = f.read().splitlines()
+    start = None
+    for i, line in enumerate(lines):
+        if line.strip().startswith("Node Flooding Summary"):
+            start = i
+            break
+    if start is None:
+        return {}
+    row = re.compile(r"^\s*(\S+)\s+([\d.]+)\s+([\d.]+)\s+(\d+)\s+(\d\d:\d\d)\s+([\d.]+)\s+([\d.]+)\s*$")
+    vols = {}
+    for line in lines[start + 1:]:
+        m = row.match(line)
+        if m:
+            vols[m.group(1)] = float(m.group(6))
+        elif vols and not line.strip():
+            break
+        elif line.strip().startswith("*****") and vols:
+            break
+    return vols
+
+
+def cmd_booking_check(a):
+    """N17: swmm_book_surface_flood=1 against 0 on one configuration; exit 1 on any finding.
+
+    Neutrality: H, QX, QY, MH, the exchange side-file and the node and link series of the .out are
+    byte-identical. The printed flow-routing Continuity Error (%) moves by design (ruling G13 Q1): it is read from both .rpt files and printed, and a finding only if either is missing or unparseable. Booking: Flooding Loss
+    (10^6 ltr, three decimals, so one cubic metre) equals the sum over the side-file of the negative
+    exchange times dt, and equals the sum of the Node Flooding Summary volumes of the coupled nodes,
+    each at printed precision; the pair must show a Flooding Loss of at least --min-volume, and the
+    swmm_book_surface_flood=0 run must show none of the exchange in it."""
+    fails = []
+
+    class Ns(object):
+        pass
+    ns = Ns()
+    ns.a, ns.b, ns.captures, ns.no_swmm, ns.raster_dir = a.off, a.on, "", True, "bin"
+    if cmd_compare(ns) != 0:
+        fails.append("H, QX, QY or MH differs between the two runs")
+
+    sa, sb = rd(os.path.join(a.off, SIDE_FILE)), rd(os.path.join(a.on, SIDE_FILE))
+    say("side-file: %d and %d bytes" % (len(sa), len(sb)))
+    if sa != sb or not sa:
+        fails.append("the exchange side-files differ (or are empty)")
+
+    oa, ob = out_blocks(os.path.join(a.off, SWMM_OUT)), out_blocks(os.path.join(a.on, SWMM_OUT))
+    say(".out: %d and %d reporting period(s) of node and link results" % (len(oa), len(ob)))
+    if len(oa) != len(ob):
+        fails.append(".out reporting-period counts differ (%d and %d)" % (len(oa), len(ob)))
+    else:
+        bad = [k for k in range(len(oa)) if oa[k] != ob[k]]
+        if bad:
+            fails.append(".out date, node or link series differ (first at period %d of %d)" % (bad[0], len(oa)))
+
+    ra = rpt_section(os.path.join(a.off, SWMM_RPT), "Flow Routing Continuity")
+    rb = rpt_section(os.path.join(a.on, SWMM_RPT), "Flow Routing Continuity")
+    if ra is None or rb is None:
+        fails.append("Flow Routing Continuity block missing from a report")
+        for f in fails:
+            say("  FINDING: " + f)
+        say("RESULT FAIL booking-check")
+        return 1
+    ca, cb = rpt_number(ra, "Continuity Error"), rpt_number(rb, "Continuity Error")
+    say("Continuity Error (%%): off %s, on %s" % (ca and ca[1], cb and cb[1]))
+    if ca is None or cb is None:
+        fails.append("printed Continuity Error (%%) is missing or unparseable (off %s, on %s)" % (ca and ca[1], cb and cb[1]))
+
+    # the exchange volume the side-file holds, in 10^6 ltr: the engine takes the exchange in cfs
+    b = sb
+    magic, nn, w, flags, hb = side_file_header(b)
+    if w not in (4, 8):
+        raise ValueError("side-file value width %d is neither 4 nor 8" % w)
+    rs, fmt = w * (1 + nn), ("<d" if w == 8 else "<f")
+    vol_ft3 = 0.0
+    for k in range((len(b) - hb) // rs):
+        o = hb + k * rs
+        dt = struct.unpack_from(fmt, b, o)[0]
+        for q in struct.unpack_from("<%d%s" % (nn, fmt[1]), b, o + w):
+            if q < 0.0:
+                vol_ft3 += -q * dt
+    ml = vol_ft3 * 0.028316846592 / 1000.0
+    fl_on, fl_off = rpt_number(rb, "Flooding Loss", 1), rpt_number(ra, "Flooding Loss", 1)
+    say("Flooding Loss (10^6 ltr): off %s, on %s; summed negative exchange x dt %.6f" % (fl_off and fl_off[1], fl_on and fl_on[1], ml))
+    if fl_on is None or fl_off is None:
+        fails.append("no Flooding Loss line in a report")
+    else:
+        if ml < a.min_volume:
+            fails.append("the side-file holds only %.6f (10^6 ltr) sent to the surface, below %g: the pair cannot test the booking"
+                         % (ml, a.min_volume))
+        if abs(fl_on[0] - ml) > 0.0005 + 1e-9:
+            fails.append("Flooding Loss %.3f does not equal the summed negative exchange %.6f at printed precision" % (fl_on[0], ml))
+        if fl_off[0] > fl_on[0] - 0.5 * ml:
+            fails.append("Flooding Loss with booking off (%.3f) already holds the exchange (on: %.3f)" % (fl_off[0], fl_on[0]))
+        vols = rpt_node_flooding(os.path.join(a.on, SWMM_RPT))
+        names = [n.strip() for n in a.nodes.split(",") if n.strip()]
+        tot = sum(vols.get(n, 0.0) for n in names)
+        say("Node Flooding Summary volumes of the coupled nodes %s: %s, total %.3f" % (names, [vols.get(n) for n in names], tot))
+        if abs(tot - fl_on[0]) > 0.0005 * (len(names) + 1) + 1e-9:
+            fails.append("Flooding Loss %.3f does not equal the Node Flooding Summary total %.3f of the coupled nodes at printed precision"
+                         % (fl_on[0], tot))
+    for f in fails:
+        say("  FINDING: " + f)
+    say("RESULT %s booking-check" % ("FAIL" if fails else "PASS"))
+    return 1 if fails else 0
+
+
 def cmd_spin_us(a):
     offs = [read_perf(o) for o in a.offs]
     ranks = set.intersection(*[set(o) for o in offs])
@@ -1003,6 +1151,13 @@ def main():
     p.add_argument("--min-substeps", type=int, default=2)
     p.add_argument("--clock-tol", type=float, default=1e-6)
     p.set_defaults(f=cmd_substep_check)
+    p = sp.add_parser("booking-check")
+    p.add_argument("--off", required=True, help="the swmm_book_surface_flood=0 run")
+    p.add_argument("--on", required=True, help="the swmm_book_surface_flood=1 run of the same configuration")
+    p.add_argument("--nodes", required=True, help="comma-separated names of the coupled nodes (J1,J3 on the fixed case)")
+    p.add_argument("--min-volume", type=float, default=0.005,
+                   help="least Flooding Loss (10^6 ltr) the pair must show, so a pair that books nothing cannot pass")
+    p.set_defaults(f=cmd_booking_check)
     a = ap.parse_args()
     try:
         return a.f(a)

@@ -483,6 +483,9 @@ void removeSystemOutflows(double routingStep)
 
 //=============================================================================
 
+static int     BookSurfaceFlood = FALSE;      //TRITON: swmm_book_surface_flood, set by routing_setSurfaceFloodBooking after every open
+static double* CouplingFloodRate = NULL;      //TRITON: per node, cfs sent to the surface this routing step (booking on); 0 elsewhere
+
 void addExternalInflows(DateTime currentDate, double *exchange_q) //TRITON
 //
 //  Input:   currentDate = current date/time
@@ -491,7 +494,7 @@ void addExternalInflows(DateTime currentDate, double *exchange_q) //TRITON
 //
 {
     int     j, p;
-    double  q, w;
+    double  q, w, qf, qx;                                                 //TRITON
     TExtInflow* inflow;
 
     // --- for each node with a defined external inflow
@@ -513,10 +516,38 @@ void addExternalInflows(DateTime currentDate, double *exchange_q) //TRITON
         // --- add TRITON's exchange to a coupling node, after its FLOW series  //TRITON
         //     if it has one: a FLOW inflow is a model input applied whether or  //TRITON
         //     not the node is coupled, and never makes a node a coupling node   //TRITON
+        qf = q;                                                               //TRITON
+        if ( CouplingFloodRate ) CouplingFloodRate[j] = 0.0;                  //TRITON
         if ( exchange_q && CouplingSlot && CouplingSlot[j] >= 0 )                //TRITON
             q += exchange_q[CouplingSlot[j]];                                     //TRITON
         if ( fabs(q) < FLOW_TOL ) q = 0.0;
 
+        // --- swmm_book_surface_flood=1: book the exchange at a coupled node by   //TRITON
+        //     its direction, apart from the node's own FLOW inflow qf. The net q  //TRITON
+        //     added to newLatFlow is the same, so the hydraulics do not change.   //TRITON
+        //     The printed Continuity Error (%) moves by design (ruling G13 Q1): booking   //TRITON
+        //     the exchange by its direction apart from the node's own FLOW inflow     //TRITON
+        //     grows the gross External Inflow and External Outflow the error is      //TRITON
+        //     taken against, so it is reported and not required equal (ruling G5 Q3). //TRITON
+        if ( BookSurfaceFlood && exchange_q && CouplingSlot && CouplingSlot[j] >= 0 ) //TRITON
+        {                                                                     //TRITON
+            qx = exchange_q[CouplingSlot[j]];                                 //TRITON
+            Node[j].newLatFlow += q;                                          //TRITON
+            if ( q != 0.0 )                                                   //TRITON
+            {                                                                 //TRITON
+                if ( qf >= 0.0 ) massbal_addInflowFlow(EXTERNAL_INFLOW, qf);  //TRITON
+                else             massbal_addOutflowFlow(-qf, FALSE);          //TRITON
+                if ( qx >= 0.0 ) massbal_addInflowFlow(EXTERNAL_INFLOW, qx);  //TRITON
+                else                                                          //TRITON
+                {                                                             //TRITON
+                    massbal_addOutflowFlow(-qx, TRUE);   // Flooding Loss      //TRITON
+                    if ( CouplingFloodRate ) CouplingFloodRate[j] = -qx;      //TRITON
+                }                                                             //TRITON
+            }                                                                 //TRITON
+            if ( q < 0.0 ) continue;                                          //TRITON
+        }                                                                     //TRITON
+        else                                                                  //TRITON
+        {                                                                     //TRITON
         // --- add flow inflow to node's lateral inflow
         Node[j].newLatFlow += q;
         if (q >= 0.0)
@@ -526,6 +557,7 @@ void addExternalInflows(DateTime currentDate, double *exchange_q) //TRITON
             massbal_addOutflowFlow(-q, FALSE);
             continue;
         }
+        }                                                                     //TRITON
 
         // --- add on any inflow (i.e., reverse flow) through an outfall
         if ( Node[j].type == OUTFALL && Node[j].oldNetInflow < 0.0 ) 
@@ -1086,7 +1118,47 @@ int routing_setCouplingNodes(const int* nodeIndex, int n) //TRITON
         }
         CouplingSlot[nodeIndex[k]] = k;
     }
+    FREE(CouplingFloodRate);                                                   //TRITON
+    CouplingFloodRate = (double *) calloc((Nobjects[NODE] > 0 ? Nobjects[NODE] : 1), sizeof(double)); //TRITON
+    if ( CouplingFloodRate == NULL ) { FREE(CouplingSlot); return ERR_MEMORY; } //TRITON
     return 0;
+}
+
+//=============================================================================
+
+int routing_setSurfaceFloodBooking(int on) //TRITON
+//
+//  Input:   on = 1 to book the exchange at a coupled node by its direction
+//  Output:  returns 0
+//  Purpose: swmm_book_surface_flood. Called through swmm_setSurfaceFloodBooking
+//           after every swmm_open, before any step. Configuration, not
+//           snapshot state.
+//
+{
+    BookSurfaceFlood = on ? TRUE : FALSE;
+    return 0;
+}
+
+//=============================================================================
+
+int routing_surfaceFloodBookingOn(void) //TRITON
+{
+    return BookSurfaceFlood;
+}
+
+//=============================================================================
+
+double routing_couplingFloodRate(int j) //TRITON
+//
+//  Input:   j = node index
+//  Output:  returns the flow (cfs) node j sent to the surface in the routing
+//           step just taken, as booked to Flooding Loss; 0 at an uncoupled
+//           node or when booking is off
+//
+{
+    if ( !BookSurfaceFlood || CouplingFloodRate == NULL ) return 0.0;
+    if ( j < 0 || j >= Nobjects[NODE] ) return 0.0;
+    return CouplingFloodRate[j];
 }
 
 //=============================================================================

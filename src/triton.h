@@ -531,6 +531,18 @@ namespace Triton
       swmm_model.coupled_substep = arglist.swmm_substep;
     }
 
+    // Surface-flood booking: refuse any value but 0 or 1 before the SWMM start-up, then
+    // hand it to the model, which gives it to the engine before any step.
+    {
+      const std::string book_cfg_err = SWMM_triton::book_surface_flood_cfg_error(arglist.swmm_book_surface_flood);
+      if (!book_cfg_err.empty())
+      {
+        if (rank == 0) std::cerr << ERROR << book_cfg_err << std::endl;
+        MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+      }
+      swmm_model.coupled_book_surface_flood = arglist.swmm_book_surface_flood;
+    }
+
     if (!arglist.inp_filename.empty())
     {
       swmm_model.initialize(rank, size, arglist.inp_filename, project_dir, arglist.output_folder, dem.get_xll_corner(),

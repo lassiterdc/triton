@@ -15,6 +15,8 @@
 # test-only breaks of N14 and N15 are source mutants the suite builds from a copy of the test tree.
 # Case N16 (cfg key swmm_substep, SWMM routing sub-steps inside each TRITON step) runs on the variant
 # model test/coupled_case_substep/swmm/hydraulics.inp laid over a copy of test/coupled_case/.
+# Case N17 (cfg key swmm_book_surface_flood, booking of the coupled surface exchange by its direction) runs the
+# base case with swmm_substep=0 and the N16 variant with swmm_substep=1, each with the key on against off.
 #
 # A byte difference in a hydraulic output at any case reclassifies the failing capture as possibly
 # hydraulics-affecting: the merge stops until the developer rules. The suite reports it and never
@@ -38,7 +40,7 @@ set -u
 THIS=$(readlink -f "$0")
 REPO=$(cd "$(dirname "$THIS")/.." && pwd)
 BASE_SHA=""; TEST_SHA=""; GPU_FLAGS_FILE=""; CPU_FLAGS_FILE=""; WORK=""; KOKKOS_DIR=""
-CASES="N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16"; NP_BIG=8; NO_GPU=0; KEEP_GOING=1; SEC_FLOOR=0.05; BUILD_ONLY=0; N6_PART=all
+CASES="N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17"; NP_BIG=8; NO_GPU=0; KEEP_GOING=1; SEC_FLOOR=0.05; BUILD_ONLY=0; N6_PART=all
 while [ $# -gt 0 ]; do
   case "$1" in
     --baseline-sha) BASE_SHA=$2; shift 2;;
@@ -1453,9 +1455,44 @@ n16_body() {
   fi
 }
 
+# ------------------------------------------------------------------ N17: swmm_book_surface_flood
+# Booking is hydraulics-neutral: with the key on against off, H, QX, QY, MH, the side-file and the .out node and
+# link series are byte-identical. The printed Continuity Error (%) moves by design (ruling G13 Q1): it is read and
+# printed for both arms and fails only when missing. It is also correct: Flooding Loss
+# equals the sum of the negative exchange x dt read from the side-file and the Node Flooding Summary total of the
+# coupled nodes (J1, J3 on the fixed case), each at printed precision. The pair is run twice: with swmm_substep=0 on
+# the base case, and with swmm_substep=1 on the N16 variant, the setting the event reruns use. The must-fail
+# mutant books a negative exchange as External Outflow, so Flooding Loss stays below the exchange volume.
+n17_pair() { # n17_pair TAG KEYS... : an off and an on arm on CASE_SRC; sets N17_OFF and N17_ON
+  local tag=$1; shift
+  branch_run "n17_${tag}_off" cpu 1 "$@" swmm_book_surface_flood=0 || return 1
+  N17_OFF=$ARM_OUT
+  branch_run "n17_${tag}_on" cpu 1 "$@" swmm_book_surface_flood=1 || return 1
+  N17_ON=$ARM_OUT
+}
+case_N17() {
+  need_cpu || return 1
+  local saved=$CASE_SRC off on
+  n17_pair base swmm_substep=0 || return 1
+  off=$N17_OFF; on=$N17_ON
+  HYD=1 chk "N17/base" 0 "swmm_book_surface_flood=1 against 0, swmm_substep=0 on the base case, CPU np1: hydraulics, side-file and .out node and link series equal; Continuity Error read from both arms (a missing value fails); Flooding Loss equals the exchange sent to the surface and the coupled nodes' flooding total" \
+    $CMP "$NEUT" booking-check --off "$off" --on "$on" --nodes J1,J3
+  if build_mut n17_m1 external/swmm/src/solver/routing.c 'massbal_addOutflowFlow\(-qx, TRUE\);' 'massbal_addOutflowFlow(-qx, FALSE);'; then
+    run_arm n17_m1_on n17_m1 1 swmm_substep=0 swmm_book_surface_flood=1 && \
+      HYD=0 chk "N17/M1" 1 "break M1 (a negative exchange is booked as External Outflow): Flooding Loss stays below the exchange sent to the surface" \
+        $CMP "$NEUT" booking-check --off "$off" --on "$ARM_OUT" --nodes J1,J3
+  fi
+  CASE_SRC=$(n16_case)
+  n17_pair substep swmm_substep=1; local rc=$?
+  CASE_SRC=$saved
+  [ $rc -eq 0 ] || return 1
+  HYD=1 chk "N17/substep" 0 "swmm_book_surface_flood=1 against 0, swmm_substep=1 on the N16 variant, CPU np1: the same neutrality and booking checks" \
+    $CMP "$NEUT" booking-check --off "$N17_OFF" --on "$N17_ON" --nodes J1,J3
+}
+
 # ------------------------------------------------------------------ run
 case_coverage || true
-for c in N1 N2 N3 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15 N16; do
+for c in N1 N2 N3 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15 N16 N17; do
   if want "$c"; then say "=============== $c ==============="; "case_$c"; fi
 done
 

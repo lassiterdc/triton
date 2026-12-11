@@ -667,6 +667,20 @@ int DLLEXPORT swmm_setCoupledSubstep(int on) //TRITON
 
 //=============================================================================
 
+int DLLEXPORT swmm_setSurfaceFloodBooking(int on) //TRITON
+//
+//  Input:   on = 1 to book the exchange at a coupled node by its direction
+//  Output:  returns 0
+//  Purpose: swmm_book_surface_flood. Called by the host after every swmm_open,
+//           before any step, replay or snapshot restore. Configuration, not
+//           snapshot state; the flag lives in routing.c, where it is read.
+//
+{
+    return routing_setSurfaceFloodBooking(on);
+}
+
+//=============================================================================
+
 int DLLEXPORT swmm_getSubstepDiagnostics(int *nSub, int *nNonConvSub, double *clockSec) //TRITON
 //
 //  Input:   pointers receiving the outputs (all required)

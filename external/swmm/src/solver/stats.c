@@ -582,6 +582,15 @@ void stats_updateNodeStats(int j, double tStep, DateTime aDate)
     double newDepth = Node[j].newDepth;
     int    canPond = (AllowPonding && Node[j].pondedArea > 0.0);
 
+    // --- swmm_book_surface_flood=1 at a coupled node: the flood volume, time and   //TRITON
+    //     peak come from the rate booked to Flooding Loss, in place of the ponded  //TRITON
+    //     rise                                                                     //TRITON
+    int    bookCoupled = ( routing_surfaceFloodBookingOn() &&                        //TRITON
+                           routing_nodeCouplingSlot(j) >= 0 );                       //TRITON
+    double floodRate = Node[j].overflow;                                             //TRITON
+    if ( bookCoupled )                                                               //TRITON
+        floodRate = routing_couplingFloodRate(j);                                    //TRITON
+
     // --- update depth statistics
     NodeStats[j].avgDepth += newDepth;
     if ( newDepth > NodeStats[j].maxDepth )
@@ -593,7 +602,19 @@ void stats_updateNodeStats(int j, double tStep, DateTime aDate)
     // --- update flooding, ponding, and surcharge statistics
     if ( Node[j].type != OUTFALL )
     {
-        if ( newVolume > Node[j].fullVolume || Node[j].overflow > 0.0 )
+        if ( bookCoupled )                                                       //TRITON
+        {                                                                        //TRITON
+            if ( floodRate > 0.0 )                                               //TRITON
+            {                                                                    //TRITON
+                NodeStats[j].timeFlooded += tStep;                               //TRITON
+                NodeStats[j].volFlooded += floodRate * tStep;                    //TRITON
+            }                                                                    //TRITON
+            if ( canPond && newVolume > Node[j].fullVolume )                     //TRITON
+                NodeStats[j].maxPondedVol =                                      //TRITON
+                    MAX(NodeStats[j].maxPondedVol,                               //TRITON
+                        (newVolume - Node[j].fullVolume));                       //TRITON
+        }                                                                        //TRITON
+        else if ( newVolume > Node[j].fullVolume || Node[j].overflow > 0.0 )
         {
             NodeStats[j].timeFlooded += tStep;
             NodeStats[j].volFlooded += Node[j].overflow * tStep;
@@ -662,10 +683,11 @@ void stats_updateNodeStats(int j, double tStep, DateTime aDate)
         NodeStats[j].maxInflowDate = aDate;
     }
 
-    // --- update overflow statistics
-    if ( Node[j].overflow > NodeStats[j].maxOverflow )
+    // --- update overflow statistics (floodRate is the node's overflow, or under  //TRITON
+    //     swmm_book_surface_flood=1 at a coupled node the booked flooding rate)  //TRITON
+    if ( floodRate > NodeStats[j].maxOverflow )                                  //TRITON
     {
-        NodeStats[j].maxOverflow = Node[j].overflow;
+        NodeStats[j].maxOverflow = floodRate;                                    //TRITON
         NodeStats[j].maxOverflowDate = aDate;
     }
 }

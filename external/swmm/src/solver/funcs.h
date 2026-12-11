@@ -332,6 +332,13 @@ void    dynwave_setSubstepDiagnostics(int on);                            //TRIT
 void    dynwave_creditCriticalElement(int times);                         //TRITON
 void    dynwave_getSubstepCounts(int* nSub, int* nNonConvSub);            //TRITON
 
+// Booking of the coupled surface exchange (swmm_book_surface_flood=1). The flag is
+// routing.c's; stats.c reads it, the coupling slot and the per-node flood rate.
+int     routing_setSurfaceFloodBooking(int on);                           //TRITON
+int     routing_surfaceFloodBookingOn(void);                              //TRITON
+double  routing_couplingFloodRate(int j);                                 //TRITON
+int     routing_nodeCouplingSlot(int j);                                  //TRITON
+
 // Write/restore SWMM's state at full double precision; snapshot_load refuses
 // with a reason naming the mismatching quantity. Caller frees the manifest.
 // SNAPSHOT_ABSENT is the legitimate fall-back-to-replay case; anything else

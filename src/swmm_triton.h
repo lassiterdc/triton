@@ -782,6 +782,14 @@ namespace SWMM_triton
 		return std::string();
 	}
 
+	/// Refusal text for a swmm_book_surface_flood value other than 0 or 1, or an empty string.
+	static inline std::string book_surface_flood_cfg_error(int v)
+	{
+		if (v != 0 && v != 1)
+			return "swmm_book_surface_flood must be 0 or 1, read " + std::to_string(v);
+		return std::string();
+	}
+
 	struct coupling_interval_t
 	{
 		int interval = 1;   ///< TRITON steps per SWMM step (cfg swmm_coupling_interval)
@@ -1691,6 +1699,11 @@ namespace SWMM_triton
 		/// (V3, flags bit 0) and selecting the DSP2 step record, only when 1.
 		int coupled_substep = 0;
 
+		/// cfg swmm_book_surface_flood (0 or 1), set by triton.h before initialize. Handed
+		/// to the engine by init_swmm beside the sub-step setting. Not written to the
+		/// side-file header: it changes no replayed hydraulic value.
+		int coupled_book_surface_flood = 0;
+
 		/// True when SWMM stepped in the current TRITON step. It is true on every
 		/// step at the defaults (the initial value is never changed there); only the
 		/// interval/lag block of triton.h sets it false, on a step it skips SWMM. A
@@ -2394,6 +2407,7 @@ namespace SWMM_triton
 			// The sub-step setting, handed to the engine at the same point: before any
 			// step, replay or snapshot restore. Configuration, rebuilt on every open.
 			swmm_setCoupledSubstep(coupled_substep);
+			swmm_setSurfaceFloodBooking(coupled_book_surface_flood);
 
 			// One line naming the declaration used and the coupled count, so the legacy
 			// fallback is visible on every run.
