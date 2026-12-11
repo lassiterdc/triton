@@ -1068,6 +1068,72 @@ EXCLUDED_ROUTING_STATE = {
         'assigns it from the thread-order reduction on every trial before the '
         'capture getter reads it after the step; no value crosses a step '
         'boundary and no routing statement reads it',
+    # --- swmm_substep statics (swmm5.c, dynwave.c) ---------------------------
+    #
+    # Added with the opt-in sub-stepping. Two are configuration TRITON sets
+    # after every swmm_open (the setter swmm_setCoupledSubstep, the same class as
+    # CouplingSlot); the accumulators are zeroed by dynwave_resetStepDiagnostics
+    # at the top of every swmm_step and read only by the capture getters after
+    # the step; the last-critical-element record is consumed within the step that
+    # writes it. None is read by a step before that step (or the setter) writes
+    # it, so none crosses a step boundary and the serializer carries none.
+    ("-", 'CoupledSubstep'):
+        'configuration, not resume state: cfg swmm_substep, handed to the engine '
+        'by swmm_setCoupledSubstep after every swmm_open and before any step, '
+        'replay or snapshot restore, so a resumed run re-derives it from its '
+        'cfg; a resume under the other setting is refused by the exchange '
+        'side-file header (coupling_flags_mismatch)',
+    ("-", 'SubstepDiagOn'):
+        'configuration, not resume state: dynwave.c\'s copy of swmm_substep, '
+        'written by dynwave_setSubstepDiagnostics from swmm_setCoupledSubstep '
+        'after every swmm_open and before any step, so a resumed run '
+        're-derives it',
+    ("-", 'DiagPath3Sum'):
+        'pointer/array name: `static double* DiagPath3Sum` (dynwave.c) is a '
+        'heap address allocated by dynwave_init, meaningless to carry between '
+        'processes. The values behind it are the per-node sum of DiagPath3 over '
+        "a TRITON step's sub-steps: dynwave_resetStepDiagnostics zeroes them at "
+        'the top of every swmm_step (only when swmm_substep=1) and dynwave_execute '
+        'adds to them, and only the capture getters read them, after the step, '
+        'so no value crosses a step boundary and no routing statement reads them',
+    ("-", 'DiagNonConvAny'):
+        'pointer/array name: `static int* DiagNonConvAny` (dynwave.c) is a heap '
+        'address allocated by dynwave_init, meaningless to carry between '
+        'processes. The flags behind it are zeroed at the top of every '
+        'swmm_step by dynwave_resetStepDiagnostics, set by dynwave_execute and '
+        'read only by the capture getters after the step, so no value crosses a '
+        'step boundary and no routing statement reads them',
+    ("-", 'DiagTrialsSum'):
+        'derived within the step: dynwave_resetStepDiagnostics writes 0 at the '
+        'top of every swmm_step, dynwave_execute adds the sub-step trial counts, '
+        'and only the capture getter reads it after the step; no routing '
+        'statement reads it',
+    ("-", 'DiagSubSteps'):
+        'derived within the step: dynwave_resetStepDiagnostics writes 0 at the '
+        'top of every swmm_step, dynwave_execute counts the sub-steps that ran '
+        'the solve, and only the capture getter reads it after the step; no '
+        'routing statement reads it',
+    ("-", 'DiagNonConvSubSteps'):
+        'derived within the step: dynwave_resetStepDiagnostics writes 0 at the '
+        'top of every swmm_step, dynwave_execute counts the sub-steps that ended '
+        'non-converged, and only the capture getter reads it after the step; no '
+        'routing statement reads it',
+    ("-", 'LastCritNode'):
+        'derived within the step: written by getVariableStep with the node the '
+        "step-limit computation found critical, and read only by "
+        'dynwave_creditCriticalElement in the same swmm_step and only when '
+        'LastCritSet is TRUE; so no value crosses a step boundary',
+    ("-", 'LastCritLink'):
+        'derived within the step: written by getVariableStep with the link the '
+        "step-limit computation found critical, and read only by "
+        'dynwave_creditCriticalElement in the same swmm_step and only when '
+        'LastCritSet is TRUE; so no value crosses a step boundary',
+    ("-", 'LastCritSet'):
+        'derived within the step: dynwave_getRoutingStep clears it on entry, '
+        'getVariableStep sets it, and dynwave_creditCriticalElement (called once '
+        'per swmm_step under swmm_substep=1, right after the step-limit '
+        'computation) clears it again, so it is FALSE at every step boundary and '
+        'no value crosses it',
     ("-", 'T'):
         "derived within the step: `T = getFlowSpread(Q)` (inlet.c:1353) is the "
         'first step event on this row. It read as live-on-entry until comments '

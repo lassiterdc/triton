@@ -146,6 +146,9 @@ int    DLLEXPORT swmm_getStepDiagnostics(int *trials, int *nNonConverged,
 int    DLLEXPORT swmm_getNonOutfallNodeCount(void);                 //TRITON
 int    DLLEXPORT swmm_getNodeStepDiagnostics(double *path3, int capacity); //TRITON
 int    DLLEXPORT swmm_getNonConvergedNodes(int *ordinals, int capacity);   //TRITON
+int    DLLEXPORT swmm_setCoupledSubstep(int on);                    //TRITON
+int    DLLEXPORT swmm_getSubstepDiagnostics(int *nSub, int *nNonConvSub,
+                 double *clockSec);                                 //TRITON
 
 int    DLLEXPORT swmm_getMassBalErr(float *runoffErr, float *flowErr, float *qualErr);
 int    DLLEXPORT swmm_getVersion(void);

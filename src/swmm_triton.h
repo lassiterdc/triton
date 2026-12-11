@@ -75,30 +75,44 @@ namespace SWMM_triton
 	// check (never read as a width) and must be re-created from a clean start.
 	static constexpr int32_t EXCHANGE_LOG_MAGIC = 0x53574D4D;        // ASCII "SWMM": V1, kept for the legacy diagnostic
 	static constexpr int32_t EXCHANGE_LOG_MAGIC_V2 = 0x53574D32;     // ASCII "SWM2"
+	static constexpr int32_t EXCHANGE_LOG_MAGIC_V3 = 0x53574D33;     // ASCII "SWM3": V2 plus an int32 coupling_flags word
+	static constexpr int32_t EXCHANGE_LOG_FLAG_SUBSTEP = 1;          // coupling_flags bit 0: cfg swmm_substep=1
 	static constexpr int32_t EXCHANGE_LOG_VALUE_WIDTH = static_cast<int32_t>(sizeof(value_t));
 	static constexpr std::size_t EXCHANGE_LOG_HEADER_BYTES = 3 * sizeof(int32_t);
+	static constexpr std::size_t EXCHANGE_LOG_HEADER_BYTES_V3 = 4 * sizeof(int32_t);
 
 	// Single expression of the V2 layout: the writer and the reader below share it, so
 	// the two sides cannot drift and a test can exercise the layout without a solver run.
 
-	/** @brief Writes the V2 side-file header: magic, node count, stored value_t width. */
-	static inline void write_exchange_log_header(std::ostream& out, int32_t num_nodes)
+	/** @brief Writes the side-file header: magic, node count, stored value_t width. With
+	 *  coupling_flags 0 it is the V2 header byte for byte; a nonzero word writes V3, which
+	 *  appends the word (bit 0 = sub-stepping, cfg swmm_substep=1). */
+	static inline void write_exchange_log_header(std::ostream& out, int32_t num_nodes, int32_t coupling_flags = 0)
 	{
-		const int32_t magic = EXCHANGE_LOG_MAGIC_V2;
+		const int32_t magic = coupling_flags != 0 ? EXCHANGE_LOG_MAGIC_V3 : EXCHANGE_LOG_MAGIC_V2;
 		const int32_t n     = num_nodes;
 		const int32_t width = EXCHANGE_LOG_VALUE_WIDTH;
 		out.write(reinterpret_cast<const char*>(&magic), sizeof(magic));
 		out.write(reinterpret_cast<const char*>(&n),     sizeof(n));
 		out.write(reinterpret_cast<const char*>(&width), sizeof(width));
+		if (coupling_flags != 0)
+			out.write(reinterpret_cast<const char*>(&coupling_flags), sizeof(coupling_flags));
 	}
 
-	/** @brief The three V2 header fields, as read off disk. */
+	/** @brief The header fields, as read off disk (V2 has no flags word and reads as flags 0). */
 	struct exchange_log_header_t
 	{
 		int32_t magic       = 0;
 		int32_t num_nodes   = 0;
 		int32_t value_width = 0;
+		int32_t coupling_flags = 0;    ///< V3 only: bit 0 = sub-stepping
 		bool    complete    = false;   ///< false when the file ended mid-header; fields read in full are kept
+
+		/// Bytes the header occupies on disk, i.e. the offset of the first record.
+		std::size_t header_bytes() const
+		{
+			return magic == EXCHANGE_LOG_MAGIC_V3 ? EXCHANGE_LOG_HEADER_BYTES_V3 : EXCHANGE_LOG_HEADER_BYTES;
+		}
 	};
 
 	/** @brief Why a side-file header was refused. One value per diagnostic. */
@@ -107,7 +121,9 @@ namespace SWMM_triton
 		ok = 0,
 		bad_magic,             ///< not a readable V2 header (V1 legacy file, or short/absent header)
 		node_count_mismatch,   ///< the .inp / coupling changed between runs
-		value_width_mismatch   ///< written by a build whose value_t differs from this one
+		value_width_mismatch,  ///< written by a build whose value_t differs from this one
+		unknown_coupling_flags, ///< a V3 flags word sets a bit this build does not know
+		coupling_flags_mismatch ///< the run's swmm_substep differs from the one the file was written under
 	};
 
 	/** @brief Reads the V2 header, leaving fields that cannot be read in full at 0 and
@@ -124,6 +140,11 @@ namespace SWMM_triton
 		if (in.gcount() != w) { h.num_nodes = 0; return h; }
 		in.read(reinterpret_cast<char*>(&h.value_width), sizeof(int32_t));
 		if (in.gcount() != w) { h.value_width = 0; return h; }
+		if (h.magic == EXCHANGE_LOG_MAGIC_V3)
+		{
+			in.read(reinterpret_cast<char*>(&h.coupling_flags), sizeof(int32_t));
+			if (in.gcount() != w) { h.coupling_flags = 0; return h; }
+		}
 		h.complete = true;
 		return h;
 	}
@@ -135,12 +156,18 @@ namespace SWMM_triton
 	static inline exchange_header_status
 	validate_exchange_log_header(const exchange_log_header_t& h,
 	                             int32_t expected_nodes,
-	                             int32_t running_value_width)
+	                             int32_t running_value_width,
+	                             int32_t running_coupling_flags = 0)
 	{
 		if (!h.complete)                          return exchange_header_status::bad_magic;
-		if (h.magic != EXCHANGE_LOG_MAGIC_V2)     return exchange_header_status::bad_magic;
+		if (h.magic != EXCHANGE_LOG_MAGIC_V2 && h.magic != EXCHANGE_LOG_MAGIC_V3)
+		                                          return exchange_header_status::bad_magic;
 		if (h.num_nodes != expected_nodes)        return exchange_header_status::node_count_mismatch;
 		if (h.value_width != running_value_width) return exchange_header_status::value_width_mismatch;
+		if ((h.coupling_flags & ~EXCHANGE_LOG_FLAG_SUBSTEP) != 0)
+		                                          return exchange_header_status::unknown_coupling_flags;
+		if (h.coupling_flags != running_coupling_flags)
+		                                          return exchange_header_status::coupling_flags_mismatch;
 		return exchange_header_status::ok;
 	}
 
@@ -747,6 +774,14 @@ namespace SWMM_triton
 		return std::string();
 	}
 
+	/// Refusal text for a swmm_substep value other than 0 or 1, or an empty string.
+	static inline std::string substep_cfg_error(int substep)
+	{
+		if (substep != 0 && substep != 1)
+			return "swmm_substep must be 0 or 1, read " + std::to_string(substep);
+		return std::string();
+	}
+
 	struct coupling_interval_t
 	{
 		int interval = 1;   ///< TRITON steps per SWMM step (cfg swmm_coupling_interval)
@@ -882,6 +917,11 @@ namespace SWMM_triton
 	static constexpr std::size_t STEP_DIAG_COUNT_OFFSET = 20;
 	static constexpr std::size_t STEP_DIAG_ITEM_BYTES = sizeof(int32_t);
 
+	/// swmm_step_diag.bin under swmm_substep=1 (magic DSP2): the 48-byte DSP1 fixed
+	/// part, then {i32 n_substeps, i32 n_nonconv_substeps, f64 swmm_clock_s}, so the
+	/// fixed part is 64 bytes; the count of ordinals still sits at byte 20.
+	static constexpr std::size_t STEP_DIAG_V2_FIXED_BYTES = 64;
+
 	/// Appends `bytes` raw bytes of `p` to `buf`.
 	static inline void step_diag_put(std::vector<char>& buf, const void* p, std::size_t bytes)
 	{
@@ -904,6 +944,31 @@ namespace SWMM_triton
 		step_diag_put(b, &p3_pos, 8);
 		step_diag_put(b, &p3_neg, 8);
 		step_diag_put(b, &link_volume, 8);
+		if (n_nonconv > 0) step_diag_put(b, ordinals, (std::size_t)n_nonconv * STEP_DIAG_ITEM_BYTES);
+		return b;
+	}
+
+	/// One DSP2 record: the DSP1 fixed part, the sub-step counts and SWMM's routing
+	/// clock at the end of the step (sec), then the ordinals. trials, the non-converged
+	/// ordinals and p3 sums describe the whole TRITON step (summed over its sub-steps).
+	static inline std::vector<char> encode_step_diag_record_v2(double simtime, double dt, int32_t trials,
+	                                                           int32_t n_nonconv, double p3_pos, double p3_neg,
+	                                                           double link_volume, int32_t n_substeps,
+	                                                           int32_t n_nonconv_substeps, double swmm_clock_s,
+	                                                           const int32_t* ordinals)
+	{
+		std::vector<char> b;
+		b.reserve(STEP_DIAG_V2_FIXED_BYTES + (std::size_t)(n_nonconv > 0 ? n_nonconv : 0) * STEP_DIAG_ITEM_BYTES);
+		step_diag_put(b, &simtime, 8);
+		step_diag_put(b, &dt, 8);
+		step_diag_put(b, &trials, 4);
+		step_diag_put(b, &n_nonconv, 4);
+		step_diag_put(b, &p3_pos, 8);
+		step_diag_put(b, &p3_neg, 8);
+		step_diag_put(b, &link_volume, 8);
+		step_diag_put(b, &n_substeps, 4);
+		step_diag_put(b, &n_nonconv_substeps, 4);
+		step_diag_put(b, &swmm_clock_s, 8);
 		if (n_nonconv > 0) step_diag_put(b, ordinals, (std::size_t)n_nonconv * STEP_DIAG_ITEM_BYTES);
 		return b;
 	}
@@ -1621,6 +1686,11 @@ namespace SWMM_triton
 		/// TRITON-step block.
 		coupling_interval_t coupling_interval;
 
+		/// cfg swmm_substep (0 or 1), set by triton.h before initialize. Handed to the
+		/// engine by init_swmm after the coupling slots, written into the side-file header
+		/// (V3, flags bit 0) and selecting the DSP2 step record, only when 1.
+		int coupled_substep = 0;
+
 		/// True when SWMM stepped in the current TRITON step. It is true on every
 		/// step at the defaults (the initial value is never changed there); only the
 		/// interval/lag block of triton.h sets it false, on a step it skips SWMM. A
@@ -2321,6 +2391,10 @@ namespace SWMM_triton
 				MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
 			}
 
+			// The sub-step setting, handed to the engine at the same point: before any
+			// step, replay or snapshot restore. Configuration, rebuilt on every open.
+			swmm_setCoupledSubstep(coupled_substep);
+
 			// One line naming the declaration used and the coupled count, so the legacy
 			// fallback is visible on every run.
 			if (coupling.kind == COUPLING_LIST)
@@ -2439,7 +2513,8 @@ namespace SWMM_triton
 			          << exchange_log_path << std::endl;
 			exit(EXIT_FAILURE);
 		}
-		write_exchange_log_header(exchange_log, static_cast<int32_t>(exchange_num_nodes));
+		write_exchange_log_header(exchange_log, static_cast<int32_t>(exchange_num_nodes),
+		                          coupled_substep != 0 ? EXCHANGE_LOG_FLAG_SUBSTEP : 0);
 		exchange_log.flush();
 		// Clean start of the declared capture files, beside the side-file's own.
 		diag_log::open_clean_all(diag_files);
@@ -2587,9 +2662,14 @@ namespace SWMM_triton
 
 		if (steps)
 		{
-			cf_step_.declare_binary(capture_dir_ + "swmm_step_diag.bin", diag_log::MAGIC_SWMM_STEP_DIAG, 0,
-			                        diag_log::counted_block_record_reader(STEP_DIAG_FIXED_BYTES, STEP_DIAG_COUNT_OFFSET,
-			                                                              STEP_DIAG_ITEM_BYTES));
+			if (coupled_substep != 0)
+				cf_step_.declare_binary(capture_dir_ + "swmm_step_diag.bin", diag_log::MAGIC_SWMM_STEP_DIAG_V2, 0,
+				                        diag_log::counted_block_record_reader(STEP_DIAG_V2_FIXED_BYTES, STEP_DIAG_COUNT_OFFSET,
+				                                                              STEP_DIAG_ITEM_BYTES));
+			else
+				cf_step_.declare_binary(capture_dir_ + "swmm_step_diag.bin", diag_log::MAGIC_SWMM_STEP_DIAG, 0,
+				                        diag_log::counted_block_record_reader(STEP_DIAG_FIXED_BYTES, STEP_DIAG_COUNT_OFFSET,
+				                                                              STEP_DIAG_ITEM_BYTES));
 			diag_files.push_back(&cf_step_);
 			cf_node_path3_.declare_binary(capture_dir_ + "swmm_node_path3.bin", diag_log::MAGIC_SWMM_NODE_PATH3, n,
 			                              diag_log::fixed_record_reader(node_path3_record_bytes(n)));
@@ -2661,6 +2741,15 @@ namespace SWMM_triton
 				diag_log::fatal("the SWMM step reports " + std::to_string(n_nc) + " non-converged nodes but lists "
 				                + std::to_string(got_nc));
 		}
+		int32_t n_sub = 0, n_nc_sub = 0;
+		double swmm_clock = 0.0;
+		if (sd_a_ && coupled_substep != 0)
+		{
+			int ns = 0, nns = 0;
+			if (swmm_getSubstepDiagnostics(&ns, &nns, &swmm_clock) == 2)
+				diag_log::fatal("swmm_getSubstepDiagnostics refused its arguments");
+			n_sub = ns; n_nc_sub = nns;
+		}
 		if ((sd_b_ || sd_c_) && sd_n_nodes_ > 0)
 		{
 			const int w = swmm_getNodeStepDiagnostics(sd_path3_.data(), sd_n_nodes_);
@@ -2672,8 +2761,11 @@ namespace SWMM_triton
 
 		if (sd_a_)
 		{
-			const std::vector<char> rec = encode_step_diag_record(step_end_time, swmm_dt, trials, n_nc, p3_pos, p3_neg,
-			                                                      link_volume, sd_nonconv_.data());
+			const std::vector<char> rec = coupled_substep != 0
+				? encode_step_diag_record_v2(step_end_time, swmm_dt, trials, n_nc, p3_pos, p3_neg, link_volume,
+				                             n_sub, n_nc_sub, swmm_clock, sd_nonconv_.data())
+				: encode_step_diag_record(step_end_time, swmm_dt, trials, n_nc, p3_pos, p3_neg,
+				                          link_volume, sd_nonconv_.data());
 			cf_step_.append(rec.data(), rec.size());
 		}
 		if (sd_b_ && !sd_interval_.add_step(sd_path3_.data(), sd_nonconv_.data(), got_nc))
@@ -3104,7 +3196,7 @@ namespace SWMM_triton
 	{
 		if (rank_ != 0) return 0;
 
-		const std::size_t header_bytes = EXCHANGE_LOG_HEADER_BYTES;
+		std::size_t header_bytes = EXCHANGE_LOG_HEADER_BYTES;
 		const std::size_t record_bytes = sizeof(value_t) * (1 + exchange_num_nodes);
 		const value_t EPS = (value_t)1e-6;
 
@@ -3124,7 +3216,8 @@ namespace SWMM_triton
 		const exchange_header_status st =
 			validate_exchange_log_header(hdr,
 			                             static_cast<int32_t>(exchange_num_nodes),
-			                             EXCHANGE_LOG_VALUE_WIDTH);
+			                             EXCHANGE_LOG_VALUE_WIDTH,
+			                             coupled_substep != 0 ? EXCHANGE_LOG_FLAG_SUBSTEP : 0);
 
 		if (st == exchange_header_status::bad_magic)
 		{
@@ -3155,6 +3248,22 @@ namespace SWMM_triton
 			          << "         from a clean start (checkpoint_id=0)." << std::endl;
 			exit(EXIT_FAILURE);
 		}
+		if (st == exchange_header_status::unknown_coupling_flags)
+		{
+			std::cerr << ERROR "Exchange-replay side-file " << exchange_log_path << " carries coupling flags "
+			          << hdr.coupling_flags << ", which this build does not know." << std::endl;
+			exit(EXIT_FAILURE);
+		}
+		if (st == exchange_header_status::coupling_flags_mismatch)
+		{
+			std::cerr << ERROR "Exchange-replay side-file was written with swmm_substep="
+			          << ((hdr.coupling_flags & EXCHANGE_LOG_FLAG_SUBSTEP) != 0 ? 1 : 0)
+			          << " but this run has swmm_substep=" << coupled_substep
+			          << ". A resume must use the cfg the run started with; replaying under the other"
+			          << " setting would rebuild another SWMM state. coupling_flags_mismatch." << std::endl;
+			exit(EXIT_FAILURE);
+		}
+		header_bytes = hdr.header_bytes();
 
 		// --- the driven outfalls' stage file (only with outfalls listed) ---
 		// Each SWMM step wrote one outfall_stage.bin record beside its side-file record,

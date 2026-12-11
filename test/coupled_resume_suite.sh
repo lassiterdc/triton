@@ -46,6 +46,10 @@
 #      check (it holds by the construction of Other whatever DIAG covers, so it
 #      detects a malformed or mis-ordered file and does NOT detect capture work
 #      charged to the wrong category -- the neutrality suite's differential does)
+#   I. swmm_substep=1 on the sub-stepping variant model (test/coupled_case_substep/): clean vs
+#      resume@MID on the snapshot and the replay route, byte for byte (the DSP2 step file included);
+#      then the same run resumed with swmm_substep=0 on both routes, each of which must stop with
+#      coupling_flags_mismatch before a step
 set -u
 
 # one Kokkos OpenMP thread per rank: section B hung at np8 without it (cause not diagnosed; oversubscription is suspected)
@@ -393,6 +397,41 @@ resume "$D" out_h8 $MID
 grep -aq "path=snapshot" "$D/res$MID.log" && ok "H3 captures on, np8: resume@$MID took the snapshot route" || bad "H3 route"
 compare caps8/out_h8 caps8/out_h8_res$MID "$ROOT/caps8/res$MID.log" && compare_caps caps8/out_h8 caps8/out_h8_res$MID
 
+
+# ---------- I. swmm_substep=1: resume reproduces the run, and a resume under the other setting is refused ----------
+RESUME_LAUNCHER=""
+say "--- I: swmm_substep=1 on the sub-stepping variant, resume@$MID, snapshot and replay route, then resume with swmm_substep=0 ---"
+D="$ROOT/substep"; run_case substep true
+cp "$REPO/test/coupled_case_substep/swmm/hydraulics.inp" "$D/swmm/hydraulics.inp"
+make_cfg "$D/case_s.cfg" out_s swmm_substep=1 swmm_diag_steps=1 swmm_snapshot_keep_all=1
+( cd "$D" && ./build/triton.exe case_s.cfg > s.log 2>&1 ) || bad "I clean leg (swmm_substep=1)"
+resume "$D" out_s $MID
+grep -aq "path=snapshot" "$D/res$MID.log" && ok "I1 swmm_substep=1: resume@$MID took the snapshot route" || bad "I1 route"
+compare substep/out_s substep/out_s_res$MID "$ROOT/substep/res$MID.log" \
+  && { cmp -s "$D/out_s/swmm_step_diag.bin" "$D/out_s_res$MID/swmm_step_diag.bin" \
+       && ok "I1 the resumed swmm_step_diag.bin (DSP2) equals the clean run's" || bad "I1 swmm_step_diag.bin differs"; }
+rm -rf "$D/out_s_res$MID"; cp -r "$D/out_s" "$D/out_s_res$MID"
+sed -i "s|^output_folder=.*|output_folder=\"out_s_res$MID\"|" "$D/out_s_res$MID/cfg/config_$MID.cfg"
+echo "swmm_snapshot_disable=1" >> "$D/out_s_res$MID/cfg/config_$MID.cfg"
+( cd "$D" && ./build/triton.exe out_s_res$MID/cfg/config_$MID.cfg > res$MID.log 2>&1 )
+grep -aq "path=replay" "$D/res$MID.log" && ok "I2 swmm_substep=1: resume@$MID took the replay route" || bad "I2 route"
+compare substep/out_s substep/out_s_res$MID "$ROOT/substep/res$MID.log" \
+  && { cmp -s "$D/out_s/swmm_step_diag.bin" "$D/out_s_res$MID/swmm_step_diag.bin" \
+       && ok "I2 the replayed swmm_step_diag.bin (DSP2) equals the clean run's" || bad "I2 swmm_step_diag.bin differs"; }
+# I3/I4: the same checkpoint resumed with swmm_substep=0 is refused, on each route
+for route in snapshot replay; do
+  rm -rf "$D/out_s_mis_$route"; cp -r "$D/out_s" "$D/out_s_mis_$route"
+  c="$D/out_s_mis_$route/cfg/config_$MID.cfg"
+  sed -i "s|^output_folder=.*|output_folder=\"out_s_mis_$route\"|" "$c"
+  sed -i '/^swmm_substep=/d' "$c"; echo "swmm_substep=0" >> "$c"
+  [ "$route" = replay ] && echo "swmm_snapshot_disable=1" >> "$c"
+  ( cd "$D" && ./build/triton.exe out_s_mis_$route/cfg/config_$MID.cfg > mis_$route.log 2>&1 ); rc=$?
+  if [ $rc -ne 0 ] && grep -aq "coupling_flags_mismatch" "$D/mis_$route.log" && ! grep -aq "Simulation ends" "$D/mis_$route.log"; then
+    ok "I3 resume@$MID with swmm_substep=0 on the $route route: refused with coupling_flags_mismatch"
+  else
+    bad "I3 resume@$MID with swmm_substep=0 on the $route route was not refused with coupling_flags_mismatch (rc=$rc; see $D/mis_$route.log)"
+  fi
+done
 say ""
 say "=== suite result: $PASS passed, $FAIL failed ==="
 [ -n "$FAILED_CASES" ] && say "$FAILED_CASES"

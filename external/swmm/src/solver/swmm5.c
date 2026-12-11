@@ -129,6 +129,7 @@ static int    ExceptionCount;       // number of exceptions handled
 static int    DoRunoff;             // TRUE if runoff is computed
 static int    DoRouting;            // TRUE if flow routing is computed
 static double RoutingDuration;      // duration of a set of routing steps (msecs)
+static int    CoupledSubstep = FALSE; // TRUE if swmm_step advances dt2D as sub-steps (swmm_substep=1) //TRITON
 
 //-----------------------------------------------------------------------------
 //  External API functions (prototyped in swmm5.h)
@@ -159,6 +160,8 @@ static double RoutingDuration;      // duration of a set of routing steps (msecs
 //  Local functions
 //-----------------------------------------------------------------------------
 static void   execRouting(double *exchange_q, double *swmm_newDepth, const double dt2D); //TRITON
+static void   execRoutingStep(double *exchange_q, double *swmm_newDepth, const double step); //TRITON
+static void   execRoutingSubsteps(double *exchange_q, double *swmm_newDepth, const double dt2D); //TRITON
 static void   saveResults(void);
 static double getGageValue(int index, int property);
 static double getSubcatchValue(int index, int property);
@@ -421,6 +424,7 @@ int DLLEXPORT swmm_step(double *elapsedTime, double *exchange_q, double *swmm_ne
 //  Purpose: advances the simulation by one routing time step.
 //
 {
+    int substepped = FALSE;            // TRUE once the sub-step loop has saved its results //TRITON
     // --- check that simulation can proceed
     *elapsedTime = 0.0; dynwave_resetStepDiagnostics(); //TRITON: capture reads "no solve" until dynwave_execute runs (same line: no cited line moves)
     if ( ErrorCode ) 
@@ -442,11 +446,17 @@ int DLLEXPORT swmm_step(double *elapsedTime, double *exchange_q, double *swmm_ne
             //     (runoff will be calculated as needed)
             //     (NewRoutingTime is updated)
 				//
-            execRouting(exchange_q, swmm_newDepth, dt2D); //TRITON
+            if ( CoupledSubstep && DoRouting )                          //TRITON
+            {
+                execRoutingSubsteps(exchange_q, swmm_newDepth, dt2D);   //TRITON
+                substepped = TRUE;                                      //TRITON
+            }
+            else execRouting(exchange_q, swmm_newDepth, dt2D); //TRITON
         }
 
-        // --- if saving results to the binary file
-        if ( SaveResultsFlag )
+        // --- if saving results to the binary file (the sub-step loop has
+        //     already saved after each sub-step)
+        if ( SaveResultsFlag && !substepped )
             saveResults();
 
         // --- update elapsed time (days)
@@ -526,7 +536,6 @@ void execRouting(double *exchange_q, double *swmm_newDepth, const double dt2D) /
 //  Purpose: routes flow & WQ through drainage system over a single time step.
 //
 {
-    double   nextRoutingTime;          // updated elapsed routing time (msec)
     double   routingStep;              // routing time step (sec)
 
 #ifdef EXH
@@ -543,33 +552,7 @@ void execRouting(double *exchange_q, double *swmm_newDepth, const double dt2D) /
             ErrorCode = ERR_TIMESTEP;
             return;
         }
-		  routingStep=dt2D; //TRITON
-        nextRoutingTime = NewRoutingTime + 1000.0 * routingStep;
-
-        // --- adjust routing step so that total duration not exceeded
-        if ( nextRoutingTime > RoutingDuration )
-        {
-            routingStep = (RoutingDuration - NewRoutingTime) / 1000.0;
-            routingStep = MAX(routingStep, 1. / 1000.0);
-            nextRoutingTime = RoutingDuration;
-        }
-
-        // --- compute runoff until next routing time reached or exceeded
-        if ( DoRunoff ) while ( NewRunoffTime < nextRoutingTime)
-        {
-            runoff_execute();
-            if ( ErrorCode ) return;
-        }
-
-        // --- if no runoff analysis, update climate state (for evaporation)
-        else climate_setState(getDateTime(NewRoutingTime));
-  
-        // --- route flows & pollutants through drainage system
-        //     (while updating NewRoutingTime)
-        if ( DoRouting )
-            routing_execute(RouteModel, routingStep, exchange_q, swmm_newDepth); //TRITON
-        else
-            NewRoutingTime = nextRoutingTime;
+        execRoutingStep(exchange_q, swmm_newDepth, dt2D); //TRITON: the step is TRITON's, not the limit just computed
     }
 
 #ifdef EXH
@@ -581,6 +564,125 @@ void execRouting(double *exchange_q, double *swmm_newDepth, const double dt2D) /
         return;
     }
 #endif
+}
+
+//=============================================================================
+
+void execRoutingStep(double *exchange_q, double *swmm_newDepth, const double step) //TRITON
+//
+//  Input:   step = routing step to take (sec), given, never computed here
+//  Output:  none
+//  Purpose: routes flow & WQ through the drainage system over `step`: clamps
+//           it to the routing duration, catches runoff up, runs the routing.
+//
+{
+    double   nextRoutingTime;          // updated elapsed routing time (msec)
+    double   routingStep = step;       // routing time step (sec)
+
+    nextRoutingTime = NewRoutingTime + 1000.0 * routingStep;
+
+    // --- adjust routing step so that total duration not exceeded
+    if ( nextRoutingTime > RoutingDuration )
+    {
+        routingStep = (RoutingDuration - NewRoutingTime) / 1000.0;
+        routingStep = MAX(routingStep, 1. / 1000.0);
+        nextRoutingTime = RoutingDuration;
+    }
+
+    // --- compute runoff until next routing time reached or exceeded
+    if ( DoRunoff ) while ( NewRunoffTime < nextRoutingTime)
+    {
+        runoff_execute();
+        if ( ErrorCode ) return;
+    }
+
+    // --- if no runoff analysis, update climate state (for evaporation)
+    else climate_setState(getDateTime(NewRoutingTime));
+
+    // --- route flows & pollutants through drainage system
+    //     (while updating NewRoutingTime)
+    if ( DoRouting )
+        routing_execute(RouteModel, routingStep, exchange_q, swmm_newDepth); //TRITON
+    else
+        NewRoutingTime = nextRoutingTime;
+}
+
+//=============================================================================
+
+void execRoutingSubsteps(double *exchange_q, double *swmm_newDepth, const double dt2D) //TRITON
+//
+//  Input:   dt2D = the TRITON step (sec)
+//  Output:  none
+//  Purpose: swmm_substep=1. Advances SWMM's routing clock by dt2D as n routing
+//           sub-steps, n = ceil(dt2D / s), s being the step limit computed once
+//           here (routing_getRoutingStep). Sub-steps are dt2D / n, the last one
+//           landing the clock exactly on the TRITON step's end. Every sub-step
+//           receives the same exchange_q, so SWMM books q * dt2D in total. The
+//           step-limiting element is credited once per sub-step. Written fresh:
+//           swmm_stride is not used.
+//
+{
+    double   target;                   // routing clock at the end of the TRITON step (msec)
+    double   s;                        // step limit (sec)
+    double   step;                     // this sub-step (sec)
+    int      n, k;
+
+    target = MIN(NewRoutingTime + 1000.0 * dt2D, RoutingDuration);
+    s = routing_getRoutingStep(RouteModel, RouteStep);
+    if ( s <= 0.0 )
+    {
+        ErrorCode = ERR_TIMESTEP;
+        return;
+    }
+    n = (int)ceil(dt2D / s);
+    if ( n < 1 ) n = 1;
+    dynwave_creditCriticalElement(n - 1);
+
+    for ( k = 0; k < n && NewRoutingTime < target; k++ )
+    {
+        TotalStepCount++;
+        if ( k == n - 1 ) step = (target - NewRoutingTime) / 1000.0;
+        else              step = dt2D / n;
+        execRoutingStep(exchange_q, swmm_newDepth, step);
+        if ( ErrorCode ) return;
+        if ( SaveResultsFlag ) saveResults();
+    }
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_setCoupledSubstep(int on) //TRITON
+//
+//  Input:   on = 1 to advance each swmm_step as routing sub-steps, 0 for the
+//           single forced step
+//  Output:  returns 0
+//  Purpose: swmm_substep. Called by the host after every swmm_open, before any
+//           step, replay or snapshot restore. Configuration, not snapshot state.
+//
+{
+    CoupledSubstep = on ? TRUE : FALSE;
+    dynwave_setSubstepDiagnostics(CoupledSubstep);
+    return 0;
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_getSubstepDiagnostics(int *nSub, int *nNonConvSub, double *clockSec) //TRITON
+//
+//  Input:   pointers receiving the outputs (all required)
+//  Output:  nSub        = sub-steps of the last swmm_step that ran the solve
+//           nNonConvSub = those that ended with a non-outfall node not converged
+//           clockSec    = SWMM's routing clock at the end of the step (sec)
+//           returns 0, 1 if no project is started (outputs zero), 2 on NULL
+//  Purpose: the sub-step part of the DSP2 capture record.
+//
+{
+    if ( nSub == NULL || nNonConvSub == NULL || clockSec == NULL ) return 2;
+    *nSub = 0; *nNonConvSub = 0; *clockSec = 0.0;
+    if ( !IsOpenFlag || !IsStartedFlag ) return 1;
+    dynwave_getSubstepCounts(nSub, nNonConvSub);
+    *clockSec = NewRoutingTime / 1000.0;
+    return 0;
 }
 
 //=============================================================================

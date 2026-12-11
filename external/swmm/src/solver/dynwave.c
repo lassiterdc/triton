@@ -98,6 +98,21 @@ static double  DiagTestP3Pos;          // test-only: thread-order sum of positiv
 static double  DiagTestP3Neg;          // test-only: thread-order sum of negative path-3 (ft3) //TRITON
 #endif
 
+// --- sub-stepping (swmm_substep=1) state (TRITON). Written only when the option
+//     is on, so the off path executes none of it. LastCrit* remember what the
+//     one step-limit computation of a TRITON step credited, so the sub-steps
+//     after the first can credit it again; the Diag*Sum/Any accumulators make
+//     the capture getters describe the whole TRITON step. None is snapshot state.
+static int     SubstepDiagOn = FALSE;  // TRUE when swmm_substep=1 //TRITON
+static int     LastCritNode = -1;      // node credited by the last getVariableStep //TRITON
+static int     LastCritLink = -1;      // link credited by the last getVariableStep //TRITON
+static int     LastCritSet = FALSE;    // TRUE once getVariableStep credited since entry //TRITON
+static double* DiagPath3Sum;           // per node, path-3 summed over the step's sub-steps (ft3) //TRITON
+static int*    DiagNonConvAny;         // per node, TRUE if not converged at the end of any sub-step //TRITON
+static int     DiagTrialsSum;          // trials summed over the step's sub-steps //TRITON
+static int     DiagSubSteps;           // sub-steps that ran dynwave_execute //TRITON
+static int     DiagNonConvSubSteps;    // sub-steps that ended with a non-outfall node not converged //TRITON
+
 //-----------------------------------------------------------------------------
 //  Function declarations
 //-----------------------------------------------------------------------------
@@ -187,6 +202,14 @@ void dynwave_init()
             " Not enough memory for dynamic wave routing.");
         return;
     }
+    DiagPath3Sum = (double *) calloc(Nobjects[NODE], sizeof(double));    //TRITON
+    DiagNonConvAny = (int *) calloc(Nobjects[NODE], sizeof(int));        //TRITON
+    if ( DiagPath3Sum == NULL || DiagNonConvAny == NULL )                //TRITON
+    {
+        report_writeErrorMsg(ERR_MEMORY,
+            " Not enough memory for dynamic wave routing.");
+        return;
+    }
     
     // --- initialize node surface areas & crown elev.
     for (i = 0; i < Nobjects[NODE]; i++ )
@@ -226,6 +249,8 @@ void  dynwave_close()
 {
     FREE(Xnode);
     FREE(DiagPath3);                                                      //TRITON
+    FREE(DiagPath3Sum);                                                   //TRITON
+    FREE(DiagNonConvAny);                                                 //TRITON
 }
 
 //=============================================================================
@@ -255,6 +280,8 @@ double dynwave_getRoutingStep(double fixedStep)
 //  Purpose: computes variable routing time step if applicable.
 //
 {
+    LastCritSet = FALSE;                                                  //TRITON
+
     // --- use user-supplied fixed step if variable step option turned off
     //     or if its smaller than the min. allowable variable time step
     if ( CourantFactor == 0.0 ) return fixedStep;
@@ -315,6 +342,26 @@ int dynwave_execute(double tStep)
 
     //  --- identify any capacity-limited conduits
     findLimitedLinks();
+
+    // --- sub-stepping capture: fold this sub-step into the TRITON step's sums
+    if ( SubstepDiagOn && DiagPath3Sum && DiagNonConvAny )                //TRITON
+    {
+        int nonConv = FALSE;
+        int k;
+        for ( k = 0; k < Nobjects[NODE]; k++ )
+        {
+            if ( Node[k].type == OUTFALL ) continue;
+            DiagPath3Sum[k] += DiagPath3[k];
+            if ( Xnode[k].converged == FALSE )
+            {
+                DiagNonConvAny[k] = TRUE;
+                nonConv = TRUE;
+            }
+        }
+        DiagTrialsSum += Steps;
+        DiagSubSteps++;
+        if ( nonConv ) DiagNonConvSubSteps++;
+    }
     return Steps;
 }
 
@@ -908,6 +955,9 @@ double getVariableStep(double maxStep)
 
     // --- update count of times the minimum node or link was critical
     stats_updateCriticalTimeCount(minNode, minLink);
+    LastCritNode = minNode;                                               //TRITON
+    LastCritLink = minLink;                                               //TRITON
+    LastCritSet = TRUE;                                                   //TRITON
 
     // --- don't let time step go below an absolute minimum
     if ( tMin < MinRouteStep ) tMin = MinRouteStep;
@@ -1032,7 +1082,74 @@ void dynwave_resetStepDiagnostics(void)                                   //TRIT
 //           previous step's values. Writes only DiagStepRan.
 //
 {
+    int i;
+
     DiagStepRan = FALSE;
+    if ( SubstepDiagOn && DiagPath3Sum && DiagNonConvAny )
+    {
+        for ( i = 0; i < Nobjects[NODE]; i++ )
+        {
+            DiagPath3Sum[i] = 0.0;
+            DiagNonConvAny[i] = FALSE;
+        }
+        DiagTrialsSum = 0;
+        DiagSubSteps = 0;
+        DiagNonConvSubSteps = 0;
+    }
+}
+
+//=============================================================================
+
+void dynwave_setSubstepDiagnostics(int on)                                //TRITON
+//
+//  Input:   on = TRUE when swmm_substep=1
+//  Output:  none
+//  Purpose: switches the per-TRITON-step accumulators on or off. Called by
+//           swmm_setCoupledSubstep on every open, before any step.
+//
+{
+    SubstepDiagOn = on ? TRUE : FALSE;
+}
+
+//=============================================================================
+
+void dynwave_creditCriticalElement(int times)                             //TRITON
+//
+//  Input:   times = extra credits to give
+//  Output:  none
+//  Purpose: credits the element the step-limit computation of this TRITON step
+//           found critical `times` more times, so a step of n sub-steps credits
+//           it n times, as n SWMM-only routing steps would. Does nothing when
+//           that computation credited no element (fixed-step or MinRouteStep
+//           branch). Consumes the record, so a later step never reuses it.
+//
+{
+    int k;
+    if ( LastCritSet == TRUE )
+    {
+        for ( k = 0; k < times; k++ )
+            stats_updateCriticalTimeCount(LastCritNode, LastCritLink);
+    }
+    LastCritSet = FALSE;
+}
+
+//=============================================================================
+
+void dynwave_getSubstepCounts(int* nSub, int* nNonConvSub)                //TRITON
+//
+//  Input:   pointers receiving the outputs
+//  Output:  none
+//  Purpose: the number of sub-steps of the swmm_step that just returned that
+//           ran the dynamic wave solve, and how many of them ended with a
+//           non-outfall node not converged. Zero when the option is off or no
+//           solve ran.
+//
+{
+    *nSub = 0;
+    *nNonConvSub = 0;
+    if ( !SubstepDiagOn || !DiagStepRan ) return;
+    *nSub = DiagSubSteps;
+    *nNonConvSub = DiagNonConvSubSteps;
 }
 
 //=============================================================================
@@ -1062,6 +1179,7 @@ int dynwave_getStepDiagnostics(int* trials, int* nNonConverged,
     int    i;
     int    nc = 0;
     double pos = 0.0, neg = 0.0, lv = 0.0;
+    const double* p3 = SubstepDiagOn ? DiagPath3Sum : DiagPath3;
 
     *trials = 0;
     *nNonConverged = 0;
@@ -1077,15 +1195,18 @@ int dynwave_getStepDiagnostics(int* trials, int* nNonConverged,
     for ( i = 0; i < Nobjects[NODE]; i++ )
     {
         if ( Node[i].type == OUTFALL ) continue;
-        if ( DiagPath3[i] > 0.0 )      pos += DiagPath3[i];
-        else if ( DiagPath3[i] < 0.0 ) neg += DiagPath3[i];
-        if ( Xnode[i].converged == FALSE ) nc++;
+        if ( p3[i] > 0.0 )      pos += p3[i];
+        else if ( p3[i] < 0.0 ) neg += p3[i];
+        if ( SubstepDiagOn ? DiagNonConvAny[i] : Xnode[i].converged == FALSE ) nc++;
     }
 #ifdef TRITON_DIAG_TEST_OMP_REDUCTION
-    pos = DiagTestP3Pos;
-    neg = DiagTestP3Neg;
+    if ( !SubstepDiagOn )
+    {
+        pos = DiagTestP3Pos;
+        neg = DiagTestP3Neg;
+    }
 #endif
-    *trials = Steps;
+    *trials = SubstepDiagOn ? DiagTrialsSum : Steps;
     *nNonConverged = nc;
     *p3Pos = pos;
     *p3Neg = neg;
@@ -1106,6 +1227,7 @@ int dynwave_getNodeStepDiagnostics(double* path3, int capacity)           //TRIT
 //
 {
     int i, k = 0;
+    const double* p3 = SubstepDiagOn ? DiagPath3Sum : DiagPath3;
 
     if ( Xnode == NULL || DiagPath3 == NULL || path3 == NULL ) return -1;
     for ( i = 0; i < Nobjects[NODE]; i++ )
@@ -1115,7 +1237,7 @@ int dynwave_getNodeStepDiagnostics(double* path3, int capacity)           //TRIT
     for ( i = 0; i < Nobjects[NODE]; i++ )
     {
         if ( Node[i].type == OUTFALL ) continue;
-        path3[k++] = DiagStepRan ? DiagPath3[i] : 0.0;
+        path3[k++] = DiagStepRan ? p3[i] : 0.0;
     }
     return k;
 }
@@ -1139,13 +1261,14 @@ int dynwave_getNonConvergedNodes(int* ordinals, int capacity)             //TRIT
     if ( Xnode == NULL || DiagPath3 == NULL || ordinals == NULL ) return -1;
     if ( !DiagStepRan ) return 0;
     for ( i = 0; i < Nobjects[NODE]; i++ )
-        if ( Node[i].type != OUTFALL && Xnode[i].converged == FALSE ) n++;
+        if ( Node[i].type != OUTFALL &&
+             (SubstepDiagOn ? DiagNonConvAny[i] : Xnode[i].converged == FALSE) ) n++;
     if ( capacity < n ) return -1;
     n = 0;
     for ( i = 0; i < Nobjects[NODE]; i++ )
     {
         if ( Node[i].type == OUTFALL ) continue;
-        if ( Xnode[i].converged == FALSE ) ordinals[n++] = k;
+        if ( SubstepDiagOn ? DiagNonConvAny[i] : Xnode[i].converged == FALSE ) ordinals[n++] = k;
         k++;
     }
     return n;

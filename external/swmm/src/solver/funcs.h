@@ -324,6 +324,14 @@ int     dynwave_getNodeStepDiagnostics(double* path3, int capacity);      //TRIT
 int     dynwave_getNonConvergedNodes(int* ordinals, int capacity);        //TRITON
 int     dynwave_getNonOutfallNodeCount(void);                             //TRITON
 
+// Sub-stepping (swmm_substep=1; see swmm_setCoupledSubstep). The setter switches
+// the per-TRITON-step capture accumulators; the credit function gives the element
+// the step-limit computation found critical `times` more credits; the counts
+// are the sub-steps that ran the solve and those that ended non-converged.
+void    dynwave_setSubstepDiagnostics(int on);                            //TRITON
+void    dynwave_creditCriticalElement(int times);                         //TRITON
+void    dynwave_getSubstepCounts(int* nSub, int* nNonConvSub);            //TRITON
+
 // Write/restore SWMM's state at full double precision; snapshot_load refuses
 // with a reason naming the mismatching quantity. Caller frees the manifest.
 // SNAPSHOT_ABSENT is the legitimate fall-back-to-replay case; anything else

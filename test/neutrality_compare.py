@@ -29,6 +29,9 @@ input error, so the suite reads the verdict from the exit status itself, unpiped
                    or the global_num_of_swmm_links guard.
   make-n11-fixture write the N11 control: a copy of src/triton.h with the capture flush moved inside
                    the #ifdef TRITON_SWMM block (the iteration-6 position).
+  substep-check    N16: a swmm_substep=1 run (side-file SWM3 with flags 1, swmm_step_diag.bin DSP2 with a
+                   record of at least two sub-steps, SWMM's clock equal to each record's stamp, the .out
+                   period count of the swmm_substep=0 run, an Average Time Step below the mean TRITON step).
 """
 import argparse
 import glob
@@ -414,20 +417,109 @@ def cmd_perf_diff(a):
     return 1 if fails else 0
 
 
+SIDE_MAGIC_V3 = 0x53574D33
+DSP2_MAGIC = 0x44535032
+DSP2_FIXED = 64
+
+
+def side_file_header(b):
+    """(magic, num_nodes, width, coupling_flags, header_bytes) of an exchange side-file; a V2 header reads as flags 0."""
+    magic, nn, w = struct.unpack_from("<3i", b, 0)
+    if magic == SIDE_MAGIC_V3:
+        return magic, nn, w, struct.unpack_from("<i", b, 12)[0], 16
+    return magic, nn, w, 0, 12
+
+
 def side_file_records(path):
     b = rd(path)
-    magic, nn, w = struct.unpack_from("<3i", b, 0)
+    magic, nn, w, flags, hb = side_file_header(b)
     rs = w * (1 + nn)
-    return (len(b) - 12) // rs, nn, w
+    return (len(b) - hb) // rs, nn, w
 
 
 def side_file_dts(path):
     b = rd(path)
-    magic, nn, w = struct.unpack_from("<3i", b, 0)
-    if w != 8:
-        raise SystemExit("side-file value width %d is not 8" % w)
+    magic, nn, w, flags, hb = side_file_header(b)
+    if w not in (4, 8):
+        raise SystemExit("side-file value width %d is neither 4 nor 8" % w)
     rs = w * (1 + nn)
-    return [struct.unpack_from("<d", b, 12 + k * rs)[0] for k in range((len(b) - 12) // rs)]
+    fmt = "<d" if w == 8 else "<f"
+    return [struct.unpack_from(fmt, b, hb + k * rs)[0] for k in range((len(b) - hb) // rs)]
+
+
+def walk_dsp2(b):
+    """Records of a DSP2 swmm_step_diag.bin as dicts; returns (records, ends_at_eof)."""
+    off, recs = 16, []
+    while off + DSP2_FIXED <= len(b):
+        t, dt, trials, nnc, p3p, p3n, lv, nsub, nncsub, clock = struct.unpack_from("<ddiidddiid", b, off)
+        if nnc < 0 or off + DSP2_FIXED + 4 * nnc > len(b):
+            return recs, False
+        recs.append({"t": t, "dt": dt, "trials": trials, "nnc": nnc, "nsub": nsub, "nncsub": nncsub, "clock": clock})
+        off += DSP2_FIXED + 4 * nnc
+    return recs, off == len(b)
+
+
+def out_periods(path):
+    """Number of reporting periods in a SWMM .out file: the fourth of the six int32 of its epilogue."""
+    b = rd(path)
+    return struct.unpack_from("<i", b, len(b) - 12)[0]
+
+
+def rpt_average_step(path):
+    with open(path, errors="replace") as f:
+        m = re.search(r"Average Time Step\s*:\s*([0-9.eE+-]+)\s*sec", f.read())
+    return float(m.group(1)) if m else None
+
+
+def cmd_substep_check(a):
+    """N16: every assertion of the sub-stepping run; exit 1 on any finding."""
+    fails = []
+    sf = os.path.join(a.out, SIDE_FILE)
+    sb = rd(sf)
+    magic, nn, w, flags, hb = side_file_header(sb)
+    say("side-file header: magic 0x%08x, flags %d, header bytes %d" % (magic & 0xffffffff, flags, hb))
+    if magic != SIDE_MAGIC_V3 or flags != 1:
+        fails.append("side-file header is not SWM3 with flags 1 (magic 0x%08x, flags %d)" % (magic & 0xffffffff, flags))
+
+    dp = os.path.join(a.out, "swmm_step_diag.bin")
+    db = rd(dp)
+    hdr = struct.unpack_from("<4i", db, 0)
+    if hdr[0] != DSP2_MAGIC:
+        fails.append("swmm_step_diag.bin magic is 0x%08x, not DSP2 0x%08x" % (hdr[0] & 0xffffffff, DSP2_MAGIC))
+        recs = []
+    else:
+        recs, whole = walk_dsp2(db)
+        if not whole or not recs:
+            fails.append("swmm_step_diag.bin is not a whole number of DSP2 records (%d read)" % len(recs))
+    if recs:
+        top = max(r["nsub"] for r in recs)
+        gaps = [abs(r["clock"] - r["t"]) for r in recs]
+        say("DSP2: %d records, largest n_substeps %d, largest |swmm_clock_s - simtime| %.3e s" % (len(recs), top, max(gaps)))
+        if top < a.min_substeps:
+            fails.append("largest n_substeps is %d, below %d: the option did not sub-step" % (top, a.min_substeps))
+        late = [i for i, g in enumerate(gaps) if g > a.clock_tol]
+        if late:
+            r = recs[late[0]]
+            fails.append("%d record(s) end SWMM's clock away from the TRITON step: first is record %d, stamp %.9g, clock %.9g"
+                         % (len(late), late[0], r["t"], r["clock"]))
+
+    pa, pb = out_periods(os.path.join(a.out, SWMM_OUT)), out_periods(os.path.join(a.off, SWMM_OUT))
+    say(".out reporting periods: sub-stepping %d, single step %d" % (pa, pb))
+    if pa != pb or pa <= 0:
+        fails.append(".out reporting periods differ (%d against %d)" % (pa, pb))
+
+    avg = rpt_average_step(os.path.join(a.out, SWMM_RPT))
+    dts = side_file_dts(sf)
+    mean_dt = sum(dts) / len(dts) if dts else None
+    say("report Average Time Step %s sec, mean TRITON step %s sec over %d side-file record(s)" % (avg, mean_dt, len(dts)))
+    if avg is None or mean_dt is None:
+        fails.append("no Average Time Step in the .rpt or no side-file record")
+    elif not avg < mean_dt:
+        fails.append("Average Time Step %.2f is not below the mean TRITON step %.6g" % (avg, mean_dt))
+    for f in fails:
+        say("  FINDING: " + f)
+    say("RESULT %s substep-check" % ("FAIL" if fails else "PASS"))
+    return 1 if fails else 0
 
 
 def cmd_spin_us(a):
@@ -905,6 +997,12 @@ def main():
     p.add_argument("--src", required=True)
     p.add_argument("--dst", required=True)
     p.set_defaults(f=cmd_make_n11_fixture)
+    p = sp.add_parser("substep-check")
+    p.add_argument("--out", required=True, help="the swmm_substep=1 run's output folder (swmm_diag_steps=1)")
+    p.add_argument("--off", required=True, help="the swmm_substep=0 run of the same variant")
+    p.add_argument("--min-substeps", type=int, default=2)
+    p.add_argument("--clock-tol", type=float, default=1e-6)
+    p.set_defaults(f=cmd_substep_check)
     a = ap.parse_args()
     try:
         return a.f(a)

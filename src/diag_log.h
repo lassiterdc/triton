@@ -81,6 +81,7 @@ namespace diag_log
 	// Each int32 is the ASCII tag read most-significant byte first, so the bytes on
 	// disk read in reverse: DSP1 is 0x44535031 and sits in the file as "1PSD".
 	static constexpr int32_t MAGIC_SWMM_STEP_DIAG = 0x44535031;       // "DSP1" swmm_step_diag.bin
+	static constexpr int32_t MAGIC_SWMM_STEP_DIAG_V2 = 0x44535032;    // "DSP2" swmm_step_diag.bin under swmm_substep=1
 	static constexpr int32_t MAGIC_SWMM_NODE_PATH3 = 0x44504E33;      // "DPN3" swmm_node_path3.bin
 	static constexpr int32_t MAGIC_SWMM_NODE_PATH3_STEP = 0x44505333; // "DPS3" swmm_node_path3_step.bin
 	static constexpr int32_t MAGIC_SWMM_LINK_FLOW = 0x444C4631;       // "DLF1" swmm_link_flow_diag.bin

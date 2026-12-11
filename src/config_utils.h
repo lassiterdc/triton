@@ -140,6 +140,13 @@ namespace ConfigUtils
 		int
 		swmm_coupling_lag;
 
+		/**< 0 (absent key) forces each SWMM routing step to the TRITON step as every
+		*   earlier build did; 1 lets SWMM take as many routing sub-steps as its own
+		*   step limit asks inside each TRITON step. Any other value stops the run at
+		*   startup. Additive; a resume must use the value the run started with. */
+		int
+		swmm_substep;
+
 		/**< T1 capture of the SWMM step (rank 0): 1 writes swmm_step_diag.bin (per
 		*   coupled SWMM step: trials, non-converged nodes, domain path-3 volume sums,
 		*   link volume) and swmm_node_path3.bin (per print interval, per node). 0
@@ -620,6 +627,7 @@ namespace ConfigUtils
 		arglist.swmm_driven_outfalls = argsd("swmm_driven_outfalls", argmap, "");
 		arglist.swmm_coupling_interval = atoi((argsd("swmm_coupling_interval", argmap, "1")).c_str());
 		arglist.swmm_coupling_lag = atoi((argsd("swmm_coupling_lag", argmap, "0")).c_str());
+		arglist.swmm_substep = atoi((argsd("swmm_substep", argmap, "0")).c_str());
 		arglist.swmm_diag_steps = atoi((argsd("swmm_diag_steps", argmap, "0")).c_str());
 		arglist.swmm_diag_node_path3_per_step = atoi((argsd("swmm_diag_node_path3_per_step", argmap, "0")).c_str());
 		arglist.swmm_diag_links = argsd("swmm_diag_links", argmap, "");

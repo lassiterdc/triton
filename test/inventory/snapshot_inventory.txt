@@ -277,7 +277,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #   contributes culvert.c: writes through a global
 #   contributes datetime.c: declares 1 non-const file-scope static(s)
 #   contributes dwflow.c: writes through a global
-#   contributes dynwave.c: declares 8 non-const file-scope static(s)
+#   contributes dynwave.c: declares 17 non-const file-scope static(s)
 #   contributes error.c: defines 1 file-scope global(s)
 #   contributes exfil.c: writes through a global
 #   EXCLUDED    findroot.c: declares no mutable state and writes no global
@@ -306,7 +306,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #   contributes street.c: writes through a global
 #   contributes subcatch.c: declares 4 non-const file-scope static(s)
 #   contributes surfqual.c: writes through a global
-#   contributes swmm5.c: declares 7 non-const file-scope static(s)
+#   contributes swmm5.c: declares 8 non-const file-scope static(s)
 #   contributes table.c: writes through a global
 #   contributes treatmnt.c: declares 7 non-const file-scope static(s)
 #   EXCLUDED    xsect.c: declares no mutable state and writes no global
@@ -316,7 +316,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #   none -- every declared exclusion holds at this pin
 #
 # scalar-scope census -- a row key is the bare NAME:
-#   none -- each of the 144 file-scope statics the walk reaches is owned by exactly one unit, and none shadows a global
+#   none -- each of the 154 file-scope statics the walk reaches is owned by exactly one unit, and none shadows a global
 # SCALAR-SCOPE COLLISIONS: 0
 #
 # TRIAGE -- object<TAB>field<TAB>liveness<TAB>disposition<TAB>reason
@@ -332,15 +332,21 @@ TotalStepCount	-	long	no	globals.h	extern
 -	C1	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
 -	C2	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
 -	Cin	LIVE	EXCLUDED	pointer/array name: the value is a heap address produced during open/init, meaningless to carry between processes; any state behind it is carried on its own axis
+-	CoupledSubstep	LIVE	EXCLUDED	configuration, not resume state: cfg swmm_substep, handed to the engine by swmm_setCoupledSubstep after every swmm_open and before any step, replay or snapshot restore, so a resumed run re-derives it from its cfg; a resume under the other setting is refused by the exchange side-file header (coupling_flags_mismatch)
 -	CouplingSlot	LIVE	EXCLUDED	configuration, not resume state: TRITON's coupling-node slot map (routing.c, routing_setCouplingNodes), rebuilt by TRITON from its declared coupling nodes after every swmm_open and before any step, so a resumed run re-derives it rather than carrying it
 -	CourantFactor	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open -- the same verdict EXCLUDED_SCALARS records for it under Criterion R
 -	CrownCutoff	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 -	DateFormat	LIVE	EXCLUDED	report date formatting, set from configuration at start by datetime_setDateFormat; it selects presentation, not state
 -	DeepFlowExpr	LIVE	EXCLUDED	pointer/array name: the value is a heap address produced during open/init, meaningless to carry between processes; any state behind it is carried on its own axis
+-	DiagNonConvAny	LIVE	EXCLUDED	pointer/array name: `static int* DiagNonConvAny` (dynwave.c) is a heap address allocated by dynwave_init, meaningless to carry between processes. The flags behind it are zeroed at the top of every swmm_step by dynwave_resetStepDiagnostics, set by dynwave_execute and read only by the capture getters after the step, so no value crosses a step boundary and no routing statement reads them
+-	DiagNonConvSubSteps	LIVE	EXCLUDED	derived within the step: dynwave_resetStepDiagnostics writes 0 at the top of every swmm_step, dynwave_execute counts the sub-steps that ended non-converged, and only the capture getter reads it after the step; no routing statement reads it
 -	DiagPath3	LIVE	EXCLUDED	pointer/array name: `static double* DiagPath3` (dynwave.c) is a heap address allocated by dynwave_init, meaningless to carry between processes. The values behind it are the signed path-3 volume per node: setNodeDepth (non-flooded branch) or getFloodedDepth (flooded branch) writes the node's entry on every trial of every step that runs dynwave_execute, and only the capture getters read it, after the step and only while DiagStepRan is TRUE, so no value crosses a step boundary and no routing statement reads it
+-	DiagPath3Sum	LIVE	EXCLUDED	pointer/array name: `static double* DiagPath3Sum` (dynwave.c) is a heap address allocated by dynwave_init, meaningless to carry between processes. The values behind it are the per-node sum of DiagPath3 over a TRITON step's sub-steps: dynwave_resetStepDiagnostics zeroes them at the top of every swmm_step (only when swmm_substep=1) and dynwave_execute adds to them, and only the capture getters read them, after the step, so no value crosses a step boundary and no routing statement reads them
 -	DiagStepRan	LIVE	EXCLUDED	derived within the step: dynwave_resetStepDiagnostics writes FALSE at the top of every swmm_step, before dynwave_execute's TRUE, so the flag is per-step. It is read only by the capture getters after the step, to tell a step that skipped dynamic wave routing (zero trials, zero path-3) from one that ran; no routing statement reads it
+-	DiagSubSteps	LIVE	EXCLUDED	derived within the step: dynwave_resetStepDiagnostics writes 0 at the top of every swmm_step, dynwave_execute counts the sub-steps that ran the solve, and only the capture getter reads it after the step; no routing statement reads it
 -	DiagTestP3Neg	LIVE	EXCLUDED	derived within the step: test-only (compiled only under TRITON_DIAG_TEST_OMP_REDUCTION, undefined by default). findNodeDepths assigns it from the thread-order reduction on every trial before the capture getter reads it after the step; no value crosses a step boundary and no routing statement reads it
 -	DiagTestP3Pos	LIVE	EXCLUDED	derived within the step: test-only (compiled only under TRITON_DIAG_TEST_OMP_REDUCTION, undefined by default). findNodeDepths assigns it from the thread-order reduction on every trial before the capture getter reads it after the step; no value crosses a step boundary and no routing statement reads it
+-	DiagTrialsSum	LIVE	EXCLUDED	derived within the step: dynwave_resetStepDiagnostics writes 0 at the top of every swmm_step, dynwave_execute adds the sub-step trial counts, and only the capture getter reads it after the step; no routing statement reads it
 -	DoRouting	LIVE	EXCLUDED	derived at swmm_start from the .inp-derived object counts (swmm5.c), so it is re-derived identically on resume
 -	DoRunoff	LIVE	EXCLUDED	derived at swmm_start from Nobjects[SUBCATCH], which the coupled build forces to 0 (swmm5.c:377), so it is re-derived identically on resume
 -	DryStep	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
@@ -378,6 +384,9 @@ TotalStepCount	-	long	no	globals.h	extern
 -	IsOpenFlag	LIVE	EXCLUDED	engine lifecycle flag; the resumed process genuinely is freshly opened and swmm_open must set it
 -	IsStartedFlag	LIVE	EXCLUDED	engine lifecycle flag; the resumed process genuinely is freshly started and swmm_start must set it
 -	J	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
+-	LastCritLink	LIVE	EXCLUDED	derived within the step: written by getVariableStep with the link the step-limit computation found critical, and read only by dynwave_creditCriticalElement in the same swmm_step and only when LastCritSet is TRUE; so no value crosses a step boundary
+-	LastCritNode	LIVE	EXCLUDED	derived within the step: written by getVariableStep with the node the step-limit computation found critical, and read only by dynwave_creditCriticalElement in the same swmm_step and only when LastCritSet is TRUE; so no value crosses a step boundary
+-	LastCritSet	LIVE	EXCLUDED	derived within the step: dynwave_getRoutingStep clears it on entry, getVariableStep sets it, and dynwave_creditCriticalElement (called once per swmm_step under swmm_substep=1, right after the step-limit computation) clears it again, so it is FALSE at every step boundary and no value crosses it
 -	LatFlowExpr	LIVE	EXCLUDED	pointer/array name: the value is a heap address produced during open/init, meaningless to carry between processes; any state behind it is carried on its own axis
 -	LatFlowTol	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 -	LidGroups	LIVE	EXCLUDED	pointer/array name: the value is a heap address produced during open/init, meaningless to carry between processes; any state behind it is carried on its own axis
@@ -437,6 +446,7 @@ TotalStepCount	-	long	no	globals.h	extern
 -	SortedLinks	LIVE	EXCLUDED	pointer/array name: the value is a heap address produced during open/init, meaningless to carry between processes; any state behind it is carried on its own axis
 -	StartDateTime	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 -	Steps	LIVE	EXCLUDED	derived within the step: `Steps = 0` (dynwave.c:285) opens dynwave_execute's Picard loop before any read of it, so the iteration count is per-step and no value crosses the boundary
+-	SubstepDiagOn	LIVE	EXCLUDED	configuration, not resume state: dynwave.c's copy of swmm_substep, written by dynwave_setSubstepDiagnostics from swmm_setCoupledSubstep after every swmm_open and before any step, so a resumed run re-derives it
 -	SurchargeMethod	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 -	Sw	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
 -	SweepEnd	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
@@ -679,4 +689,4 @@ TTable.file	objects.h member of TTable	EXCLUDED	per-time-series cursor. It SELF-
 # TFILE-TRIAGE ADMITTED: 1 (an empty admitted set is a PASSING result)
 # TFILE-TRIAGE UNTRIAGED COUNT: 0
 #
-# CRITERION P ROWS: 345
+# CRITERION P ROWS: 355

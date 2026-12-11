@@ -13,6 +13,8 @@
 # swmm_dem_rim_exempt_nodes, on test/coupled_case/ with swmm_node_rim_from_dem=1) are sections
 # 17.5 and 17.6; N14's readers live in test/coupled_case_outfall/outfall_checks.py and the
 # test-only breaks of N14 and N15 are source mutants the suite builds from a copy of the test tree.
+# Case N16 (cfg key swmm_substep, SWMM routing sub-steps inside each TRITON step) runs on the variant
+# model test/coupled_case_substep/swmm/hydraulics.inp laid over a copy of test/coupled_case/.
 #
 # A byte difference in a hydraulic output at any case reclassifies the failing capture as possibly
 # hydraulics-affecting: the merge stops until the developer rules. The suite reports it and never
@@ -36,7 +38,7 @@ set -u
 THIS=$(readlink -f "$0")
 REPO=$(cd "$(dirname "$THIS")/.." && pwd)
 BASE_SHA=""; TEST_SHA=""; GPU_FLAGS_FILE=""; CPU_FLAGS_FILE=""; WORK=""; KOKKOS_DIR=""
-CASES="N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15"; NP_BIG=8; NO_GPU=0; KEEP_GOING=1; SEC_FLOOR=0.05; BUILD_ONLY=0; N6_PART=all
+CASES="N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16"; NP_BIG=8; NO_GPU=0; KEEP_GOING=1; SEC_FLOOR=0.05; BUILD_ONLY=0; N6_PART=all
 while [ $# -gt 0 ]; do
   case "$1" in
     --baseline-sha) BASE_SHA=$2; shift 2;;
@@ -1403,9 +1405,57 @@ case_N15() {
   fi
 }
 
+# ------------------------------------------------------------------ N16: swmm_substep
+# The variant model sets ROUTING_STEP 0.25 and VARIABLE_STEP 0.75. The base case's ROUTING_STEP is 1 s
+# with no VARIABLE_STEP, so its step limit is the fixed 1 s, at or above the TRITON step, and every
+# TRITON step would hold one sub-step: the variant is what makes the option do anything.
+# (a) with the key off the branch is byte-identical to the baseline on the variant; (b) with the key on
+# the run completes and `substep-check` reads the SWM3 header, the DSP2 file with a record of at least
+# two sub-steps, the SWMM clock against each record's stamp, the .out period count against (a) and the
+# report's Average Time Step against the mean TRITON step. Two source mutants must each fail (b): the
+# setter made a no-op, and the step-limit stride (every sub-step takes the full step limit s and the
+# loop stops after n of them, with no division and no landing, so the SWMM clock ends a TRITON step at
+# n*s). The exact landing of the last sub-step is not mutation-tested: with equal division, dropping it
+# moves the clock by rounding only, far below 1e-6 s over the run, so it is an equivalent mutant.
+n16_case() { # lays the variant model over a copy of the fixed case; prints the directory
+  local d="$WORK/src/n16_case"
+  rm -rf "$d"; mkdir -p "$d"
+  cp -r "$TEST_SRC/test/coupled_case"/. "$d/"
+  cp "$TEST_SRC/test/coupled_case_substep/swmm/hydraulics.inp" "$d/swmm/hydraulics.inp"
+  echo "$d"
+}
+case_N16() {
+  need_cpu || return 1
+  local saved=$CASE_SRC
+  CASE_SRC=$(n16_case)
+  n16_body; local rc=$?
+  CASE_SRC=$saved
+  return $rc
+}
+n16_body() {
+  local off_out on_out
+  base_run cpu 1 "_n16" || return 1
+  branch_run n16_off cpu 1 swmm_diag_steps=1 swmm_substep=0 || return 1
+  off_out=$ARM_OUT
+  cmp_arm "N16/off" 0 "swmm_substep=0 on the variant model, CPU np1: branch against the baseline, byte for byte" "$BASE_OUT" "$off_out"
+  branch_run n16_on cpu 1 swmm_diag_steps=1 swmm_substep=1 || return 1
+  on_out=$ARM_OUT
+  HYD=0 chk "N16/on" 0 "swmm_substep=1 on the variant: SWM3 header with flags 1, DSP2 with n_substeps >= 2, SWMM clock equal to each record's stamp, .out period count of the swmm_substep=0 run, Average Time Step below the mean TRITON step" \
+    $CMP "$NEUT" substep-check --out "$on_out" --off "$off_out"
+  if build_mut n16_m1 external/swmm/src/solver/swmm5.c 'CoupledSubstep = on \? TRUE : FALSE;' 'CoupledSubstep = FALSE;'; then
+    run_arm n16_m1_on n16_m1 1 swmm_diag_steps=1 swmm_substep=1 && \
+      HYD=0 chk "N16/M1" 1 "break M1 (the setter is a no-op): the run never sub-steps, so the n_substeps cover check fails" $CMP "$NEUT" substep-check --out "$ARM_OUT" --off "$off_out"
+  fi
+  if mutate n16_m2 external/swmm/src/solver/swmm5.c 'for \( k = 0; k < n && NewRoutingTime < target; k\+\+ \)' 'for ( k = 0; k < n; k++ )' && \
+     build_mut n16_m2 external/swmm/src/solver/swmm5.c 'if \( k == n - 1 \) step = \(target - NewRoutingTime\) / 1000\.0;\s+else\s+step = dt2D / n;' 'step = s;'; then
+    run_arm n16_m2_on n16_m2 1 swmm_diag_steps=1 swmm_substep=1 && \
+      HYD=0 chk "N16/M2" 1 "break M2 (every sub-step takes the full step limit and the loop stops after n of them): the SWMM clock ends a TRITON step at n*s, past it by up to s, and the clock check fails" $CMP "$NEUT" substep-check --out "$ARM_OUT" --off "$off_out"
+  fi
+}
+
 # ------------------------------------------------------------------ run
 case_coverage || true
-for c in N1 N2 N3 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15; do
+for c in N1 N2 N3 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15 N16; do
   if want "$c"; then say "=============== $c ==============="; "case_$c"; fi
 done
 
