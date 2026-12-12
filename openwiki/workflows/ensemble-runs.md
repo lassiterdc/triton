@@ -5,7 +5,7 @@ description: Build and launch YAML-defined TRITON ensembles, understand per-memb
 tags: [ensemble, mpi, configuration, execution]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T03:17:13.865Z
+    at: 2026-12-12T06:18:14.124Z
 sources:
   - id: openwiki-source-8a69e9dd86720528c61788e4
     resource: repo://cmake/util.cmake
@@ -33,7 +33,7 @@ sources:
     resource: repo://test/paraboloid_ens1.cfg
   - id: openwiki-source-56af69d1f891deac5ab40ced
     resource: repo://test/paraboloid_ens2.cfg
-generated: { by: "omp", at: "2026-11-16T03:17:13.865Z" }
+generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
 ---
 
 # Ensemble execution with Ensify
@@ -91,7 +91,7 @@ Ensify constructs replacement model arguments from the original executable name 
 
 Surface-model halo exchange and output gathers use `ENSIFY_COMM_WORLD`, so member-local rank zero is the model's root. See [Parallel execution](../architecture/parallel-execution.md).
 
-**Coupled-mode boundary:** not every SWMM operation is member-local. `swmm_triton::init_swmm` contains a node-count `MPI_Gather` and node-index `MPI_Gatherv` on literal `MPI_COMM_WORLD`, while nearby coupling broadcasts use `ENSIFY_COMM_WORLD`. Do not treat this ensemble pathway as evidence that independent coupled SWMM ensembles are isolated; the sample regression exercises surface-only paraboloid runs.
+**Coupled-mode boundary:** `swmm_triton::init_swmm` gathers node counts and indices on literal `MPI_COMM_WORLD`, but sizes the root's receive counts and displacements from the member size. The rim, invert, and active driven-outfall invert broadcasts use `ENSIFY_COMM_WORLD`. Those member-local broadcasts do not isolate the world-wide gathers; do not launch independent coupled SWMM members as though they were isolated. The sample regression covers only surface runs.
 
 ## Authoring invariants versus implemented checks
 
@@ -105,7 +105,7 @@ Missing the YAML argument raises `std::runtime_error`. YAML loading/conversion e
 
 ## Files and diagnostic limits
 
-The member cfg files choose `output_ens1` and `output_ens2` with sequential ASCII output. Those cfg-owned output folders are separate from Ensify's `ens1.out`/`ens1.err` and `ens2.out`/`ens2.err`. Give each member distinct model output destinations and stream paths; Ensify does not namespace or rewrite them. See [Outputs and diagnostics](outputs-and-diagnostics.md).
+The member cfg files choose `output_ens1` and `output_ens2` with sequential ASCII output. Member-local rank zero also writes the run header and appends the total wall time to `log.out` in its model output directory. These model-owned files are separate from Ensify's `ens1.out`/`ens1.err` and `ens2.out`/`ens2.err`. Give each member distinct model output destinations and stream paths; Ensify does not namespace or rewrite them. See [Outputs and diagnostics](outputs-and-diagnostics.md).
 
 Redirection attaches `std::cout`/`std::cerr` buffers, not process file descriptors. Each active rank independently opens the same member filename with an ordinary `std::ofstream`; there is no rank-zero-only writer or stream aggregation. Shared per-member logs can be truncated or interleaved across ranks and should not be treated as complete ordered diagnostics. C stdio and external runtime messages are not covered by this C++ stream-buffer redirection.
 
@@ -117,7 +117,8 @@ With `BUILD_TESTS` and `ENSEMBLE_BUILD` enabled, `ENSEMBLE_PARABOLOID` runs the 
 
 - `src/Ensify.h:20-100`: YAML conversion, split loop, streams, argument construction, failures and cleanup.
 - `src/main.cpp:66-104`: initialization, member model construction and finalization ordering.
-- `src/triton.h:363-378`, `src/mpi_utils.h:145-171`, `src/output.h:360-379`: model arguments and member-local MPI consumers.
-- `src/swmm_triton.h:1057-1074`: world-communicator coupling gathers.
+- `src/triton.h:429-447`, `src/mpi_utils.h:145-171`, `src/output.h:360-381,965-974`: model arguments and member-local MPI consumers.
+- `src/swmm_triton.h:2156-2180,2446-2453`: world-communicator gathers and member-communicator broadcasts.
+- `src/main.cpp:78-97`, `src/output.h:1868-1881,2017-2033`: model-owned run log.
 - `CMakeLists.txt:78-81`, `external/CMakeLists.txt:1-5`, `cmake/util.cmake:35-68`: build switch, dependency and launcher.
 - `test/ensembles_ensify.yaml`, `test/paraboloid_ens1.cfg:14-18`, `test/paraboloid_ens2.cfg:14-18`, `test/CMakeLists.txt:14-25`: example and regression contract.

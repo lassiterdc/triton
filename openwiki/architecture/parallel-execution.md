@@ -5,7 +5,7 @@ description: How TRITON distributes raster rows, stages device state, exchanges 
 tags: [mpi, parallelism, gpu, decomposition]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T17:26:41.427Z
+    at: 2026-12-12T06:18:14.124Z
 sources:
   - id: openwiki-source-99a4d4e1b6f34174c1134d7f
     resource: repo://src/constants.h
@@ -21,9 +21,11 @@ sources:
     resource: repo://src/swmm_triton.h
   - id: openwiki-source-5e2a25d978c214969fec8491
     resource: repo://src/triton.h
+  - id: openwiki-source-441d62ebd8201cfbd330c293
+    resource: repo://test/substep_source_check.py
   - id: openwiki-source-c0c9e3840da0f06d67f05b32
     resource: repo://test/test_swmm_guard_predicate_closure.py
-generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
+generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
 ---
 
 # MPI decomposition and device execution
@@ -36,7 +38,7 @@ generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
 
 For sequential input, `partition_matrix_files` scatters DEM, Manning data, and applicable state/map rasters from rank zero. `scatter_exchange` copies rank zero's strip locally and sends overlapping padded row ranges to the other ranks. Its source offset advances by the preceding strip's real-row count, so neighboring strips share their boundary context. The integer variant handles runoff IDs. With one rank, the model uses the loaded matrices directly.
 
-Sources: [partition geometry and scatter](../../src/mpi_utils.h#L40-L88), [overlapping scatter](../../src/mpi_utils.h#L188-L275), [initial distribution](../../src/triton.h#L1606-L1655), [padding constant](../../src/constants.h#L64-L66).
+Sources: [partition geometry and scatter](../../src/mpi_utils.h#L40-L88), [overlapping scatter](../../src/mpi_utils.h#L188-L275), [initial distribution](../../src/triton.h#L1783-L1846), [padding constant](../../src/constants.h#L64-L66).
 
 ## Memory and device dispatch
 
@@ -44,7 +46,7 @@ Sources: [partition geometry and scatter](../../src/mpi_utils.h#L40-L88), [overl
 
 The active `gpu*` implementation in `kokkos_utils.h` uses Kokkos allocation, unmanaged byte views with `deep_copy`, and `Kokkos::fence`; the name `gpuMemcpyAsync` does not by itself promise asynchronous copies. `parallel_for` normally calls Kokkos. Defining `TRITON_HIP_LAUNCHER` or `TRITON_CUDA_LAUNCHER` instead selects the explicit kernel launcher with the corresponding compile-time launch width. `gputils.h` separately provides HIP/CUDA macro aliases; it should not be confused with the Kokkos wrapper actually included by `triton.h`.
 
-Sources: [buffer ownership](../../src/triton.h#L1906-L2020), [initial transfers](../../src/triton.h#L2103-L2137), [dispatch and memory wrapper](../../src/kokkos_utils.h#L18-L83), [runtime aliases](../../src/gputils.h#L16-L49), [includes](../../src/triton.h#L22-L27).
+Sources: [buffer ownership](../../src/triton.h#L2085-L2215), [initial transfers](../../src/triton.h#L2280-L2315), [dispatch and memory wrapper](../../src/kokkos_utils.h#L18-L83), [runtime aliases](../../src/gputils.h#L16-L49), [includes](../../src/triton.h#L22-L27).
 
 ## Step synchronization and halo exchange
 
@@ -54,21 +56,21 @@ For multiple ranks, `halo_copy_from_gpu` packs boundary values. With `gpu_direct
 
 `MpiUtils::exchange` uses nonblocking sends/receives followed by waits, first towards the next rank and then towards the previous rank. Edge ranks omit nonexistent neighbors. `USE_HALO` interprets the compact bundle differently from full-matrix exchange.
 
-Sources: [step loop](../../src/triton.h#L2451-L2475), [global timestep](../../src/triton.h#L2757-L2794), [halo schedule](../../src/triton.h#L3250-L3288), [neighbor communication](../../src/mpi_utils.h#L125-L185).
+Sources: [step loop](../../src/triton.h#L2476-L2510), [global timestep](../../src/triton.h#L2781-L2818), [halo schedule](../../src/triton.h#L3274-L3313), [neighbor communication](../../src/mpi_utils.h#L125-L185).
 
 ## Coupled participation: global versus local guards
 
-Both SWMM step paths use the global coupled-node count. Every rank in `ENSIFY_COMM_WORLD` participates in the exchange gather and depth scatter whenever SWMM steps, including ranks with no local manholes. Only manhole device transfers and the exchange kernel require a positive local count: zero-node ranks have no corresponding pointer-table entries. The default path uses model-owned exchange and depth vectors directly; interval mode uses its own mean-flow and staged-depth buffers.
+Both SWMM step paths use the global coupled-node count. Every rank in `ENSIFY_COMM_WORLD` enters the adapter's exchange gather and depth scatter for each coupled `swmm_step` call, including ranks with no local manholes. Only manhole device transfers and the exchange kernel require a positive local count: zero-node ranks have no corresponding pointer-table entries. The default path uses model-owned exchange and depth vectors directly; interval mode uses its own mean-flow and staged-depth buffers.
 
-In interval mode, all ranks accumulate the same step count and elapsed time, including those with no exchange values. They therefore agree when the interval is due or must drain at a print boundary. Rank zero reorders the gathered flows, logs the step, advances SWMM, and prepares redistributed depths. Checkpoint flush and snapshot operations on rank zero likewise use the global count.
+In interval mode, all ranks accumulate the same step count and elapsed time, including those with no exchange values. They therefore agree when the interval is due or must drain at a print boundary or the end of the run. Rank zero reorders the gathered flows, logs the step, advances SWMM, and prepares redistributed depths. With `swmm_substep=1`, internal routing substeps stay within that rank-zero call; they add no coupling collectives. Checkpoint flush and snapshot operations on rank zero likewise use the global count.
 
-With driven outfalls, the owners sample surface stage before manhole exchange. On each SWMM step all ranks reduce the stages to rank zero after the flow gather and before the solve. A broadcast after the depth scatter distributes requested backflow; owners apply the held rate before wet/dry on every surface step, including steps without a SWMM solve.
+With driven outfalls, the owners sample surface stage before manhole exchange. For each adapter call all ranks reduce the stages to rank zero after the flow gather and before the solve. A broadcast after the depth scatter distributes requested backflow; owners apply the held rate before wet/dry on every surface step, including steps without a SWMM solve.
 
 Diagnostics follow the same participation discipline: the optional timestep-limiter collective follows the solver's timestep reduction, and surface balance and wet-cell reductions run at print boundaries under shared configuration, not local manhole ownership. SWMM per-step captures are rank-zero writes after the coupling collectives.
 
 `ENSIFY_COMM_WORLD` is the ensemble member communicator in ensemble builds and `MPI_COMM_WORLD` otherwise. The per-step collectives described here use the member communicator. Do not assume every startup call does: the initial dry-step minimum and SWMM ownership setup still use `MPI_COMM_WORLD`.
 
-Sources: [interval schedule](../../src/triton.h#L2954-L3106), [default coupling](../../src/triton.h#L3109-L3246), [driven stage and backflow collectives](../../src/triton.h#L3399-L3448), [diagnostic collectives](../../src/diagnostics.h#L539-L649), [checkpoint guards](../../src/triton.h#L2537-L2584), [communicator macro](../../src/Ensify.h#L116-L120), [initial timestep](../../src/triton.h#L2694-L2716), [ownership setup](../../src/swmm_triton.h#L2080-L2097).
+Sources: [interval schedule](../../src/triton.h#L2990-L3119), [default coupling](../../src/triton.h#L3132-L3260), [driven stage and backflow collectives](../../src/triton.h#L3423-L3473), [diagnostic collectives](../../src/diagnostics.h#L539-L649), [checkpoint guards](../../src/triton.h#L2566-L2607), [communicator macro](../../src/Ensify.h#L116-L120), [initial timestep](../../src/triton.h#L2718-L2742), [ownership setup](../../src/swmm_triton.h#L2158-L2182), [engine substep source check](../../test/substep_source_check.py#L45-L83).
 
 ## Dynamic repartitioning and resume
 
@@ -80,7 +82,7 @@ When a change is selected, the model frees auxiliary/device buffers, remaps sour
 
 Before any post-checkpoint repartition, the current partition is written. On a dynamic multi-rank resume, rank zero reads the saved real-row counts, broadcasts them, and reconstructs padded dimensions before input distribution. Parallel input also retains a regular auxiliary partition for loading before conversion.
 
-Sources: [checkpoint trigger](../../src/triton.h#L2608-L2619), [rebuild](../../src/triton.h#L3517-L3548), [driven-outfall refusal](../../src/triton.h#L3328-L3342), [restore](../../src/triton.h#L467-L489).
+Sources: [checkpoint trigger](../../src/triton.h#L2632-L2643), [rebuild and balancing](../../src/triton.h#L3541-L3646), [driven-outfall refusal](../../src/triton.h#L3352-L3366), [restore](../../src/triton.h#L467-L489).
 
 ## Focused verification and boundaries
 

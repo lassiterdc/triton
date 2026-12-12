@@ -5,7 +5,7 @@ description: Prepare a cfg and compatible grid/forcing inputs using the actual p
 tags: [configuration, inputs, rasters, forcing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T17:26:41.427Z
+    at: 2026-12-12T06:18:14.124Z
 sources:
   - id: openwiki-source-aa1ee9798c4a664b9278054e
     resource: repo://doc/configuration_reference.rst
@@ -33,9 +33,19 @@ sources:
     resource: repo://test/allatoona.cfg
   - id: openwiki-source-6961ff65795652b927a9b6c4
     resource: repo://test/circular_dambreak.cfg
+  - id: openwiki-source-af9f40867bb6be2ed0afa556
+    resource: repo://test/coupled_case_substep/swmm/hydraulics.inp
+  - id: openwiki-source-47ce21353e1f2c4629fd35a5
+    resource: repo://test/coupled_resume_suite.sh
+  - id: openwiki-source-a10179da0c454e427bfbac09
+    resource: repo://test/diagnostics_neutrality_suite.sh
+  - id: openwiki-source-6e9b08714fd32f7ba56cec6f
+    resource: repo://test/neutrality_compare.py
   - id: openwiki-source-bdbd350f7b09dfbcb292e92a
     resource: repo://test/paraboloid.cfg
-generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
+  - id: openwiki-source-441d62ebd8201cfbd330c293
+    resource: repo://test/substep_source_check.py
+generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
 ---
 
 # Preparing configuration, rasters, and forcing
@@ -72,7 +82,7 @@ This is not an INI, YAML, or general quoted-string parser:
 
 Selected real defaults include `checkpoint_id=0`, `it_count=0`, `it_print=10000`, empty optional paths, `input_folder=input`, `output_folder=output`, and observation print interval falling back to the raster print interval. Empty/missing `input_option` becomes `SEQ` for legacy cfgs. SWMM-specific keys are parsed only in a coupled build; snapshot policy and DEM-rim booleans default off, while `swmm_coupling_nodes` defaults empty. Use [SWMM coupling](../integrations/swmm-coupling.md) for that separate input contract.
 
-Evidence: [parser and defaults](../../src/config_utils.h#L308-L373), [typed cfg population](../../src/config_utils.h#L559-L686), [untrimmed split](../../src/string_utils.h#L197-L213).
+Evidence: [parser and defaults](../../src/config_utils.h#L308-L373), [typed cfg population](../../src/config_utils.h#L574-L703), [untrimmed split](../../src/string_utils.h#L197-L213).
 
 ## Paths: input filenames are not relative to the cfg
 
@@ -169,12 +179,16 @@ Omit `inp_filename` for a surface-only run, even in a SWMM-enabled build. A supp
 | `swmm_node_rim_from_dem`, `swmm_dem_rim_exempt_nodes` | DEM rims are off and the exemption path is empty by default. With DEM rims on, an optional list of coupling nodes keeps their SWMM rims. A nonempty list with no model or DEM rims off is refused, as are repeated or non-coupled names. An empty list exempts nobody. |
 | `swmm_driven_outfalls` | Empty or an empty list disables driving. A nonempty list requires a coupled model and distinct `FIXED` outfalls with coordinates and exactly one connected link each. Each outfall needs an in-domain cell not shared with a coupling node or another driven outfall; outfalls are not themselves coupling junctions. |
 | `swmm_coupling_interval`, `swmm_coupling_lag` | Defaults `1`, `0`. Parsed integer interval must be at least `1`; lag must be `0` or `1`. The interval counts TRITON steps per SWMM step, lag `1` defers new depths by one TRITON step, and print and run boundaries drain pending work. |
+| `swmm_substep` | Default `0`; parsed integer must be `0` or `1`. At `1`, SWMM may subdivide the time span handed to it according to its routing step limit. It does not change the TRITON surface step or the number of surface steps collected by `swmm_coupling_interval`. The [substep fixture](../../test/coupled_case_substep/swmm/hydraulics.inp) sets `ROUTING_STEP 0.25` and `VARIABLE_STEP 0.75` to exercise subdivision. Keep the flag unchanged on either resume route. |
+| `swmm_book_surface_flood` | Default `0`; parsed integer must be `0` or `1`. At `1`, SWMM accounts for coupled sewer-to-surface exchange as flooding rather than external outflow. This is a reporting/accounting option, not a change to the exchanged flow. |
 | `swmm_diag_steps`, `swmm_diag_node_path3_per_step`, `swmm_diag_links` | Off by default. The first two are numeric toggles for SWMM step/interval capture and per-step node capture respectively. For link flow use `ALL` or a nonempty list of distinct valid link names; lists preserve file order. |
 | `diag_domain_balance`, `diag_wet_cells`, `diag_dt_limiter` | Off by default, available with or without SWMM coupling. A nonzero value enables its capture; the timestep-limiter stream has no records for fixed timesteps. |
 
+In a SWMM-enabled build, startup validates interval and lag first, then sub-stepping, then surface-flood booking, before checking for `inp_filename` and opening SWMM. The validators check the converted integers, not the original text (`atoi` is not strict token validation); use literal `0` or `1` for the switches. With a model, initialization applies both switches after installing the coupling-node slots and before any step or restore.
+
 See [SWMM coupling](../integrations/swmm-coupling.md) for the exchange mechanism and [outputs and diagnostics](outputs-and-diagnostics.md) for artifact names and formats. Preserve model inputs, name ordering, and enabled streams when [resuming a checkpoint](checkpoint-and-resume.md).
 
-Evidence: [coupled and capture defaults](../../src/config_utils.h#L608-L630), [model declaration](../../src/swmm_triton.h#L1821-L1878), [input validation and zero-node refusal](../../src/swmm_triton.h#L2285-L2313), [interval check](../../src/swmm_triton.h#L739-L770), [outfall validation](../../src/swmm_triton.h#L2711-L2887).
+Evidence: [coupled and capture defaults](../../src/config_utils.h#L623-L647), [startup validation order](../../src/triton.h#L504-L563), [accepted values](../../src/swmm_triton.h#L768-L791), [model declaration and coordinates](../../src/swmm_triton.h#L1916-L1963), [zero-node refusal and switch installation](../../src/swmm_triton.h#L2372-L2410), [link capture selection](../../src/swmm_triton.h#L2705-L2728).
 
 ## Timing and verification boundary
 

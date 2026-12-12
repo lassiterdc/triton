@@ -5,7 +5,7 @@ description: Trace TRITON raster and observation writers, resumable diagnostic c
 tags: [outputs, diagnostics, rasters, timing, checkpoints]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T17:26:41.427Z
+    at: 2026-12-12T06:18:14.124Z
 sources:
   - id: openwiki-source-99a4d4e1b6f34174c1134d7f
     resource: repo://src/constants.h
@@ -29,9 +29,11 @@ sources:
     resource: repo://test/neutrality_compare.py
   - id: openwiki-source-c8264fcd41cacbe9ffe1c639
     resource: repo://test/paraboloid_ens1.cfg
+  - id: openwiki-source-e986da68a11185a1505484bb
+    resource: repo://test/review_1b1_booking.py
   - id: openwiki-source-d93509fefb71bbf0edfea14c
     resource: repo://test/test_neutrality_perf_diff.py
-generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
+generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
 ---
 
 # Output artifacts and runtime diagnostics
@@ -102,22 +104,35 @@ The run header records hostname, Linux CPU model when available, Kokkos-selected
 
 ## Optional diagnostic captures
 
-Captures are off by default and write to the output root. Surface captures work in all builds: ranks collect local data, and member rank zero writes the files. A live coupled SWMM model adds rank-zero captures that read the solution after a SWMM step, not after every TRITON step when coupling is batched.
+Captures are off by default and write to the output root. Surface captures work in all builds: ranks collect local data, and member rank zero writes the files. In a run with coupled nodes, rank zero reads SWMM getters after each completed adapter call to `swmm_step`, not after every surface step when coupling is batched and not after each internal routing substep.
 
 | Configuration | Files and cadence |
 |---|---|
 | `diag_dt_limiter=1` | `dt_limiter.bin`, one record per variable TRITON step: end time, applied dt, winner rank, global row/column, reason, depth and celerity. Reason `0` is the raw minimum, `1` is a print-boundary clip, `2` is the dry-grid fallback. Fixed stepping writes no records. |
 | `diag_domain_balance=1` | `edge_flux.bin` buffers one record per TRITON step and writes at the print boundary: end time and W/E/S/N flows in m³/s. `domain_balance.csv` reports interval volumes in m³, positive into the domain; residual is storage change minus net inputs. With driven outfalls, signed backflow enters that sum; the unserved deficit is reported separately. |
 | `diag_wet_cells=1` | `wet_cells.csv`, one row per rank per print interval: print ID, end time, rank, mean sampled wet count and count at print. Wet means interior depth greater than `hextra`. |
-| `swmm_diag_steps=1` | `swmm_step_diag.bin`, one record per SWMM step: end time, SWMM dt, trials, nonconvergence count and ordinals, domain path-3 volume sums and link volume. `swmm_node_path3.bin` writes per-node positive/negative path-3 sums and nonconvergence counts at each print interval. |
-| `swmm_diag_node_path3_per_step=1` | `swmm_node_path3_step.bin`, end time, SWMM dt and signed per-node path-3 volume at each SWMM step. Independent of `swmm_diag_steps`. |
+| `swmm_diag_steps=1` | `swmm_step_diag.bin`, one record per completed SWMM call, with the layout below. `swmm_node_path3.bin` writes per-node positive and negative path-3 volume sums (ft³) and nonconvergence counts at print time. |
+| `swmm_diag_node_path3_per_step=1` | `swmm_node_path3_step.bin`, end time, SWMM call duration and signed per-node path-3 volume (ft³) at each completed call. Independent of `swmm_diag_steps`. |
 | `swmm_diag_links=ALL` or a one-name-per-line list | `swmm_link_flow_diag.bin`, end time followed by flows in cfs, signed by link direction, at each SWMM step. `ALL` uses engine link order; a list uses its requested order. |
 
-Binary captures start with four little-endian int32 fields (`magic`, version `1`, value width `8`, item count). Times and floating values are float64 regardless of model precision; the leading end time is the resume stamp. Records are fixed-size except `swmm_step_diag.bin`, whose 48-byte prefix is followed by a counted int32 ordinal block. CSV headers start with `%`. `swmm_node_diag.nodes` maps non-outfall node ordinals in engine order for the node captures and the nonconvergence block; `swmm_link_flow_diag.links` maps columns to selected link names. Use the sidecars from the same run.
+Binary captures start with four little-endian int32 fields (`magic`, version `1`, value width `8`, item count). Times and floating values are float64 regardless of model precision; the leading end time is the resume stamp. CSV headers start with `%`. `swmm_node_diag.nodes` maps non-outfall node ordinals in engine order for the node captures and the nonconvergence block; `swmm_link_flow_diag.links` maps columns to selected link names. Use the sidecars from the same run.
+
+`swmm_step_diag.bin` has a variable record length. Choose the prefix from the header **magic**, not the version (both use version `1` and item count `0`):
+
+| Mode | Magic | Prefix before ordinals |
+|---|---|---|
+| Default, `swmm_substep=0` | `DSP1` (`0x44535031`) | 48 bytes: `f64 end_time_s, f64 dt_s, i32 trials, i32 n_nonconv, f64 path3_pos, f64 path3_neg, f64 link_volume` |
+| `swmm_substep=1` | `DSP2` (`0x44535032`) | 64 bytes: the same fields, followed by `i32 n_substeps, i32 n_nonconv_substeps, f64 swmm_clock_s` |
+
+In both layouts, `n_nonconv` at byte offset 20 counts the trailing int32 node ordinals. In DSP2 that list identifies nodes that failed to converge in any substep, while `n_nonconv_substeps` counts routing substeps, not nodes. Trials and path-3 volumes cover the whole call. `end_time_s` is the end of the surface step triggering the call (`simtime + global_dt`); `dt_s` is the duration handed to SWMM (potentially several surface steps), not the substep duration. DSP2 separately records SWMM's routing clock in seconds, which the substep regression checks against the surface stamp on its unbatched fixture. That regression also compares the `.out` reporting period count and checks that the `.rpt` Average Time Step is below the mean journal step duration.
 
 Clean start truncates the files. On resume, enabled captures must already exist with compatible headers; the writer keeps complete records through checkpoint time (with a 1 µs tolerance), strips later or partial records, then appends. At a checkpoint, interval output precedes the capture flush, which precedes cfg publication. Failures to position, append or flush abort through MPI. At normal close, pending surface intervals and the SWMM node interval (if it has a SWMM step) are emitted at final simulated time before captures close. This does not write another raster or checkpoint.
 
-These captures are not the restart inputs. `swmm/<input-stem>_exchange_replay.bin` records the inputs to each SWMM step for replay; driven coupling also needs `outfall_stage.bin` to recover stages and held backflow. The stage stream is not enabled by the optional capture switches.
+### SWMM report and replay artifacts
+
+The optional captures are not restart inputs. `swmm/<input-stem>_exchange_replay.bin` records one input record per adapter call: `dt` in seconds, then a vector of signed exchange rates in cfs in coupling-node order, all in the model's `value_t` width. It has no per-record absolute timestamp. Default `SWM2` stores three int32 fields (magic, node count, value width); `swmm_substep=1` selects `SWM3`, which adds an int32 flags word with bit 0 set but does not change the record shape. Resume rejects a substep mismatch. Driven coupling also needs `outfall_stage.bin` to recover stages and held backflow; this stream is not enabled by the optional capture switches.
+
+`swmm_book_surface_flood=1` changes SWMM accounting, not the signed exchange journal. Positive exchange is booked to External Inflow and negative exchange (sewer to surface) to Flooding Loss. For coupled nodes the return contributes to Node Flooding Summary volume, flooded hours and peak rate. A node's separate FLOW inflow can change gross External Inflow and thus the printed Continuity Error (%) without changing net flow. For the SI regression fixture, the booked surface-return contribution in million litres is `sum(-q * dt for q < 0) * 0.028316846592 / 1000`. The booking comparison checks that contribution against the report at printed precision, and compares dates and node/link series within `.out`, not all `.out` bytes or identical continuity percentages.
 
 ## Interpret performance accounting
 
@@ -158,5 +173,7 @@ Section G of the coupled resume suite checks the exact header, nonnegative `SWMM
 - `src/output.h:384-520`, `src/output.h:1440-1565`: observation mapping/appends and cfg rewriting.
 - `src/output.h:1570-1768`, `src/output.h:1799-1994`: performance reports, partition metadata and run logs.
 - `src/triton.h:2422-2685`, `src/triton.h:2757-2794`: capture and raster scheduling, checkpoint flush ordering, timestep clipping and cleanup.
-- `src/diag_log.h`, `src/diagnostics.h:356-387,558-663`, `src/output.h:2045-2130`, `src/swmm_triton.h:866-1000,2566-2701`: capture lifecycle and schemas.
+- `src/diag_log.h:59-97,158-207`, `src/diagnostics.h:356-387,558-663`, `src/output.h:2045-2130`, `src/swmm_triton.h:909-1015,2655-2807`: capture headers, schemas and writers.
+- `src/triton.h:578-593,3046-3078,3110-3119,3251-3260`, `test/neutrality_compare.py:453-521`: call cadence, diagnostic timestamps and DSP2 reader.
+- `src/swmm_triton.h:71-100,156-171,2407-2410,2519-2575`, `test/neutrality_compare.py:589-666`, `test/review_1b1_booking.py:267-315`: replay format, booking handoff and report checks.
 - `src/triton.h:2966-3103`, `src/supertimer.h:269-300`, `test/coupled_resume_suite.sh:297-369`, `test/neutrality_compare.py:351-405`: timer scopes, printed accounting and capture-on/off comparison.

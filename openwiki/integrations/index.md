@@ -1,3 +1,3 @@
 # Files
 
-- [Surface-sewer coupling contract](swmm-coupling.md) - Coupling-node selection, manhole geometry and rims, shared-cell exchange, interval scheduling, and driven fixed-stage outfalls.
+- [Surface-sewer coupling contract](swmm-coupling.md) - Coupling-node selection, shared-cell exchange, adapter cadence, optional SWMM routing substeps and flood accounting, and driven fixed-stage outfalls.

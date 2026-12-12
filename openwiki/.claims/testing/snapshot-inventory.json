@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d72c2ae8ace3d8002957b1dce3dc870b199b7c7c20f083293041e20495c76463",
+  "pageVersion": "sha256:4bafd7e60580c6afba5142a93e7117134ef1f54198b9427b882b206d581e1a86",
   "claims": [
     {
       "id": "claim_d59cf966ef97428db2b6c4763f1549da",
       "statement": "Inventory regeneration checks the source-to-record relationship independently of T6's runtime-manifest-to-committed-record comparison; both relationships are needed because serializer and inventory can agree while stale.",
       "evidence": [
         {
-          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L2200-L2424",
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L2280-L2504",
           "version": "repo-lines-v1:sha256:e3da4293a6aa25e799e87ee4b32e996efe2fa815f993b5d9f67c02f621293a86:eyJzZWxlY3RlZExpbmVDb3VudCI6MjI1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhYjM5NzkzM2EyNGE4MDFlZTkyMzMyN2JkNjlhMDEwNDljMDc3OTE1MDIxY2YyZWMzOWRkYTRmODFhYTgzN2U0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIxNjIzM2IzZmZlYTMyYTIzZGY1MzA2NTM0MzQ4ZjJkZWU3NzZhNWE2Zjc0ZmI1MzMxNzVkZGM1MzlhOGZlNDY0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjOGJlMWZkMDFjZDNkOWQ3OTkwM2FhNTA0NDBlYTEzNGQwNGY0ODFmZDA2MGUwNWIxYTdkYmE4Nzk2NjkwMzk4IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIzZDQxMzQwY2MyMzlhMTU5Y2U5YjYwMjJlOWY2MzIyODMyZTJlYWQ3NmNhZTllNDc1NGQyMTBlYjhmYjZkNWU4In0"
         },
         {
@@ -21,11 +21,11 @@
       "statement": "Criterion R closes named report roots within declared units, propagates object aliases, discovers untriaged global scalars, and deterministically emits selected objects' full declared field extents with read annotations rather than only yes-marked fields.",
       "evidence": [
         {
-          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1218-L1257",
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1298-L1337",
           "version": "repo-lines-v1:sha256:6bdfb617b4d988a3a57e1ad9d7f8bab6cb6e1d8a2f229ea6cd0f16cba39e8531:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmNDA0ZTNiMDI3MGQ2OGI4MGVmYmRjOWIzOWZiNGVhOWY4OWYwODM2YmE1YjVjYTNlNmVmNjRmYTQ5OTU5ZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwZjkxMWMwMmNjMzQwZGY4YTM3MWFkNWUyZTdhZTU3YWY5NmMwZDI1YTdmNzY5YzMxOTAzYjBiYjQ1MGVmMWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4ZDA3ZGNmMGY3NzJkMzI5MzYzNmQ3MDhjM2ZlMDk2ZDcyM2ZiYzI5OTk4YzFiZTJhOWQzMjcwMzA1MjQ1ZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5M2NlOTZlOTA2MjhhMzVmNjgxOWQ5YWZlNzU0ODFmZTE4MDY4ZjZmZjQ0NzRiMGJmM2NmMjUzYTI1YzA3Y2UifQ"
         },
         {
-          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L2210-L2352",
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L2290-L2432",
           "version": "repo-lines-v1:sha256:be61f21bbc32405e5d008059e509081bc279d8f85172a3c3c8870845ce73fbea:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlNDM5N2VmOGY2NGRjMTU4ZTMyODA5MzU4MTgzZWJkN2Q4NDJiOWQ2NjkxYmU1ODc4ZGJlYmQ3ZWJmMzE4ODFlIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJiNjY2NmMyNzUzMjdhNzAzMjE1OWY2MTVlMzJkYWJhZjA4MzJhMjkwMmIwNGYxN2YxZjQzNTg1YTM5ODhmMDc0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjNjgzNDRhNzU5N2ExNzBjMGE3YTg0Y2RmYjQ4ZTc4NTU1NmVhMDJiZDdiYWFjZDIxOGM0OTQ4MzZiYzA1NjJjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI2YjVkNjc4N2NiZjg0Y2RhZDlmNDIyMzZhYmFmZTUyNDcyODBkNTI1NjliNzM3ODA5NDU2ODBiYzRjMDA0ZmI5In0"
         }
       ]
@@ -35,11 +35,11 @@
       "statement": "Criterion P uses unrestricted routing call discovery for struct fields and the swmm_step stream for scalar candidates, with mutable-state contribution checks, per-unit static visibility, member validation and scalar-scope collision reporting.",
       "evidence": [
         {
-          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1542-L1583",
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1622-L1663",
           "version": "repo-lines-v1:sha256:21fd6bb08de2f2de54674e34e124ca7fe0025842f91b4d2d59c154cfaf0eb337:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkYmI3ZGI1MTExM2ZjMDU4ZDkxMjFhNzUwYzI5NzY2NWZjZmUxNjVlYjE3MzY1MzBkOTIwNmQ5ZWViOTcyMGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmMzZlNjJiOGVlZmRmNDM5NmY4YTI0OWYwZTUxMDgyOTYxMGJlZTgwMTE1OWU3OGIzOWIwNDUyNzQwMDg1OTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiNDY4YWQwYWJkNWRmODYyMGJiOTRiZGZmZTg1ZjQyMTEwZWNkYThhZjc2NGE0ZDVjM2JhMDZiYWE1Zjc3M2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4NTlhMWQxOTFiNTE5NWY0NTAyZWEyYjQwNmFkZTg3Yjg1MmZlM2U5NzM1MjAxMGNmNDFiNmE3ODcyYjFhOTYifQ"
         },
         {
-          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1812-L2042",
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1892-L2122",
           "version": "repo-lines-v1:sha256:f4c2d3ceef3ad5d87aed7ed38fc8e2f4c27242ffc19428a94db442c76068511d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI4MzRlMzU2NzA2ZjU2NmI0MmVkMjNiYzU5MDc5N2ZlNDU0ZTE3ZGY5ZjE5NzgxZDlhMzNlMWI3ZjE5YTVmOTU1IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyMDA5MTA5ZWI0ODZmZWY5YTE4OWZkNDU3ZTYwOWQ1OTVlZGQyZGE2N2U3ZWU1YmFmNmExMDllMmJiZWJhNjA0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwYjQ2OGFkMGFiZDVkZjg2MjBiYjk0YmRmZmU4NWY0MjExMGVjZGE4YWY3NjRhNGQ1YzNiYTA2YmFhNWY3NzNmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiNmIzMGRkZWUxYzU0Y2IyMDZkM2Y3NGI0MWE0NzI5YmY5ODJiZTQyYjRjYmNkOTcwMDk5ODA4ZmYzYTYzYmVjIn0"
         }
       ]
@@ -49,11 +49,11 @@
       "statement": "The order-sensitive kill pass treats reads and read-modify-writes as live and only a preceding pure prologue write as a kill; Criterion-P tests discriminate it from an unsound flat pass and generated text reports prologue-order changes.",
       "evidence": [
         {
-          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1586-L1755",
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1666-L1835",
           "version": "repo-lines-v1:sha256:33de34c74f5dd67f74465dd912d4a0f6febdf22cdffe6b8e52dafa43534ae98a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3Mjk2NGU3OTBhODNmOGE3NTRiMjAwZjBiMGI1Yjc4OTRkYmRjNjJhYTA1MTVmZDI4MTRlZGM3MzZkMjFmZTAyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJkYWE5ZWVlNTNjOGNhYTI4ZjU0YTQwMDVlYzk1YTBkNDQ0NmIxYzdhM2IyN2JlOTM4ODYzNWNlODc5YjgxZmQxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlZTY5ZWVhMzMzODE4Yjc0MTQyMWViNGEyMmMwYTE0MjY3OTQ1MGU2OWU1OGJiMmJjZWJiZWU2ZTNlNTJiMmVkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJjNDkyZWIwY2NhZDVkMWNmNmEwOTBmNmIwODViMDE1OTk2NzRhMDM4MzYyZjMzZGQ2YmIyYTNkYmUwMGIzY2I5In0"
         },
         {
-          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1977-L1996",
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L2057-L2076",
           "version": "repo-lines-v1:sha256:51575be03bcef469567d21b77fd52605d834c9d8a24d541eb3fb8342cc295498:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlN2NmNjYwM2IwODc0NTA3ZDJhYTBjMWE3MjcyY2I1ZmUyYzNkYzQ2MGIwZTdmMGQ4NjQ5ZjEzMDU2Y2FiNjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyODcyNWIxMzExZDY4NGUzMGQwMmQyNDI2YjYzOWRmZjM2ZTAxYzNkMWRjODE5OTQyOTlkN2JhYzY5NDliY2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRhZDYzMDUzYmI0N2EyZGE2M2E0M2MyNGI1NGNmNGM5M2I3ZmE3Mjk1MmMxZDA2YmQwYmNjNDRjMzA1Y2E5YmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwY2UyNzMyYjliOWEwZDAxOGQ4OGQ1MmEyYWNmODZmYmY3N2Y0YTNlOGQ1ZGIyNDJhNmQzMjU1ZDMwZGMxMjMifQ"
         },
         {
@@ -67,15 +67,15 @@
       "statement": "Routing triage distinguishes admitted, excluded, untriaged and killed quantities; stream continuity is separately enumerated by TFile type, and the committed Fout admission documents derived positioning rather than a stored raw stream offset.",
       "evidence": [
         {
-          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L2049-L2093",
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L2129-L2173",
           "version": "repo-lines-v1:sha256:7262380d9fe69ba1c54b5fbad910e61760cabc075218b88dea2dde872ebef36f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyZDc3NDI4MzFiNDEyMTVhNTJiMzllZThjMDM3OGZkMjMxZmYyYTVjZDgyNjVmYjg4NDMyZTdiZjEzNmQ4NWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyN2UyMjdhMjg2NTIyOTU0Mjk1MDFkNmEwMDhiNDAxYTM1NjUyZDRjMzFjNmRkYWFmOTk1N2M3ZGUwMzU1ZGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxM2FhYjY0YWU3ODZiM2FmM2IxZmRjYjY5NjhhNmFjNzM4ZDQzZDViZTcyNTRlYTYyOTllMDZhOTcyYzg4YWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlN2E0M2U3ZjkxOWI0ZmRiZWIzODBhODE3YzZiYWRhNTI4ZTc1OTU5NmQ0YWY4YTg4NDJiMWU2YzljZWY0OTEifQ"
         },
         {
-          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L2111-L2137",
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L2191-L2217",
           "version": "repo-lines-v1:sha256:8efd0254f4ebee57844af816d8ad59b540f647b03c5644615db2bb837f898b2d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhYjIyZmZjYjk5YWRkYTcxYWI0M2VkYzZkNzliNjliZGYyZDk4OTBiMzQzN2MzNjQwZWM5MzVkZmZkODRkYzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0NTI2YWZkNzhlMmJiZGM0N2QwODZmNjliOTdhZjYwZTQ5MjAzZDNjNDlhMTAwMDNmNTQxNzEyODlmOTYxZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxNjM5NDQ0NWQwNTE2MjJhNzQ2NWFjMGE3OWMzMDBlNDEyZjRhYTEwYjBkNDk5MmFjMzc0MjgzMGU1ZTRhYTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1YmY2MWMwMWFmZjM1NzNiMmRkNzZmNDBiOGEzNzBiMGNjMzMwYTA4YWRhZWMxMDAwZDI5NTY1OTU1NTNhZGMifQ"
         },
         {
-          "resource": "repo://test/inventory/snapshot_inventory.txt#L661-L680",
+          "resource": "repo://test/inventory/snapshot_inventory.txt#L673-L692",
           "version": "repo-lines-v1:sha256:abb848d703d0b9ba6acb40499824ba9ce5a5584e6ec500979f7cb10ca3321a3c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiYTIxMzMyMjJjOWVjYmFhOWExNGFhMzQyYmUzOTEzNWYzNmZjOTBjYmE4YzYyZWYxZmNmYjc4Y2FlNDgwYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OWI1NDdhMjFiNjQ5ZmM4MzYzMTBmNTFhNmEwNGI1N2VlOGNiYWE2ZGNmYzkwNjI0ZDAwMGU2YjY3ZjhhYjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjMDU0ZWYyMGVmOTQ5N2MwYTczZjYwMWIwMDkxZmU0NzMyOGQ2YmEzOTgzOTBkMzk3MWZkNzNjNzc5OTg2YjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3OWM1N2IxNDJjMGM1OWU3ZDIyNDUwYzQzZmU3Y2YxYTYxY2QxZDI2ZmU0ZWQ4NzM1NTZjOTE2ODVhYmE3ZjYifQ"
         }
       ]
@@ -95,15 +95,15 @@
       "statement": "Generator check mode writes nothing, reports drift as exit 1 before evaluating current-but-open decisions as exit 3, and succeeds only for matching text with closed emitted decision axes; regeneration alone writes without imposing triage closure.",
       "evidence": [
         {
-          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L2140-L2197",
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L2220-L2277",
           "version": "repo-lines-v1:sha256:f93c1ea1aeabd54704cad3bad94969a6d5364e28e3804eb3c5a74ef292a50652:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViM2JkMjkyYjg2YjUxYWNkNTYzOGU3ODc5YjYwNWMyMDk0OTUwMTFmYzc5MWUxNmY4NGQ0Y2RiMjA3OGY4OTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3NTFhODUyOTc4YmMxMWM0ZmE2MjU0ODA3ZTdiMTcyYjkyM2VkNWM3Y2Q3MDJiZmYwNDcwOTRmMTg3MjY1MTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiNDY4YWQwYWJkNWRmODYyMGJiOTRiZGZmZTg1ZjQyMTEwZWNkYThhZjc2NGE0ZDVjM2JhMDZiYWE1Zjc3M2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU0OGQ3NDgzZDA2MGYxNzIyZTI0NTM2ODg4MzM0MjU2YjU0OTBlOGJiZTg2OTgyMDY3NmNhOWVhZjM1MDljYzkifQ"
         },
         {
-          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L2200-L2208",
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L2280-L2288",
           "version": "repo-lines-v1:sha256:121237f3066a4df2c6d3f4cf2a62551544e97d0d8b6b18c77774b0c047a3fa8b:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWIzOTc5MzNhMjRhODAxZWU5MjMzMjdiZDY5YTAxMDQ5YzA3NzkxNTAyMWNmMmVjMzlkZGE0ZjgxYWE4MzdlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGI5MTEzYmIzMzdmZGM4ZDMyZjc0MDEzYTk3ODA1ZGExYTc3ZjQ3YTQ4Y2QwYTc2N2I4NzAzYWI4MzAxZmJiOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzhiZTFmZDAxY2QzZDlkNzk5MDNhYTUwNDQwZWExMzRkMDRmNDgxZmQwNjBlMDViMWE3ZGJhODc5NjY5MDM5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGFhYmJlNDE4ZWZhMzMxOTk2NzQ1NjJiMTVjYTQ0NDlhMTAzMGJiYjE2YjE5NTg4ZTA0OWVjNWViMmJmYmU5ZCJ9"
         },
         {
-          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L2360-L2424",
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L2440-L2504",
           "version": "repo-lines-v1:sha256:441bcf0b12d81a18882ec417207e6ab034c9b12c968c78eeed4af4de789fdc72:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2Nzg5MTUyMzFkODM0OGUwYWY3YmM0ODQzOThhZjUyYzEwMGVhNjE0ODIxMjQxNGE4N2FkYzI0ZTViNzQ4NjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2MjMzYjNmZmVhMzJhMjNkZjUzMDY1MzQzNDhmMmRlZTc3NmE1YTZmNzRmYjUzMzE3NWRkYzUzOWE4ZmU0NjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmOWE3ZmU5YjE1YmNkYjcxODEyZWNhM2NlZDgyNDkwMGFlODU5MWFlNmMxYjEzMmNjMjhkZWYwNGRkMTk0N2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNDEzNDBjYzIzOWExNTljZTliNjAyMmU5ZjYzMjI4MzJlMmVhZDc2Y2FlOWU0NzU0ZDIxMGViOGZiNmQ1ZTgifQ"
         }
       ]
@@ -135,15 +135,15 @@
       "statement": "The inventory instrument uses regexes, brace matching and textual call/event streaming rather than compiler-level path-sensitive C analysis, so parser and scope controls are part of its correctness boundary.",
       "evidence": [
         {
-          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1218-L1257",
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1298-L1337",
           "version": "repo-lines-v1:sha256:6bdfb617b4d988a3a57e1ad9d7f8bab6cb6e1d8a2f229ea6cd0f16cba39e8531:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmNDA0ZTNiMDI3MGQ2OGI4MGVmYmRjOWIzOWZiNGVhOWY4OWYwODM2YmE1YjVjYTNlNmVmNjRmYTQ5OTU5ZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwZjkxMWMwMmNjMzQwZGY4YTM3MWFkNWUyZTdhZTU3YWY5NmMwZDI1YTdmNzY5YzMxOTAzYjBiYjQ1MGVmMWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4ZDA3ZGNmMGY3NzJkMzI5MzYzNmQ3MDhjM2ZlMDk2ZDcyM2ZiYzI5OTk4YzFiZTJhOWQzMjcwMzA1MjQ1ZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5M2NlOTZlOTA2MjhhMzVmNjgxOWQ5YWZlNzU0ODFmZTE4MDY4ZjZmZjQ0NzRiMGJmM2NmMjUzYTI1YzA3Y2UifQ"
         },
         {
-          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1415-L1445",
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1495-L1525",
           "version": "repo-lines-v1:sha256:3f61ba178fbb232ccdc00921638c5277a98ad72b4e72c3bc4ef98d38931ade1f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjNDRiOWE2MjY1MTU1Yzc5ODMxODlmODk5ZGE3MWZiOGVhYmUyZGRhZmJmZjYxMjZhZWVmMTE0ZTZmMjEzMmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0NTI2YWZkNzhlMmJiZGM0N2QwODZmNjliOTdhZjYwZTQ5MjAzZDNjNDlhMTAwMDNmNTQxNzEyODlmOTYxZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4OGE2NjcyYzc3Y2NmYTM0ZmUzZWMzMTJiMjI0NWMxNjczMzYyZDU2M2ZiNmEwZjk0YjJlNGVlMDQzODAxNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxOWEzNzdmNGU0Mjg1MmNiNzU0ZTI3N2I2NjgzYTExNzIxYjgyZmRlZjczNjM4YWUwZGVmYzA4ZTk4ODU1ZTkifQ"
         },
         {
-          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1542-L1755",
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1622-L1835",
           "version": "repo-lines-v1:sha256:e90ff2a434f9c2b4813db7a7def690d13e53bc2376f9056d1c8b08d78389dc3b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjE0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJiZGJiN2RiNTExMTNmYzA1OGQ5MTIxYTc1MGMyOTc2NjVmY2ZlMTY1ZWIxNzM2NTMwZDkyMDZkOWVlYjk3MjBkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJkYWE5ZWVlNTNjOGNhYTI4ZjU0YTQwMDVlYzk1YTBkNDQ0NmIxYzdhM2IyN2JlOTM4ODYzNWNlODc5YjgxZmQxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwYjQ2OGFkMGFiZDVkZjg2MjBiYjk0YmRmZmU4NWY0MjExMGVjZGE4YWY3NjRhNGQ1YzNiYTA2YmFhNWY3NzNmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJjNDkyZWIwY2NhZDVkMWNmNmEwOTBmNmIwODViMDE1OTk2NzRhMDM4MzYyZjMzZGQ2YmIyYTNkYmUwMGIzY2I5In0"
         }
       ]
@@ -153,7 +153,7 @@
       "statement": "The generator and committed inventory explicitly classify Outfall.fixedStage as live but excluded: the configured value is read from the model, while the driven value is applied per step and the TRITON replay path reapplies stages from a separate log.",
       "evidence": [
         {
-          "resource": "repo://src/swmm_triton.h#L3159-L3164",
+          "resource": "repo://src/swmm_triton.h#L3282-L3287",
           "version": "repo-lines-v1:sha256:9fdb72455dd992bd556d24102a714d2144eb89f0599662114c32e9da858b666a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGFkOTYzNDQ0NGUyM2M3NWM1OTM3ZWI3MWM5MjczNDA3NjFiN2M2ZDg2ZWFhMjY4ZTI3YTU5NTkwMzkzYzk2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDFiZjVhM2VlODY2ODRkMjc5MjFjOTdjM2Q4N2IzNDg0Mjg3YWI4YjFmNjcwZWU2YzAxMDBmMWY5N2I3YWY3NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmMxZDU0ZWNiMThlZmIzYzA4YzNjZWZjNzhmOTVlMjM1ZjNhZGQ1OGVmNGRhYzM0NTUzMGMzMDVkNmQ1MGUxYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWU3OTI0YmQyOGU0Y2FlZmIxZTA1NTQzNDdlNzNkY2YxZTU1YzI2N2JlZjI1NzJiODI0NDkxYzUwYjA4YzRhOCJ9"
         },
         {
@@ -161,7 +161,7 @@
           "version": "repo-lines-v1:sha256:48bb22890801d68dd3db1277fe572986a0f3281cd80e6fb5ad0aabdcee8a3c45:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhiOGU0MjE5MWM2YjZkYTIzZmEzNTYwYWZjMjNhZTcwMDlmZWZhZDRiZWZlZDYwZjkyNGFmOTNjNjU4MzYxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzE1MTdkNTRkZWMzOTg0M2ZjMTVmZTMwNmVlNzc2MGZlOTdlYzIyZTY1ZGQyYTJiYjk5MTk5NDg0MGJlZGYzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzg1YmYzYjRhYTZlZTdmMDRjNjAxYzhiY2Y0Yzg1OTE3NGMwNGMzNjQ3NzRmZWE0NGRhZjU2YzA2MDIwNWZkOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWQ5MmI3NzIwMTBhZjE3NzljZDM4NTQwNjViNjY2MzlhMDkyMmQzZDEyODRiZGY1NjllOWEyN2Q3OTg0OGVjZiJ9"
         },
         {
-          "resource": "repo://test/inventory/snapshot_inventory.txt#L568-L568",
+          "resource": "repo://test/inventory/snapshot_inventory.txt#L580-L580",
           "version": "repo-lines-v1:sha256:cb9693de96f1441c4f6e18fc68d9fb844378acb0ce945475575b54a6ab680dea:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2I5NjkzZGU5NmYxNDQxYzRmNmUxOGZjNjhkOWZiODQ0Mzc4YWNiMGNlOTQ1NDc1NTc1YjU0YTZhYjY4MGRlYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2I5NjkzZGU5NmYxNDQxYzRmNmUxOGZjNjhkOWZiODQ0Mzc4YWNiMGNlOTQ1NDc1NTc1YjU0YTZhYjY4MGRlYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjY4YjBlZjNkN2U0ZTcyYzI5ZmFlMWY5MDlkODgyN2QzZWZmYjVmOTA3ZDllNGUwZjhlY2RhYzE1OGJiNTY1OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDQzZWJjOWZhNTlmM2ZlNjVkMTdlYWJiZmU3Y2QwMzRlNTExYzMxZWNhNDYzOTAwNmM1ZDUwNjFjODZiYzlkZSJ9"
         }
       ]
@@ -175,14 +175,58 @@
           "version": "repo-lines-v1:sha256:9dc97efec2539486215e1e30d8599d287de95ee7f0e2de31ee776f1bd00c2df7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NGZiYjdkNDA0Njk2Nzg0ZjM3YTc4ZGY3MmJmY2Q4ZWFjMDhhNDc1MTY2N2VjM2JlODgxYmY2Nzg2Zjc0MzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmMDc5OTIwYmYyYTBjMjY1YmYyZjRlYjY3NDc5MjBlMGQwNGFiNTA5MDJkOTQwZTEyMTQ3NzEwZTIyMjJiMzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjExN2ZjODQwYjdjMDAzMDgzOTljNTRiZmFkMDk1M2VkYmE4MjI1NDVmNzdkNDg3ZDVlOWU5NTVlMGMzNzViYjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxOWEyNmJhOGEyNTZlMjJjNTEwMzgwZGY3ODRhZWRmM2I2MmFkMDE1NGRiNzgxZDNjOGFhYzliMTJlMDBhYWUifQ"
         },
         {
-          "resource": "repo://test/inventory/snapshot_inventory.txt#L340-L343",
-          "version": "repo-lines-v1:sha256:634c0f524103628308040a6f2dece49f8d8bc1eb715f9968b6ce8121a28dd420:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjg0YTEwNzVjM2ZjMzBmMzFlMmIyMjRkMGExOTBkODA3NzNhNzlkMThhYWI3ZDcxNGFmZTA5YjM4Y2Y4NDY4NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGIzZDU5NDRmZmUwZjRlYjUxZjA2MGRkMzk2NjlkMjNiZDA3NzYyM2M1OWVkMDE3NTAzYmY2ODE4YWI1NTJlYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWRjOGU4ZTE4ZDNjYzA0ZDg2MjIxYTVmMTFjNTZlMmUwOTI1Yzk4OTcyMTQxN2U1MjliNzFmMGNlNmI1YjI1ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2ViZmJiNWU2NTdkYTdhMTc4NTFlNTM0ZjQzOTkyMTU4NTI1N2NkY2M4YTQ2ODljMjM2MmE5MjIxMDE5NzM5NyJ9"
+          "resource": "repo://test/inventory/snapshot_inventory.txt#L343-L351",
+          "version": "repo-lines-v1:sha256:c54761645199ac6e5d5282df7fa0fff837dbd39f6942ccfb8fbdfb59f9034cfe:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTY1ZDVkNTJmNDU1ZTJhYzEzNGU2Y2FhMWI2YzhiMTE0YTA5ZjhhMTI5NTNkMTkzZmU3NjIxNjAwMjQwMzFlZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2NjNmY4YTE2OTc3ZjgxNzZiZTgxNGZhN2FhM2VhMDVhNjY3NTdhMTA5MTAzNWIyYjgwZDBjNjQzNmY1OTQxZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWRjOGU4ZTE4ZDNjYzA0ZDg2MjIxYTVmMTFjNTZlMmUwOTI1Yzk4OTcyMTQxN2U1MjliNzFmMGNlNmI1YjI1ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2ViZmJiNWU2NTdkYTdhMTc4NTFlNTM0ZjQzOTkyMTU4NTI1N2NkY2M4YTQ2ODljMjM2MmE5MjIxMDE5NzM5NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_dab4bb53eef34282ad2dba4782c7cac9",
+      "statement": "The inventory explicitly excludes CoupledSubstep, SubstepDiagOn, and BookSurfaceFlood as configuration reapplied at startup, not snapshot payload; substep compatibility is checked separately by the exchange header, and booking does not change the replay format.",
+      "evidence": [
+        {
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1080-L1090",
+          "version": "repo-lines-v1:sha256:15ee4f92f1a0f8da724cad749469b56d1916bc1e323ef6f51f44c398cf50b94a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiMDI0Yjk2NjE2ZWQ2MmYzMDBkZWQ3OWE1NzUyNmNlYTM1ZWI4ZmUwMjI0MzkxNjYyNmRjMWE2NjdhZjA3NTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwMTViN2E0YTQ4MTM5MWRkZDA0ZDNjOTY3ZTliNGUwYzM5OGM3ODQ0ZDFjZGQ2YmNiZjBhMDBlNjk1ZTk1NTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5OWU5MWM0MDgyNmYzMjg2MDNmNmExNGNmZmJkYmI3NmIyNzM3N2Y2MzMxOTE1ODU5ZGVjN2EwN2M5MGQ1OTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkNWMyM2YzZjU4OGQ2ZTI3YTkyYWMyZmE3YjY1ZDY3ZDRhOTE2NGE2ZDE1NzkzNmI5NTczYWViMzJiOGQ1MWIifQ"
+        },
+        {
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1121-L1127",
+          "version": "repo-lines-v1:sha256:497b7f3e158cffdf93de518f788bbbc631cabe8c4eaa526ed78b64348b253827:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGM4MmE0M2JmMjQ3MDA1YjBhN2EwZWUwYjllYjMzYjdjYTEwOGI2NGI2NjYyMDljY2Q3ZTQyNTM5MDZjMTE0MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGJmNjUwOGZjZGVhYjk2NDk3MmU5MDVmNWVhZWE4OGFiNmVhYjcxNzYyMTdhYTA4YTEyODRhNjJiOGMyZGRhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDUxZjFhMzAyY2Y5YmU1NmJiNjNmZWZiZTdlM2U0MTM4Mjk4OWMyNWUyNTFjNGU0MWVkMDAyNTYyODVjMmYxYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzE2OTkwYTUxODVmNzBjM2NmMzBlYmM5NmE4ODgzMzliMzdhYmRjOWI2NWFhNzE5MDc0ZTVkOTJiY2NiN2I0YyJ9"
+        },
+        {
+          "resource": "repo://test/inventory/snapshot_inventory.txt#L332-L336",
+          "version": "repo-lines-v1:sha256:1ee6c101528742cd94202d4ff01f35b99dedc52baa7d12757958b511dbef9ed4:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDMyMTEyNTEyYmRmOWU1NjA5NzVjYWFiNTM1MWNlYjA2NWI3MDEyNTZmN2YyNWExZTllYzE3ZTBlYmQ3ZjQ5YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGViYzAyZjU0NThmNzc5M2I0YTZjZTQ1MzdhNTUzNWFiMmQ1ZTJlOWY4N2VmNzRkZjg0ZDBiYjk1YzYxZTU2MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGRiNWQ3MmQ5MzkwZDgyZjk0MDc4YzQ4Y2I2NzE0ZGIzNzE2NDAyOTdkOTEwYTMxMmU5ZWZjZDc2MzE1NzEyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODhlZDQyZGZkMDQ4YjBmZmRhYjczZjlhZDQzNmE5ZTE2YTZmNTdjNzVhMzhmYjkwOTMyNjdjZDI0YWJiYWYwMSJ9"
+        },
+        {
+          "resource": "repo://test/inventory/snapshot_inventory.txt#L451-L451",
+          "version": "repo-lines-v1:sha256:61bfff9f05187c7d101740be62a5bc27922c95b95f116209d05bce749c571f95:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjFiZmZmOWYwNTE4N2M3ZDEwMTc0MGJlNjJhNWJjMjc5MjJjOTViOTVmMTE2MjA5ZDA1YmNlNzQ5YzU3MWY5NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjFiZmZmOWYwNTE4N2M3ZDEwMTc0MGJlNjJhNWJjMjc5MjJjOTViOTVmMTE2MjA5ZDA1YmNlNzQ5YzU3MWY5NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjg5ZDg5Mzk3MjJlZTY5OWE2ZTQ2ZjNiOWY0Y2UxODhkMWQ1MzdkNGY2Njk2YTIyOWIzYzBlYmY0YWMyMmQ2NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzQwMTNhZWIxMTQ0ZTlmZTM3ZmY5YjRjZjVhMTY3MjlmYTI1NmRlNzk3N2JkZDgyNDk1NzJiNTFkMTEyZWY5YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b95be42877cb4067bf8d25cf08dabea5",
+      "statement": "Criterion P explicitly excludes substep capture sums, counts and per-node flags as step scratch, the critical-element scratch as consumed in the same step, and CouplingFloodRate as populated and consumed within routing rather than serialized.",
+      "evidence": [
+        {
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1091-L1120",
+          "version": "repo-lines-v1:sha256:d8667bb2d8bfb7b63664d7e13e1f56c97b6a3261e1cffe826e967b04d69fc067:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZTI5OGRjN2IwMGEyYzc0ZGY4NGVmYzVjNTVmZjM4YjY5YWQ4ZjBkNjM2YzY3MGQ4ODc2NGM0YjlkM2I5MzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3MTk3Yzk3NTE0NjRmNjFkN2I1NDkwOWZmNzY3MTMwMjNiNDhkNmM0Yzc3YzEzMmIwYjI4MmQyYWE3YzE0OWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyYWIwY2E0NzEzOTVkN2U4MzM4MTViMmM2ZWRlYWFkZGJlYjdjNTRhOGM5YmQ2ZjU4Y2ZmNGIyM2ZhZTMyNWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlNTc2OWI0MGU0OWI1MTNiZTkzZTBlMjU4MzllZjU2MjkzZGIxZjU4OTRjNjhmZDFjMjljMjE4MWRkN2M0ZGIifQ"
+        },
+        {
+          "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1128-L1150",
+          "version": "repo-lines-v1:sha256:386b11cf15fb43ab860ac98a0ff86bad9439856f53b762a3fe34296f7590b510:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMmZlY2I0MDAwMmY3YWFiZGNkOWNhZmYxN2EzMTlkZjg0MTk3NGE4MzNhNWY5ZTgzMGEwMjg2ZDEyOTdhYjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmNjlhODJkMjQwMmE2MTU0ZWI3YjJkMWZjNzA4ZTAzMzBiOTc4M2RkZGY2MTYwM2JjOTllMjU2YTA3N2FkNDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY4ZTY4YTM4NTVlYjQyZDc4ZTM0ZjI2MWEwMWQwOTVhNjE1ZjE0OTI2N2M0OWMxZGI2YzhlYzIzMDA2Yzc4MGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxOWEyNmJhOGEyNTZlMjJjNTEwMzgwZGY3ODRhZWRmM2I2MmFkMDE1NGRiNzgxZDNjOGFhYzliMTJlMDBhYWUifQ"
+        },
+        {
+          "resource": "repo://test/inventory/snapshot_inventory.txt#L337-L351",
+          "version": "repo-lines-v1:sha256:09f77c49a1195f3199da9fdc77f7c0b56677fa9946ae3f7b1a513c8472837607:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5MTdlOTgwNWJkODQ4MWM4NmFhNjEzYWU4YjZkYjQ2NTljMmFmOWNmNmNmZDY5MzNiMDMwNzcyODkwNDBmYmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjYzZmOGExNjk3N2Y4MTc2YmU4MTRmYTdhYTNlYTA1YTY2NzU3YTEwOTEwMzViMmI4MGQwYzY0MzZmNTk0MWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU1ZGU2MmZhOWZkZTdlMzA3ZmMyNGU5NmY2M2IwNGI5ZDkzYzAzOTE0YzY3ZGY1Y2YzZGI0MzQyN2FmMjkxNDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlYmZiYjVlNjU3ZGE3YTE3ODUxZTUzNGY0Mzk5MjE1ODUyNTdjZGNjOGE0Njg5YzIzNjJhOTIyMTAxOTczOTcifQ"
+        },
+        {
+          "resource": "repo://test/inventory/snapshot_inventory.txt#L389-L391",
+          "version": "repo-lines-v1:sha256:21851e221549d4e136572e4ca10eb07b4a19e1cca7be5c1f530570e9638f2c2f:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDYxNTkyYjM0OWM4ZjAzYWYxZTdlNmFiM2VjMjkyNDI5ZGVkODAyYTIyM2Q1MTU0N2VkMmEyZThiYzM1NDc1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDIyYTU5YjcxYTQ3Y2UwZGI3NGZhOThlYzIxN2I0MzRhMjg4YmI1NDQzNGYyMTRkZjM1NGQwMjhjN2VlNDMzMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDg3YTNmZGI1YzNjNTRlZThjZTI5NjI5YzkxZmY3ODNmODIzMzY2NDI0MjY2MGI3YmI3ZTg4ZmYwNTI3Yjc2YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDZkZDFlNTFiZGMzMzcxNDU0ZThlYjRkZDE4MmI5YThiMGNjZjI4ODIxMzE1MTcxNWJmNWQxZmVjN2MxMDhmNSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T17:26:41.427Z"
+    "at": "2026-12-12T06:18:14.124Z"
   }
 }

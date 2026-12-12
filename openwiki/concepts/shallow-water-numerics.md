@@ -5,7 +5,7 @@ description: Implementation-level state variables, directional flux accumulation
 tags: [numerics, shallow-water, timestep, forcing, boundaries]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T17:26:41.427Z
+    at: 2026-12-12T06:18:14.124Z
 sources:
   - id: openwiki-source-99a4d4e1b6f34174c1134d7f
     resource: repo://src/constants.h
@@ -19,16 +19,18 @@ sources:
     resource: repo://src/triton.h
   - id: openwiki-source-4b8e7dce368774e92d99ea30
     resource: repo://test/CMakeLists.txt
+  - id: openwiki-source-441d62ebd8201cfbd330c293
+    resource: repo://test/substep_source_check.py
   - id: openwiki-source-56031df371d5dff62660839e
     resource: repo://test/unit/test_dt_tiebreak.cpp
-generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
+generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
 ---
 
 # Shallow-water timestep and forcing
 
 The live surface state is depth H and unit discharges QX/QY, not velocity rasters. The flux kernels recover velocities as `qx / h` and `qy / h` above the configured depth threshold. DEM supplies bed elevation, and NMAN supplies squared Manning coefficients after input preparation.
 
-Sources: [state indices](../../src/constants.h#L82-L87), [velocity recovery](../../src/kernels.h#L106-L133), [Manning preparation](../../src/triton.h#L936), [parallel Manning preparation](../../src/triton.h#L1165).
+Sources: [state indices](../../src/constants.h#L82-L87), [velocity recovery](../../src/kernels.h#L106-L133), [Manning preparation](../../src/triton.h#L960), [parallel Manning preparation](../../src/triton.h#L1189).
 
 ## Precision and thresholds
 
@@ -44,7 +46,7 @@ Both directions form square-root-depth-weighted velocities, a wave speed from me
 
 The X kernel **assigns** the directional RHS slots, including zeros at wholly dry interfaces. The Y kernel **adds** its contributions with `+=`. Reversing the calls or making Y assign would discard X contributions. The arrays are therefore timestep workspaces with an ordering dependency, not independently interchangeable flux outputs.
 
-Sources: [driver order](../../src/triton.h#L2809-L2851), [X interface and wave construction](../../src/kernels.h#L72-L219), [X redistribution and RHS writes](../../src/kernels.h#L221-L298), [Y orientation](../../src/kernels.h#L352-L378), [Y wave/source correction](../../src/kernels.h#L397-L510), [Y accumulation](../../src/kernels.h#L553-L572).
+Sources: [driver order](../../src/triton.h#L2822-L2875), [X interface and wave construction](../../src/kernels.h#L72-L219), [X redistribution and RHS writes](../../src/kernels.h#L221-L298), [Y orientation](../../src/kernels.h#L352-L378), [Y wave/source correction](../../src/kernels.h#L397-L510), [Y accumulation](../../src/kernels.h#L553-L572).
 
 ## Cell update and Manning friction
 
@@ -64,7 +66,7 @@ Fixed mode initializes `global_dt` from `time_step` and bypasses both `compute_l
 
 `diag_dt_limiter` reports the adaptive decision; it does not choose the timestep. The diagnostic finds the local minimum in the existing timestep array, preferring an interior cell over a ghost cell on an exact tie and the lowest flat index within each class. A strictly smaller ghost value still wins. For multiple ranks its `MPI_MINLOC` follows the solver's `MPI_MIN` in the normal build and breaks rank ties by lower rank. Rank zero writes the actual step size and identifies clipping or dry fallback. Fixed increments produce no limiting-cell records.
 
-Sources: [local timestep kernel/reduction](../../src/kernels.h#L1006-L1052), [fallback interval](../../src/triton.h#L2694-L2716), [global timestep and diagnostic ordering](../../src/triton.h#L2757-L2794), [fixed/adaptive branch](../../src/triton.h#L2409-L2475), [print condition](../../src/triton.h#L2501-L2503), [initial square-root buffer](../../src/triton.h#L2070-L2074), [diagnostic tie-break](../../src/diagnostics.h#L225-L254), [rank reduction and record](../../src/diagnostics.h#L539-L579).
+Sources: [local timestep kernel/reduction](../../src/kernels.h#L1006-L1052), [fallback interval](../../src/triton.h#L2718-L2742), [global timestep and diagnostic ordering](../../src/triton.h#L2746-L2818), [fixed timestep setup](../../src/triton.h#L2433), [fixed/adaptive branch and print condition](../../src/triton.h#L2476-L2525), [initial square-root buffer](../../src/triton.h#L2094-L2098), [diagnostic tie-break](../../src/diagnostics.h#L225-L254), [rank reduction and record](../../src/diagnostics.h#L539-L579).
 
 ## Forcing semantics
 
@@ -77,7 +79,7 @@ Forcing is applied after the hydrodynamic cell update and before external bounda
 
 Hydrograph times are converted from hours to seconds. Runoff times undergo that conversion too, while rates additionally convert from per-hour to per-second and millimetres to metres. Spatial runoff IDs choose columns of the prepacked forcing array. Keep the sampling distinction when constructing inputs: the presence of time columns does not mean every forcing kind interpolates identically.
 
-Sources: [forcing order/index selection](../../src/triton.h#L2858-L2916), [point update](../../src/kernels.h#L890-L924), [runoff update](../../src/kernels.h#L942-L992), [unit preparation](../../src/triton.h#L847-L861).
+Sources: [forcing order/index selection](../../src/triton.h#L2878-L2934), [point update](../../src/kernels.h#L890-L924), [runoff update](../../src/kernels.h#L942-L992), [unit preparation](../../src/triton.h#L863-L891).
 
 ## External boundaries
 
@@ -92,7 +94,7 @@ Open-boundary mirroring copies interior H/QX/QY into exterior ghost cells; north
 
 For nonzero types, orientation factors write both inner and ghost states and select/sign the normal discharge component; corner handling is explicit. Type 1 uses endpoint branches and interval search with strict comparisons: do not infer a general interpolation-library contract for all equality/out-of-range cases from its name.
 
-Sources: [boundary placement checks](../../src/extbc.h#L204-L292), [kernel boundary selection](../../src/kernels.h#L1094-L1160), [type behavior and interpolation](../../src/kernels.h#L1169-L1258), [open mirroring](../../src/kernels.h#L1276-L1348), [driver precedence](../../src/triton.h#L2919-L2945).
+Sources: [boundary placement checks](../../src/extbc.h#L204-L292), [kernel boundary selection](../../src/kernels.h#L1094-L1160), [type behavior and interpolation](../../src/kernels.h#L1169-L1258), [open mirroring](../../src/kernels.h#L1276-L1348), [driver precedence](../../src/triton.h#L2935-L2964).
 
 ## Wet/dry enforcement and partition seams
 
@@ -100,7 +102,9 @@ SWMM exchange runs **before** `wet_dry`, so the latter sees final post-exchange 
 
 This is distinct from `update_cells` zeroing momentum below `hextra`. Moving coupling after wet/dry would leave exchange-written depths unchecked for a step and make partition-seam behavior inconsistent.
 
-Sources: [wet/dry and maximum depth](../../src/kernels.h#L687-L748), [seam correction](../../src/kernels.h#L761-L795), [coupling ordering rationale](../../src/triton.h#L2947-L2953), [post-coupling enforcement](../../src/triton.h#L3250-L3288).
+`swmm_substep` divides routing work inside the sewer engine call, not the shallow-water timestep. It does not recompute the surface CFL limit, refresh the diagnostic tie-break, or add surface flux, forcing, or wet/dry passes.
+
+Sources: [wet/dry and maximum depth](../../src/kernels.h#L687-L748), [seam correction](../../src/kernels.h#L761-L795), [coupling ordering rationale](../../src/triton.h#L2968-L2987), [SWMM call and post-coupling enforcement](../../src/triton.h#L3193-L3313), [engine substep source check](../../test/substep_source_check.py#L45-L83).
 
 ## Verification routes
 

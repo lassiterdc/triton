@@ -5,7 +5,7 @@ description: Select and preserve a surface or coupled checkpoint, understand sna
 tags: [checkpoint, restart, swmm, operations]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T17:26:41.427Z
+    at: 2026-12-12T06:18:14.124Z
 sources:
   - id: openwiki-source-34648547d88511ebf4f3016d
     resource: repo://src/config_utils.h
@@ -21,7 +21,7 @@ sources:
     resource: repo://test/coupled_resume_suite.sh
   - id: openwiki-source-d08c570a9c098cb2385720da
     resource: repo://test/unit/test_quality_resume.py
-generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
+generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
 ---
 
 # Checkpoint artifacts and coupled resume
@@ -83,7 +83,9 @@ Rank zero initializes SWMM, then attempts the selected snapshot for a positive c
 
 An absent snapshot takes exchange replay: each stored `(dt, exchange_q[])` record is passed through `swmm_step` to rebuild SWMM to the checkpoint. This cost grows with the prefix. Both paths still scan the exchange series; snapshot restore avoids SWMM stepping, not every operation proportional to history length.
 
-The V2 exchange header contains magic, node count, and stored `value_t` width. Validation checks completeness/magic before node count before width, rejecting legacy V1 rather than interpreting its third field as a width. Records must cover the requested time within the positioning tolerance. Missing files, incompatible headers, or incomplete history stop the operation. The accepted prefix is retained and any later/partial tail is removed before append. Header checks do not establish equality of all model settings or the identity/order of same-count coupling nodes; preserve those inputs rather than treating equal counts as a model fingerprint.
+The exchange log uses **SWM2** when `swmm_substep=0`: three 32-bit fields for magic, node count, and stored `value_t` width. **SWM3** adds a fourth 32-bit field, `coupling_flags`, whose bit 0 records `swmm_substep=1`. SWM2 reads as flags zero; both versions store the same `(dt, exchange_q[])` record layout. Validation checks completeness and magic first (legacy V1 is refused), then node count, width, unknown flags, and agreement with the running substep setting.
+
+Keep `swmm_substep` unchanged on resume. Snapshot and replay both use the same header validation and refuse a changed setting with `coupling_flags_mismatch`; forcing replay is not a bypass. After validation, the records must cover the checkpoint time within the positioning tolerance. The accepted prefix is retained and any later or partial tail is removed before append. Missing files or incomplete history stop the operation. This is not a fingerprint of every model setting or of same-count coupling node identity/order.
 
 When driven outfalls are active, both routes require compatible `outfall_stage.bin` and read one stage record per exchange record in the checkpoint prefix. A missing or incompatible stage journal or a short paired prefix refuses resume. Replay applies each recorded stage before the corresponding `swmm_step`; snapshot resume does not re-step. Both routes trim the stage file to the kept exchange count and use the final record's signed outfall discharge to restore the requested backflow rate held until SWMM steps again.
 
@@ -91,7 +93,7 @@ Optional captures are positioned by timestamp rather than exchange count. Both c
 
 After either successful route, rank zero reorders global node depths and every rank participates in `MPI_Scatterv`, including ranks owning no coupled node. This happens before device state construction. It prevents the first resumed exchange from using initialization's zero-depth sewer values. Whole-model restore guards use the global count, not rank zero's local count.
 
-Evidence: [restore routing and depth scatter](../../src/triton.h#L541-L616), [exchange validation and positioning](../../src/swmm_triton.h#L3103-L3274), [stage and capture positioning](../../src/swmm_triton.h#L3276-L3315), [snapshot output recovery](../../src/swmm_triton.h#L3612-L3647), [surface capture startup](../../src/triton.h#L2422-L2448), [held backflow broadcast](../../src/triton.h#L3386-L3394), [capture scanner and refusal](../../src/diag_log.h#L213-L303).
+Evidence: [restore routing and depth scatter](../../src/triton.h#L565-L643), [exchange header](../../src/swmm_triton.h#L77-L172), [validation and refusal](../../src/swmm_triton.h#L3209-L3280), [exchange and capture positioning](../../src/swmm_triton.h#L3336-L3405), [stage positioning](../../src/swmm_triton.h#L3282-L3322) and [tail handling](../../src/swmm_triton.h#L3407-L3435), [snapshot output recovery](../../src/swmm_triton.h#L3735-L3763), [capture scanner and refusal](../../src/diag_log.h#L213-L303).
 
 ## Snapshot decision table
 

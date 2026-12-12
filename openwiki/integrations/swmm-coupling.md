@@ -1,11 +1,11 @@
 ---
 type: integration
 title: Surface-sewer coupling contract
-description: Coupling-node selection, manhole geometry and rims, shared-cell exchange, interval scheduling, and driven fixed-stage outfalls.
+description: Coupling-node selection, shared-cell exchange, adapter cadence, optional SWMM routing substeps and flood accounting, and driven fixed-stage outfalls.
 tags: [swmm, coupling, hydraulics, mpi, conservation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T17:26:41.427Z
+    at: 2026-12-12T06:18:14.124Z
 sources:
   - id: openwiki-source-d44494ef3e497fea81240ef8
     resource: repo://CMakeLists.txt
@@ -21,6 +21,10 @@ sources:
     resource: repo://src/triton.h
   - id: openwiki-source-47ce21353e1f2c4629fd35a5
     resource: repo://test/coupled_resume_suite.sh
+  - id: openwiki-source-e986da68a11185a1505484bb
+    resource: repo://test/review_1b1_booking.py
+  - id: openwiki-source-441d62ebd8201cfbd330c293
+    resource: repo://test/substep_source_check.py
   - id: openwiki-source-c82914037a426374077d0a2b
     resource: repo://test/unit/test_coupled_cells_review.cpp
   - id: openwiki-source-58de73433e28ad47e92e203c
@@ -31,7 +35,7 @@ sources:
     resource: repo://test/unit/test_coupling_declaration.cpp
   - id: openwiki-source-56d2799c89ed33060f1c34bf
     resource: repo://test/unit/test_zero_node_refusal.py
-generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
+generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
 ---
 
 # Surface-sewer coupling contract
@@ -44,7 +48,7 @@ TRITON computes surface/sewer exchange on the ranks owning the coupled cells; ra
 
 A coupled binary with an empty `inp_filename` explicitly runs surface-only and warns on rank zero. In contrast, an `.inp` that resolves to **no coupling node** is rejected after SWMM input/start validation. It must not masquerade as a successful coupled run that never advances the sewer. The startup refusal names the declaration used and directs surface-only callers to omit `inp_filename`.
 
-Sources: [build switch/linking](../../CMakeLists.txt#L61-L98), [configuration fields](../../src/config_utils.h#L617-L622), [surface-only branch](../../src/triton.h#L495-L539), [zero-node refusal](../../src/swmm_triton.h#L2288-L2308).
+Sources: [build switch/linking](../../CMakeLists.txt#L61-L98), [configuration fields](../../src/config_utils.h#L632-L639), [surface-only branch](../../src/triton.h#L546-L563), [engine startup checks](../../src/swmm_triton.h#L2289-L2299), [zero-node refusal](../../src/swmm_triton.h#L2371-L2391).
 
 ## Declaring the coupled node set
 
@@ -60,7 +64,7 @@ List files contain one name per line, no header. Surrounding whitespace is remov
 
 The `.inp` reader strips from the first semicolon, splits whitespace with quoted-token handling, and recognizes case-insensitive section prefixes such as `[JUNC`, `[COORDINATE`, `[INFLOW`, and `[POLLUT`. It reads repeated sections rather than stopping at blank lines. Legacy classification first gathers pollutant names; a constituent matching a pollutant is not FLOW even if named `FLOW`. Otherwise a case-insensitive `FLOW` prefix qualifies, including `FLOWRATE`.
 
-Sources: [tokenizer and section reader](../../src/swmm_triton.h#L151-L292), [resolution/list format](../../src/swmm_triton.h#L303-L362), [runtime declaration selection](../../src/swmm_triton.h#L1833-L1871).
+Sources: [tokenizer and section reader](../../src/swmm_triton.h#L188-L281), [resolution and list format](../../src/swmm_triton.h#L283-L396), [runtime declaration selection](../../src/swmm_triton.h#L1916-L1954).
 
 ## Engine validation and slot ownership
 
@@ -68,7 +72,7 @@ Rank zero resolves every selected name against the started engine and refuses un
 
 The adapter calls `routing_setCouplingNodes` with the validated engine index order before stepping, replaying, or restoring, and aborts if registration fails. It documents ordinary external FLOW at a declared node as additive, not a change to the declared set. The snapshot handoff uses `routing_exportInflowNodeDepths` to fill the same coupled slots. `routing.c` is absent from this checkout; these are adapter/API contracts, not a verification of the engine's injection or export implementation.
 
-Sources: [engine checks](../../src/swmm_triton.h#L2225-L2286), [slot activation and FLOW disclosure](../../src/swmm_triton.h#L2315-L2345), [depth export handoff](../../src/swmm_triton.h#L3612-L3619).
+Sources: [engine checks](../../src/swmm_triton.h#L2308-L2369), [slot activation and FLOW disclosure](../../src/swmm_triton.h#L2398-L2433), [depth export handoff](../../src/swmm_triton.h#L3735-L3746).
 
 ## Grid placement, units, and rims
 
@@ -82,7 +86,7 @@ Default exchange rim depth comes from the engine's full depth, so a crown-raised
 
 With no `swmm_manhole_table`, `manhole_diameter` and `manhole_loss` apply to every selected node. A table replaces both constants for all nodes: one whitespace-separated `node diameter_m loss` row per selected node, with case-insensitive names, no header, and only blank or semicolon-leading lines skipped. Diameter must be finite and positive; loss finite and nonnegative. Duplicate, unknown, and missing rows are refused rather than filled from constants. Diameters above the cell size warn in either mode. The values follow their nodes to the owning ranks.
 
-Sources: [coordinate parsing](../../src/swmm_triton.h#L1873-L1919), [grid ownership](../../src/swmm_triton.h#L1991-L2052), [cell-index formulas](../../src/swmm_triton.h#L3697-L3706), [unit and rim helpers](../../src/swmm_triton.h#L600-L627), [engine rim/invert retrieval](../../src/swmm_triton.h#L2229-L2259), [DEM rims and exemptions](../../src/triton.h#L625-L722), [table validation](../../src/swmm_triton.h#L390-L531), [geometry selection](../../src/swmm_triton.h#L1932-L1953).
+Sources: [coordinate parsing](../../src/swmm_triton.h#L1956-L2003), [grid ownership](../../src/swmm_triton.h#L2074-L2133), [cell-index formulas](../../src/swmm_triton.h#L3820-L3829), [unit and rim helpers](../../src/swmm_triton.h#L628-L657), [engine rim/invert retrieval](../../src/swmm_triton.h#L2312-L2343), [DEM rims and exemptions](../../src/triton.h#L648-L747), [table validation](../../src/swmm_triton.h#L409-L561), [geometry selection](../../src/swmm_triton.h#L2015-L2036).
 
 ## Exchange law and shared-cell limits
 
@@ -98,7 +102,7 @@ Several nodes may occupy one surface cell. `build_coupled_cell_index` groups the
 
 A single-node cell takes the preserved single-node arithmetic path. Its tiny-depth clamp uses `EPS12` inside the `hextra` branch and books the exact removed cell volume. The several-node branch instead activates volume limiting only below zero; do not infer identical near-zero arithmetic between these paths.
 
-Sources: [flow cases, limiter and launch](../../src/swmm_triton.h#L3750-L3872), [cell grouping](../../src/swmm_triton.h#L639-L666).
+Sources: [flow cases, limiter and launch](../../src/swmm_triton.h#L3869-L3996), [cell grouping](../../src/swmm_triton.h#L666-L680).
 
 ## Gather, step, scatter, enforce
 
@@ -110,7 +114,19 @@ Lag `0` makes scattered depths available to the next surface step; lag `1` delay
 
 **Combination limits:** live collectives use `ENSIFY_COMM_WORLD`, but startup count/index gathers use `MPI_COMM_WORLD`. Dynamic repartition rebuilds generic arrays without rebuilding manhole ownership or coupling buffers; see [parallel execution](../architecture/parallel-execution.md).
 
-Sources: [configuration and interval bookkeeping](../../src/swmm_triton.h#L740-L857), [interval step path](../../src/triton.h#L2954-L3084), [default step path and halo ordering](../../src/triton.h#L3109-L3288), [startup communicator](../../src/swmm_triton.h#L2080-L2097), [repartition rebuild](../../src/triton.h#L3517-L3548).
+Sources: [configuration and interval bookkeeping](../../src/swmm_triton.h#L766-L905), [interval step path](../../src/triton.h#L2990-L3119), [default step path and halo ordering](../../src/triton.h#L3132-L3313), [startup communicator](../../src/swmm_triton.h#L2158-L2182), [repartition rebuild](../../src/triton.h#L3541-L3578).
+
+## Engine routing substeps and flood accounting
+
+`swmm_substep` and `swmm_book_surface_flood` each default to `0` and accept `0` or `1`. A coupled build validates them before checking `inp_filename`; a started engine receives both settings on rank zero after coupling-slot registration, before any step, replay, or restore.
+
+`swmm_substep=1` changes work **inside** `swmm_step` when routing is active. The engine source check requires one routing-limit calculation for the adapter-supplied duration, a split into `ceil(duration / limit)` slices when the limit requires it, and a final slice adjusted to the target routing time. TRITON still gathers one exchange vector and scatters one depth vector per adapter call; the number of engine slices does not change the coupling interval or add surface evaluations. With the switch off, the engine takes the direct routing path using the supplied duration.
+
+`swmm_book_surface_flood=1` separates the exchange by direction in SWMM accounting: positive exchange is external inflow to the sewer, and negative exchange (sewer return to the surface) contributes to Flooding Loss. The coupled node's flooding summary uses that return for volume, hours, and peak rate. Ordinary external FLOW at that node remains additive in the solve; booking it separately can change gross External Inflow and the printed Continuity Error (%) without changing net volume or hydraulic results.
+
+The engine-only booking review checks equal exported depths and `.out` node/link series, Flooding Loss against summed negative exchange, and invariant net `External Inflow − External Outflow − Flooding Loss`. Its cases include ponding and internal substeps, with and without ordinary FLOW at coupled nodes across the fixture set. They do not establish end-to-end behavior with adapter interval/lag or driven outfalls.
+
+Sources: [defaults](../../src/config_utils.h#L636-L639), [validation](../../src/triton.h#L522-L546), [engine handoff](../../src/swmm_triton.h#L2398-L2410), [substep source check](../../test/substep_source_check.py#L45-L83), [booking review checks](../../test/review_1b1_booking.py#L238-L316), [booking source mutations](../../test/review_1b1_booking.py#L337-L344).
 
 ## Driven fixed-stage outfalls
 
@@ -118,7 +134,7 @@ Sources: [configuration and interval bookkeeping](../../src/swmm_triton.h#L740-L
 
 The owner samples `DEM + h` when `h >= hextra`, otherwise the outfall invert. On a SWMM solve step the stages are reduced to rank zero after the manhole-flow gather and passed to the engine in model length units before solving. After the depth scatter, rank zero broadcasts requested backflow derived from the sign-corrected link flow. Positive sewer discharge leaves for open water and does not add surface water. For reverse flow the owner removes water up to what the cell can supply, applying the held rate on each surface step before wet/dry. The stage journal records each SWMM step; the surface balance distinguishes applied removal from the unmet backflow request.
 
-Sources: [list validation and stage rule](../../src/swmm_triton.h#L1181-L1255), [declaration activation](../../src/swmm_triton.h#L2712-L2738), [location and link validation](../../src/swmm_triton.h#L2742-L2888), [stage and flow adapter](../../src/swmm_triton.h#L2890-L2945), [backflow limiter](../../src/swmm_triton.h#L1289-L1309), [device and MPI ordering](../../src/triton.h#L3328-L3479), [balance terms](../../src/diagnostics.h#L487-L494).
+Sources: [list and location validation](../../src/swmm_triton.h#L2817-L2922), [engine link validation](../../src/swmm_triton.h#L2923-L3003), [stage and flow adapter](../../src/swmm_triton.h#L3004-L3059), [stage rule and backflow limiter](../../src/swmm_triton.h#L1319-L1350), [device and MPI ordering](../../src/triton.h#L3352-L3514), [balance terms](../../src/diagnostics.h#L487-L494).
 
 ## Startup and runtime failures
 
@@ -126,7 +142,7 @@ Before `swmm_open`, rank zero rejects input/report/output names exceeding `MAXFN
 
 Startup calls additionally close SWMM to flush its report and echo actual `ERROR {digits}` lines; per-line input errors also include the rejected following input line. A report that cannot be read produces an explicit diagnostic. Step failures do not close mid-routing through this startup-only path. Normal finalization closes exchange history, ends SWMM, writes its report, and closes it on rank zero.
 
-Sources: [path and startup checks](../../src/swmm_triton.h#L2176-L2216), [checked interval step](../../src/triton.h#L3048-L3055), [checked default step](../../src/triton.h#L3191-L3201), [abort behavior and finalization](../../src/swmm_triton.h#L2387-L2414).
+Sources: [path and startup checks](../../src/swmm_triton.h#L2266-L2299), [checked interval step](../../src/triton.h#L3072-L3079), [checked default step](../../src/triton.h#L3215-L3225), [abort behavior and finalization](../../src/swmm_triton.h#L2470-L2502).
 
 ## Tests and older README restrictions
 

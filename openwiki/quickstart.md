@@ -5,7 +5,7 @@ description: Build and launch the surface-model sample, find its outputs, and ch
 tags: [quickstart, navigation, build, simulation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T17:26:41.427Z
+    at: 2026-12-12T06:18:14.124Z
 sources:
   - id: openwiki-source-ed77bc20b48d193bace3dde6
     resource: repo://.gitmodules
@@ -37,7 +37,7 @@ sources:
     resource: repo://test/diagnostics_neutrality_suite.sh
   - id: openwiki-source-bdbd350f7b09dfbcb292e92a
     resource: repo://test/paraboloid.cfg
-generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
+generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
 ---
 
 # Quickstart and task routing
@@ -105,7 +105,7 @@ The comparator's required CTest fixtures schedule clean output, its simulation a
 
 The `BIT4BIT` name is not a guarantee of bitwise equality; consult [Regression, coupling, and resume verification](testing/regression-and-resume.md) for oracle limits, empty-output hazards, coupled-only tests and external benchmark requirements. No tests are claimed to have passed by this guide.
 
-For baseline-versus-candidate checks of diagnostic captures or coupling options, use the separate [diagnostics neutrality suite](testing/diagnostics-neutrality.md#provision-comparable-runs). It builds both revisions with a shared Kokkos source tree and runs a differential case matrix in a provisioned cluster allocation. It is not the local paraboloid smoke test.
+For coupled differential checks, use the separate [diagnostics neutrality suite](testing/diagnostics-neutrality.md#provision-comparable-runs) in a provisioned cluster allocation. Pass both `--baseline-sha` and `--test-sha`; the suite uses the same Kokkos source tree for both revisions. To focus on routing substeps and surface-flood booking, select `--cases N16,N17 --no-gpu` and use the [case-specific verification guide](testing/diagnostics-neutrality.md#sub-stepping-and-surface-flood-booking).
 
 ## Choose the next task
 
@@ -121,6 +121,8 @@ For baseline-versus-candidate checks of diagnostic captures or coupling options,
 | Launch multiple members in one MPI job | [Ensemble execution with Ensify](workflows/ensemble-runs.md) |
 | Declare coupled junctions or understand shared-cell exchange | [Surface-sewer coupling contract](integrations/swmm-coupling.md) |
 | Choose `swmm_coupling_interval` and `swmm_coupling_lag`; understand when they drain | [Gather, step, scatter, enforce](integrations/swmm-coupling.md#gather-step-scatter-enforce) |
+| Enable `swmm_substep` or `swmm_book_surface_flood` (both default off) | [Engine routing substeps and flood accounting](integrations/swmm-coupling.md#engine-routing-substeps-and-flood-accounting) |
+| Decode DSP1/DSP2 or interpret booked flooding in the SWMM report | [Optional diagnostic captures](workflows/outputs-and-diagnostics.md#optional-diagnostic-captures) and [SWMM report and replay artifacts](workflows/outputs-and-diagnostics.md#swmm-report-and-replay-artifacts) |
 | Set per-node manhole parameters or use DEM rims with node exemptions | [Grid placement, units, and rims](integrations/swmm-coupling.md#grid-placement-units-and-rims) |
 | Configure driven fixed-stage outfalls and interpret backflow | [Driven fixed-stage outfalls](integrations/swmm-coupling.md#driven-fixed-stage-outfalls) |
 | Preserve a checkpoint and choose coupled snapshot/replay recovery | [Checkpoint artifacts and coupled resume](workflows/checkpoint-and-resume.md) |
@@ -143,4 +145,5 @@ For baseline-versus-candidate checks of diagnostic captures or coupling options,
 - `cmake/util.cmake:23-121`: generated launch/build/test/clean helpers and sample symlink.
 - `input/paraboloid/paraboloid.cfg`, `test/paraboloid.cfg`, `test/CMakeLists.txt:1-12`, `test/CMakeLists.txt:65-89`: sample paths and CTest fixtures.
 - `src/config_utils.h:545-546`, `src/main.cpp:66-104`, `src/output.h:524-719`, `src/triton.h:2200-2403`: default output, runtime lifecycle and artifact scheduling.
-- `test/diagnostics_neutrality_suite.sh:2-33,104-125`: differential suite scope, cluster prerequisites, and matched source inputs.
+- `test/diagnostics_neutrality_suite.sh:25-65,109-129,1429-1446,1466-1497`: differential suite invocation, shared Kokkos tree, and focused case selection.
+- `src/config_utils.h:636-642`, `test/coupled_resume_suite.sh:401-434`: coupling option defaults and substep resume coverage.

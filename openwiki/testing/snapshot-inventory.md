@@ -5,7 +5,7 @@ description: How source-derived report and routing inventories, explicit triage,
 tags: [testing, swmm, snapshots, inventory]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T17:26:41.427Z
+    at: 2026-12-12T06:18:14.124Z
 sources:
   - id: openwiki-source-c26b636827b23cd5791d2bcb
     resource: repo://src/swmm_triton.h
@@ -23,7 +23,7 @@ sources:
     resource: repo://test/test_snapshot_inventory_closure_modes.py
   - id: openwiki-source-5a3e33c1d6c6fc2379101a5b
     resource: repo://test/test_snapshot_inventory_criterion_p.py
-generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
+generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
 ---
 
 # Snapshot inventory and closure checks
@@ -86,7 +86,11 @@ The committed inventory classifies `Outfall.fixedStage` as live but excluded: th
 
 The record also marks `DiagPath3`, `DiagStepRan`, and the test-only `DiagTestP3Neg`/`DiagTestP3Pos` as live but excluded. The generator describes them as capture-only step scratch: the flag is reset each step and gates reads of the per-step values; the heap pointer cannot be carried between processes. These are explicit triage decisions, not kills inferred by the ordered scanner.
 
-Evidence: [stage triage](../../test/inventory/regenerate_snapshot_inventory.py#L520-L524), [diagnostics triage](../../test/inventory/regenerate_snapshot_inventory.py#L1037-L1070), [scalar rows](../../test/inventory/snapshot_inventory.txt#L340-L343), [outfall row](../../test/inventory/snapshot_inventory.txt#L568), [stage replay](../../src/swmm_triton.h#L3159-L3164).
+The substep switch (`CoupledSubstep` and its dynamic-wave copy `SubstepDiagOn`) and `BookSurfaceFlood` are also explicitly excluded. Their inventory rationale is configuration, not serialized state: initialization reapplies the cfg after `swmm_open`. The exchange header checks substep compatibility separately; booking does not change the replay format.
+
+The substep capture sums, counts and per-node flags are excluded as scratch reset for the current `swmm_step` and consumed by capture getters. `LastCritNode`, `LastCritLink`, and `LastCritSet` are used to credit the step-limiting element within the same step. The booking-specific `CouplingFloodRate` array is populated and consumed within routing. A `LIVE / EXCLUDED` row records explicit triage of a candidate, not an instruction to add a snapshot payload field.
+
+Evidence: [stage triage](../../test/inventory/regenerate_snapshot_inventory.py#L520-L524), [scalar triage](../../test/inventory/regenerate_snapshot_inventory.py#L1037-L1150), [configuration and diagnostic rows](../../test/inventory/snapshot_inventory.txt#L332-L351), [critical-element rows](../../test/inventory/snapshot_inventory.txt#L389-L391), [dynamic-wave switch](../../test/inventory/snapshot_inventory.txt#L451), [outfall row](../../test/inventory/snapshot_inventory.txt#L580).
 
 Stream positions have a separate type-keyed `TFILE-TRIAGE` table. Its enumerator scans both global `TFile` declarations and `TFile` members in object types, rather than assuming all streams are globals. These are handle decisions, not `Object.field` payload entries. In particular, the committed `Fout` row admits continuity without storing a raw file offset: the recorded design derives output position from restored `Nperiods` and output-layout information. That row does not add a stream-position field to the snapshot payload.
 

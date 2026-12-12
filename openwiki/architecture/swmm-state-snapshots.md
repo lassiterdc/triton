@@ -5,7 +5,7 @@ description: How the coupled adapter restores engine state, positions binary out
 tags: [swmm, snapshots, serialization, restart, output]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T17:26:41.427Z
+    at: 2026-12-12T06:18:14.124Z
 sources:
   - id: openwiki-source-6e0be7200d0fd23df741e948
     resource: repo://src/diag_log.h
@@ -15,11 +15,13 @@ sources:
     resource: repo://src/triton.h
   - id: openwiki-source-47ce21353e1f2c4629fd35a5
     resource: repo://test/coupled_resume_suite.sh
+  - id: openwiki-source-00d2b7de9aba3fcc5bd415f0
+    resource: repo://test/inventory/snapshot_inventory.txt
   - id: openwiki-source-cb1ebd39e98464de24c55af6
     resource: repo://test/snapshot/test_quality_snapshot_review.cpp
   - id: openwiki-source-ae0d0317106a831f74289ee5
     resource: repo://test/snapshot/test_state_snapshot.cpp
-generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
+generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
 ---
 
 # SWMM snapshots and output continuity
@@ -34,26 +36,32 @@ The rank-zero adapter calls `output_flush()` before `snapshot_save()` so the sna
 
 A published snapshot takes precedence over same-checkpoint markers. Without one, `.part`, `.killed`, and `.failed` are not ordinary absence: the adapter renames `.part` to `.killed` if possible and keeps recognizing interrupted writes on later attempts. A `.failed` marker takes precedence over interrupted-write markers and normally stops; `swmm_snapshot_failed_replay=1` opts into full replay for that failure class only. A cut-off write instead reports an earlier published checkpoint when one exists.
 
-Sources: [save and retention](../../src/swmm_triton.h#L3325-L3404), [marker classification](../../src/swmm_triton.h#L3415-L3576).
+Sources: [save and retention](../../src/swmm_triton.h#L3477-L3527), [marker classification](../../src/swmm_triton.h#L3538-L3705).
 
 ## Restore handoff and refusal
 
 The adapter distinguishes the engine loader's `SNAPSHOT_ABSENT` result from any other load failure. Absence allows replay; an unusable snapshot stops. On a successful load the adapter exports coupled depths to TRITON, positions the exchange history without stepping SWMM again, and asks `output_positionForResume()` to position `.out` from the restored period count (`Nperiods`). If output positioning fails, it reports `OutputMismatch` and refuses replay: replaying the prefix now would double-apply it to restored state.
 
-Sources: [load result and binary-output handoff](../../src/swmm_triton.h#L3580-L3647), [driver resume decision and initial depth scatter](../../src/triton.h#L550-L615).
+Sources: [load result and binary-output handoff](../../src/swmm_triton.h#L3706-L3763), [driver resume decision and initial depth scatter](../../src/triton.h#L578-L640).
 
 ## Journals are not engine snapshot fields
+
+The adapter reapplies `swmm_substep` and `swmm_book_surface_flood` on each engine open, before stepping, replaying, or restoring. The maintained inventory classifies both as configuration rather than serialized state. The exchange journal uses the same `SWM2` header with substepping off and uses `SWM3` with a substep flag word when it is on. Both resume routes validate that flag and refuse a mismatch with `coupling_flags_mismatch`; booking mode is not encoded in the exchange header. `DSP2`, the substep-mode step capture format, is also an adapter journal format, not an engine snapshot version.
+
+Sources: [engine setters](../../src/swmm_triton.h#L2398-L2410), [inventory classifications](../../test/inventory/snapshot_inventory.txt#L332-L336), [exchange header](../../src/swmm_triton.h#L76-L171), [mode refusal](../../src/swmm_triton.h#L3230-L3279), [step capture layout](../../src/swmm_triton.h#L928-L939).
 
 Both resume routes position declared SWMM diagnostic capture files at checkpoint time after validating and positioning exchange history. These files resume by retaining complete records through the checkpoint and appending; that operation is separate from `.out` positioning.
 
 When driven outfalls are active, the adapter retains exactly as many complete `outfall_stage.bin` records as the validated exchange history and refuses a mismatch. It reconstructs held backflow from the last retained record's signed outfall flows. Initialization broadcasts those rates to the ranks so they can use them before the first new SWMM step.
 
-Sources: [capture and outfall positioning](../../src/swmm_triton.h#L3263-L3315), [held-rate broadcast](../../src/triton.h#L3386-L3394), [capture log contract](../../src/diag_log.h#L18-L28).
+Sources: [capture and outfall positioning](../../src/swmm_triton.h#L3399-L3436), [held-rate broadcast](../../src/triton.h#L3413-L3418), [capture log contract](../../src/diag_log.h#L18-L28).
 
 ## Evidence and test boundaries
 
 Focused snapshot fixtures use clobber-before-restore bit comparisons and check short-output refusal and final trailer length. A separate quality fixture checks routed and route-less cases and emission under both `IgnoreQuality` settings. These assertions document expected behavior; they do not replace verification of the missing engine implementations. The coupled resume suite separately compares rasters, exchange history, and `hydraulics.out` against uninterrupted runs. Its diagnostic cases also require and byte-compare the enabled captures.
 
-Sources: [state round trip](../../test/snapshot/test_state_snapshot.cpp#L183-L287), [output fixtures](../../test/snapshot/test_state_snapshot.cpp#L837-L857), [quality fixture](../../test/snapshot/test_quality_snapshot_review.cpp#L202-L244), [coupled comparisons](../../test/coupled_resume_suite.sh#L105-L136), [capture resume cases](../../test/coupled_resume_suite.sh#L374-L394).
+The substep case checks both restart routes with `swmm_substep=1`, including byte equality of the `DSP2` capture, and requires both routes to reject a restart of that checkpoint with `swmm_substep=0`.
+
+Sources: [state round trip](../../test/snapshot/test_state_snapshot.cpp#L183-L287), [output fixtures](../../test/snapshot/test_state_snapshot.cpp#L837-L857), [quality fixture](../../test/snapshot/test_quality_snapshot_review.cpp#L202-L244), [coupled comparisons](../../test/coupled_resume_suite.sh#L105-L139), [capture and substep resume cases](../../test/coupled_resume_suite.sh#L374-L434).
 
 See [checkpoint and resume](../workflows/checkpoint-and-resume.md) for recovery, [snapshot inventory](../testing/snapshot-inventory.md) for field coverage, and [regression and resume testing](../testing/regression-and-resume.md) for end-to-end checks.

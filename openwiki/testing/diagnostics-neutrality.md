@@ -5,15 +5,17 @@ description: Compare matched baseline and candidate builds for hydraulic neutral
 tags: [testing, diagnostics, neutrality, swmm, mpi]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T17:26:41.427Z
+    at: 2026-12-12T06:18:14.124Z
 sources:
+  - id: openwiki-source-af9f40867bb6be2ed0afa556
+    resource: repo://test/coupled_case_substep/swmm/hydraulics.inp
   - id: openwiki-source-47ce21353e1f2c4629fd35a5
     resource: repo://test/coupled_resume_suite.sh
   - id: openwiki-source-a10179da0c454e427bfbac09
     resource: repo://test/diagnostics_neutrality_suite.sh
   - id: openwiki-source-6e9b08714fd32f7ba56cec6f
     resource: repo://test/neutrality_compare.py
-generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
+generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
 ---
 
 # Diagnostics neutrality and differential verification
@@ -39,5 +41,10 @@ Select a subset with `--cases`, set the larger rank count with `--np-big` (defau
 - **N15 — DEM-rim exemptions:** with DEM rims enabled, select a node whose DEM and SWMM rims differ and observe that only its column differs at the first exchange divergence. The below-invert variant must be refused without the exemption before a successful exempted run can count as evidence. Test-only builds that ignore the list or exempt all nodes challenge the must-differ and per-node log checks.
 
 For N13–N15, cross-rank-count byte comparisons of the changed hydraulics are interpreted only if the unchanged control agrees across those rank counts. A control that disagrees produces a `REPORT`, not proof about ownership; the same-rank and feature-specific oracles still apply.
+
+## Sub-stepping and surface-flood booking
+
+- **N16 — SWMM sub-stepping:** The CPU single-rank arms use the fixed coupled case with `test/coupled_case_substep/swmm/hydraulics.inp` overlaid (`ROUTING_STEP 0.25`, `VARIABLE_STEP 0.75`), so SWMM can need more than one routing step per TRITON step. The disabled arm must match the baseline byte for byte under the coupled comparator. With `swmm_substep=1`, the oracle instead requires an SWM3 exchange header with flags 1, complete DSP2 records with at least one multi-substep record, and a SWMM clock within tolerance of every TRITON step stamp. The positive `.out` period count must stay unchanged; the report's Average Time Step must be below the mean TRITON step. The comparator must reject a no-op setter and a loop that advances by the full SWMM step limit on each substep.
+- **N17 — surface-flood booking:** Runs on/off pairs on one CPU rank: the base case with sub-stepping off and the N16 variant with it on. For each pair, `H`, `QX`, `QY`, `MH`, the exchange file, and SWMM `.out` timestamps and node/link series must be byte-identical. The report's Continuity Error must parse in both arms but need not match. The on-arm Flooding Loss must agree at printed precision with both the summed negative exchange volume ($\sum_{q<0}-q\,dt$) and the Node Flooding Summary total for J1 and J3. The oracle rejects insufficient exchange volume or an off arm already accounting for the exchange. The base-case negative control books the exchange as External Outflow instead and must fail.
 
 Related: [SWMM coupling](../integrations/swmm-coupling.md), [regression and resume](regression-and-resume.md), [checkpoint and resume](../workflows/checkpoint-and-resume.md), [outputs and diagnostics](../workflows/outputs-and-diagnostics.md).

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bbbf46b65684279e771fb78c853c3e44994cab5f24a3cd343b52ed0820d8fcdc",
+  "pageVersion": "sha256:9f805ababa646d25db13addf675fae17a507e2c633338f3f5152ec151133062b",
   "claims": [
     {
       "id": "claim_d46759721c2c400ebd8338cb41b5e90f",
@@ -139,15 +139,15 @@
       "statement": "The standalone resume suite copies the checked-in coupled fixture, derives checkpoint indices from its config, and uses hard-coded MPI launch commands with matching rank counts. It compares completed serial and eight-rank resumes and separately checks sixteen-rank completion, degraded startup refusal and invalid resume inputs.",
       "evidence": [
         {
-          "resource": "repo://test/coupled_resume_suite.sh#L142-L226",
+          "resource": "repo://test/coupled_resume_suite.sh#L146-L230",
           "version": "repo-lines-v1:sha256:48d95060b80878902dd421df70096a0c46cdc1ec18d46c04f5b3df23f9c286ba:eyJzZWxlY3RlZExpbmVDb3VudCI6ODUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlZDVmOGEzNmViMTg4M2RiNWI0N2Y1NzgxYjYxOWI1YTA1M2Y1MjU3Yzc4N2UxMzZkZTdlZmI3NDMxNmUwMzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NjlkMjM3Y2Q0MjBiOWQzOGI5ODFhMGE0ZjY3NzAxOTBhNGE4M2RjYTFmZTU2YzRmNWJhMWUyY2JjMGVmNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiMjNlZWYxZjUxMmQ0ZjBmMmEyOGY2YzIzMWU5NjkwNTY1NWFkZWYwMDY0MzExNzNjNWJjZDVjOGI4NGYxNmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg1ZGM5Nzc1MzYyNDM1ZWMxOGY2ZjY1YzVjN2EyZTI5NGJlMGJjZWNiYzAwMjE0MGQ0Mjg2ODlhNTJmYTFlYTYifQ"
         },
         {
-          "resource": "repo://test/coupled_resume_suite.sh#L228-L295",
+          "resource": "repo://test/coupled_resume_suite.sh#L232-L299",
           "version": "repo-lines-v1:sha256:b276a01b277470af4fe8575725d090f98b4936f89aa6c3da48f00446f42ff708:eyJzZWxlY3RlZExpbmVDb3VudCI6NjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxMzk5OWIyMTNkZWMwODU1YjIwNTYwNjU4NjdiOGU5OGViMzc5NThjODJhZDViMzY3ZmZlNTFlNzFlYjYwZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4MTNmMWY4MTM0NWNkZjY3YTI3YjgyOWRlNGZlYTEwMTRlNzc5MjM4ZDhlYmYzMWEyNDYxOWIyNmZjNjY2OGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0OTFiZWMyM2E0NGE3ZTZlOTMwYzkwNmM3ZmVmMWEyMWQ0ZjAzNzI2NGNkM2RiZWQ5MzcwMWY1YTU2ODdiZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3N2E1MGRiMDE0ZGVhNzY5ODE4ODViMjdkYjI2NTVlNjVjY2Y3ZGJjNWU0ZDg4YzQyZGM4YTE3YTc2NzMwN2UifQ"
         },
         {
-          "resource": "repo://test/coupled_resume_suite.sh#L51-L137",
+          "resource": "repo://test/coupled_resume_suite.sh#L55-L141",
           "version": "repo-lines-v1:sha256:d09c9ee56d601350c445da87e68d62cbbc746d4ea4c8d16294d0bad2f0e3ea22:eyJzZWxlY3RlZExpbmVDb3VudCI6ODcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhZDQzNzVhNDg0MWY1OTcyOWY5NjY5MTNjMjFmZDdkYjNhNDVjMzI3NmQzZTlmOTgzNWJiZTNhZGE2ZTgyNGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3OTQ1YzkxZDM1MDcwYWU5NWFiNzM4YzRlNjA2Zjk0MmU3NzkzNTAyYTRiNWE5MWM4YWFjZmVlNjkyYzU5YWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4OGNhYTUyYmExZjczOTAwMjcyZjMyZDkyMjFmOGFjOGI0ZmRjY2VjNjRhNzlmZWVjY2U2ZDg3YmJlZDU5NjcifQ"
         }
       ]
@@ -157,11 +157,11 @@
       "statement": "The standalone suite checks the exact 17-column performance schema, nested timers and rounded accounting separately from a captures-on matrix that requires all ten artifacts and compares them byte for byte after snapshot or replay resume.",
       "evidence": [
         {
-          "resource": "repo://test/coupled_resume_suite.sh#L105-L118",
+          "resource": "repo://test/coupled_resume_suite.sh#L109-L122",
           "version": "repo-lines-v1:sha256:83c9f6fbd986206bc79b408d619369c2e6f859e0ddb0654bc0e2929ebd917bf1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjYWMyZDQ3MjJjZGI3NzQxZmUxNmUwNzdjZThiNmQ2ZjJiZWQzNTc2ZDBlZWVmYjFkMDgwYWI5NDgzOTJkOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZiYjkzZmIzNGRlNTcwM2U3ODI4NGUwYjA2M2U1YzBmNTExOTk0NTM1ZGY0MWUwYTdiYWRlZTE5YjhiMDlkNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZjMmFiMTI2ZjQxYzMzYTBiNDdiZDdhNTU1MjhlYjkyNzU1M2M5NjEzMmJhY2UwY2RiOTU2MjQ3Njg3MWYxMjMifQ"
         },
         {
-          "resource": "repo://test/coupled_resume_suite.sh#L297-L394",
+          "resource": "repo://test/coupled_resume_suite.sh#L301-L398",
           "version": "repo-lines-v1:sha256:87f5ee13566cbf43ca93a2e8d9f3bc0d7631a84d7c7386e150534fd38a446632:eyJzZWxlY3RlZExpbmVDb3VudCI6OTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1Njc4ZDAyMjVjOTZkYjI2NDIyYThlY2I3N2JkMzg3MTI5YWRhN2E3YWJlZTVhN2VjYjY3NmJiN2IwNTc4Y2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2NDUxYWQ1ZmExMTk1ZmE4MjgxMmIyMjBhYjU2M2FmMmQ3NTRkYjU3ZTA4MDA4YmM0ZmZjZGI1YWFhZDE0OTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyZWZkMGVhZWU1Y2FlMzMyZTAxNjU0N2M0YmFlODZmM2U4OTNhOTE1NTY5ZTg5Nzc1ODQ0MjMyYjI5ZDczODQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxYWE3OTgyOGM3YzVlZWMzNDU4ZTA1YTUxNjQ2NDUxOWQzYTllYzZmNGEzZmNiYThkNjIyOTNmODBjZGY3YmUifQ"
         }
       ]
@@ -185,7 +185,7 @@
       "statement": "The standalone T1 consistency test, called by neutrality case N2, compares independently derived capture timestamps, counts, values and units; full mode adds restart parity, partial-record recovery and capture-off checks.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L377-L389",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L381-L393",
           "version": "repo-lines-v1:sha256:aca60460f098d4fd0c456f4f86291c2678062e1f3cf11c9f9229ad329f8fa66d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkMzUxMmZlYTdlNTJlOWE5N2FiMjRmODYyNmYxMDg4MDc1MjBlN2FmZTZhM2Q4NjliOTk2Zjk2OGU1ZWVkZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2ZjBhNzk2MDRhZWU0ZWMyMjNiNzQ3NzA1ZDYzZGNhOGRmMzUxMmE5MzA4OTMwMWYzZmZmMGVhZWQ0MzE4ZjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2ZmM0YjYzNjk0ZjVkYmMxYTM4Y2QwODFlMGQ3NWRjOTViNGVkZDY0YTQxODYzZTU0ZDcxMGYxMmMwYWJhNTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1MmU2NTQ5OGQwNzgwYTllYjRhYjg4ODE1YzgwMmM4YWU5NjBjNzVhMTQwYjk3MDdmODc3YzU2OGFmNzQ4OGYifQ"
         },
         {
@@ -193,10 +193,48 @@
           "version": "repo-lines-v1:sha256:d5dcfcd5079f8ae364af3c0daf028fe43631fb312b80468ce88830f52906b9c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmYTY0Y2MxZTVmZjI1ZTNmOGM2MGZkODVmNDk3YjM4NTViMGIxNzAwY2IyZjkyZDgyNTc1MzRiODgxNjc1NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxYzUzNDZiNjI5ZGQyMjc5ZTIxYzRlMzM2ZjhjZTRmYjI2ZDllZmFkMTE3MjBhZGY4MDNjODYwY2Q0ZjI4MDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4YjNkMThkZmI4NTY0MmY1YzdhYzlkMDBiMTI3ZDAwMmYyMGI1N2I4YjdjMjdhNmE3OTYwYjIwMDQwMWI1ZDYifQ"
         }
       ]
+    },
+    {
+      "id": "claim_8780e8c5c609420cad3e21d85ebf27a9",
+      "statement": "Coupled-resume section I uses  a single-rank substep variant run with step capture, checks both snapshot and forced replay routes for clean-run hydraulic and DSP2 byte parity, and requires nonzero exit with coupling_flags_mismatch and no completion banner when the checkpoint is resumed with sub-stepping disabled by either route.",
+      "evidence": [
+        {
+          "resource": "repo://test/coupled_resume_suite.sh#L401-L434",
+          "version": "repo-lines-v1:sha256:55572b4116541500a8d420468deaace673e6835fca881cdc0ac85467e4697a84:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhNDk4MDVkNDQ2OTI1YTkzOGNjMmMwYjBkZGE1NDJkNWUwYTEyMTkwZjFkNTUzYjRhNDZkYTEzNWU3ZTc4YmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxMTdmYTAwNmJhOTIwODUwMGIyOTMwY2U2OWNiZGU0MzZjNjQ3YWZhOTE3Y2I3Mzk2YTliYzkxMTFhNDZkZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4ODA4ZmZjOTA2OGI5Y2NkZmEwNDU1NzRlNGQxOWYyYjcxNDY2MTcyZDgyNmE0MjdkNGZlMWM2MmEzNDZiZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3NTgyNGY4MGM4OTdiZDM5ZjJhYTEyZjYyMGE4YjQ1NTM3NjMzMjk2YTRlZjA1Zjc2ZWE4ZDgyYmI5ODJmMmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_67a30e5d28fd461e842eac52908f668f",
+      "statement": "The standalone substep source check needs no build and verifies its source predicates against deliberately broken text before trusting them.",
+      "evidence": [
+        {
+          "resource": "repo://test/substep_source_check.py#L2-L24",
+          "version": "repo-lines-v1:sha256:7569b66b8f071f1ac0fddf3a32e86a98c2ece68e3dc7c49bcba5d652cdf8f26d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmMWFjNmI2YTQ0NWYyMjAwOTNkNTU5NjJhYmIyYTg1MTQwODNjMDJlMDc2NzUxODMzOGQ1YzQ2NWI0NzBkN2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzMDNlY2RkNGE0ZDEwZjE5YzczZmQ0MmZkMTI0MzdmZDMzNTRhODI2ODE2MDVkYTUyNTVhOTdhMzkwNjhkYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2ODJjYmRiNGM4YjA3NTE4YmY0ODZjNTg5OTBmYzM5MTc4M2FhMjBhOTE2YmZiMjdhZDIxMWViMWQ1YzM2NDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwOGU0MjM0MWY3MzUzNzFhNWU2ZTBkN2JmYmVkM2Q4MzBlYmE4ZWZmODhhOTdlOWQxMWEzOWE0ZTE3MWJmMGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1fa4579c00f24e36a906b410ee68ffe6",
+      "statement": "The standalone substep and booking engine reviewers compile SWMM-only GCC drivers, compare to a Git baseline, and exercise engine mutations without building TRITON or using MPI or Kokkos; the booking reviewer also tests the N17 comparator with synthetic outputs.",
+      "evidence": [
+        {
+          "resource": "repo://test/review_1a1_substep.py#L4-L30",
+          "version": "repo-lines-v1:sha256:be3d9ab989bd81c20f65ceeb4ff3d69938fa939a12fc7453354526ec89aaf114:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyZjAxMjhjZTZmZWZiNDkyMDU1NTE3Nzg3ZjY5MDU4YWMyNDE3MzdkNTRiY2Q3OGU2YjY3YmYyMmM0ODYwMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4NTgwMjBhOTA1YTgzODkzZmYyZDk2ZDZjZTczZTZhNmQ4NjVmMTQ1N2FkZjAyZDYwMjI4MDNhYmZiYzNkNzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyNTkyYTY4MzYwMzRiNDY4ZmZjODA0YTViM2I2YjgyYmZhMTUzNGUzNjhjMTlkMmQyNWUzMDAxOWIxMDkyMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUwNjM4YjlmNTY0MGYzOWM5ZjVmZjlkNDdkOGZjMzY2Y2Q5YWNmNjYxZGZmNDdlY2MyMjcyNGNlNjVmNjhiNjAifQ"
+        },
+        {
+          "resource": "repo://test/review_1b1_booking.py#L347-L352",
+          "version": "repo-lines-v1:sha256:c89bddffde909fc808f8ebad9f0b50a716e05c2ae82c5e92b23c2cf254c775c3:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjlhMzViMDQ4YjI3MWMwZDhmMjkxOGM4MWMxYjYxNGRjYWRjMTY2ZDg3ZjliMDA5OWUxNDliNThlZmMwZWEzNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjY3NTUyNjIxYmMzOGNkYTI4ZmQwMDlmMjFjZTBiN2FjYTU1ZDJmY2MxOWI3NDg1MWI2NzZmMmQ3YzA5YjliMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDNkMTcxZGU3NTQzMWEwMjFhMGQ5NGZhNzZmYWJmMGQ3MTM5Yzg5OGMxYTBiNDRiNDNjYTYwOTAzZmExYjg0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTE1NmRlNTMwNGUxNzdlNDE3NjAxN2RjMThiZjRmYWY4NTkzMDFkMWY5Mjk3ZWI5ZTAwN2QzZTczYTUwOGZiNyJ9"
+        },
+        {
+          "resource": "repo://test/review_1b1_booking.py#L4-L27",
+          "version": "repo-lines-v1:sha256:e0cdbc9bb70f4960f9ff73627d57c902e7cee592e0854745da0bbd18782f0902:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3ZWQ2YjM3M2JjMzJhMWE4MDc4MTY0NzE5NjQyODgyZjUzOTQ2OTU3ZWFlMGQ0NTkwNGI3ZTJhYWE4NWZkYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4NTgwMjBhOTA1YTgzODkzZmYyZDk2ZDZjZTczZTZhNmQ4NjVmMTQ1N2FkZjAyZDYwMjI4MDNhYmZiYzNkNzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjMTNjMWViYjQwZDQzMjZmYjY5MThlMDIwYTAwNTMyYmY4ZDFjYzU2YjRhOGUzMjdiY2E2MThlY2MxMjEyZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUwNjM4YjlmNTY0MGYzOWM5ZjVmZjlkNDdkOGZjMzY2Y2Q5YWNmNjYxZGZmNDdlY2MyMjcyNGNlNjVmNjhiNjAifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T17:26:41.427Z"
+    "at": "2026-12-12T06:18:14.124Z"
   }
 }

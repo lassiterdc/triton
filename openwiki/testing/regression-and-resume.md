@@ -5,7 +5,7 @@ description: Build gates, fixture ordering, focused CTest entrypoints, and stand
 tags: [testing, ctest, swmm, restart]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T17:26:41.427Z
+    at: 2026-12-12T06:18:14.124Z
 sources:
   - id: openwiki-source-8a69e9dd86720528c61788e4
     resource: repo://cmake/util.cmake
@@ -19,12 +19,18 @@ sources:
     resource: repo://test/diagnostics_neutrality_suite.sh
   - id: openwiki-source-83cd1e3fd74a62467366891d
     resource: repo://test/inventory/CMakeLists.txt
+  - id: openwiki-source-87beb579fac0ea88353a3e5e
+    resource: repo://test/review_1a1_substep.py
+  - id: openwiki-source-e986da68a11185a1505484bb
+    resource: repo://test/review_1b1_booking.py
   - id: openwiki-source-0b10da7888a2bce763889ee3
     resource: repo://test/snapshot/CMakeLists.txt
   - id: openwiki-source-cb1ebd39e98464de24c55af6
     resource: repo://test/snapshot/test_quality_snapshot_review.cpp
   - id: openwiki-source-ae0d0317106a831f74289ee5
     resource: repo://test/snapshot/test_state_snapshot.cpp
+  - id: openwiki-source-441d62ebd8201cfbd330c293
+    resource: repo://test/substep_source_check.py
   - id: openwiki-source-c0c9e3840da0f06d67f05b32
     resource: repo://test/test_swmm_guard_predicate_closure.py
   - id: openwiki-source-067d862a7f99c83abd27847f
@@ -39,7 +45,7 @@ sources:
     resource: repo://test/unit/test_quality_resume.py
   - id: openwiki-source-56d2799c89ed33060f1c34bf
     resource: repo://test/unit/test_zero_node_refusal.py
-generated: { by: "omp", at: "2026-12-02T17:26:41.427Z" }
+generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
 ---
 
 # Regression, coupling, and resume verification
@@ -128,6 +134,11 @@ Focused commands from a configured build directory include `./triton_ctest.sh -L
 
 Evidence: [guard assertions](../../test/test_swmm_guard_predicate_closure.py#L193-L390), [return-code predicate and controls](../../test/test_swmm_return_codes_source.py#L64-L119), [inventory registration](../../test/inventory/CMakeLists.txt).
 
+The substep and booking review scripts are standalone, not CTest entries:
+
+- `python3 test/substep_source_check.py .` checks source predicates for the routing guard and legacy off path, step division and final clock landing, capture guards, and file-format selection. It first checks that deliberately broken source text trips the predicates. No build is required.
+- `python3 test/review_1a1_substep.py` and `python3 test/review_1b1_booking.py` build small SWMM-only drivers with GCC and use Git for the baseline engine. They exercise exchanges, reporting, and deliberately changed engine builds without MPI, Kokkos, or a TRITON executable. The booking reviewer also feeds synthetic outputs to the N17 comparator; those checks distinguish an allowed change in printed Continuity Error from missing fields, incorrect booking, and altered node output.
+
 ## Standalone coupled-resume suite
 
 `test/coupled_resume_suite.sh <path-to-triton.exe> [suite-dir]` is not registered in CTest. It copies the checked-in `test/coupled_case/` (DEM, initial depth, inflows and exterior boundary, SWMM model and `swmm/dats/` input), creates the executable symlink under each case's `build/`, and derives checkpoint numbers from the run duration and print interval. The same fixture is used by the [diagnostics neutrality suite](diagnostics-neutrality.md).
@@ -140,10 +151,11 @@ MPI legs use `mpirun --allow-run-as-root --oversubscribe`, not CMake's `RUN_COMM
 | D–F | Sixteen-rank completion and a nonempty report, **not** a resume; missing `swmm/dats/` must produce nonzero exit, `swmm_open` error 361, and a nonempty report; missing/V1 replay logs and truncated snapshots are checked by diagnostic text. |
 | G | Exact 17-column `performance.txt` header; SWMM residual and timer nesting, rank-zero positive solve time, zero `DIAG` with captures off, and per-rank accounting at printed precision. The accounting identity is a format check, not proof of timer attribution. |
 | H | Captures-on quarter-run snapshot and forced replay at one rank; snapshot at eight ranks. In addition to comparing hydraulics, the oracle requires all ten clean capture artifacts and byte-compares them to the resumed files. |
+| I | Single-rank run on the substep variant with `swmm_substep=1` and step capture enabled. Quarter-run resumes must announce snapshot and forced replay respectively and match the clean hydraulics and `swmm_step_diag.bin` bytes (DSP2). On each route, resuming that checkpoint with `swmm_substep=0` must exit nonzero, log `coupling_flags_mismatch`, and not reach `Simulation ends`. |
 
 The comparator requires `Simulation ends` in the resume log before reading the recursive `bin/` raster tree, exchange replay side-file, and SWMM `.out`. This blocks the simplest copied-tree false pass after startup failure. Unlike the quality test, it does not delete cloned report/node outputs or assert that the binary was rewritten.
 
-Evidence: [fixture and comparators](../../test/coupled_resume_suite.sh#L51-L137), [checkpoint matrix](../../test/coupled_resume_suite.sh#L142-L226), [completion, refusal and timers](../../test/coupled_resume_suite.sh#L228-L370), [capture parity](../../test/coupled_resume_suite.sh#L372-L394).
+Evidence: [fixture and comparators](../../test/coupled_resume_suite.sh#L51-L137), [checkpoint matrix](../../test/coupled_resume_suite.sh#L142-L226), [completion, refusal and timers](../../test/coupled_resume_suite.sh#L228-L370), [capture parity](../../test/coupled_resume_suite.sh#L372-L394), [substep parity and mismatch controls](../../test/coupled_resume_suite.sh#L401-L434).
 
 `test/test_t1_capture_consistency.py SRC EXE NP full|quick` is another standalone entrypoint, called by neutrality case N2. It cross-checks timestamps, aggregate/per-node sums, non-convergence counts, link-flow units and exchange-side-file counts rather than relying on clean/resumed byte equality alone. Full mode adds capture-off, snapshot and replay comparisons plus recovery from partial records. Restart parity asks whether resumed output matches uninterrupted output with the same configuration; neutrality asks whether enabling capture changes the hydraulics.
 
