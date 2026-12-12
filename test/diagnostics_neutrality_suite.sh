@@ -17,6 +17,9 @@
 # model test/coupled_case_substep/swmm/hydraulics.inp laid over a copy of test/coupled_case/.
 # Case N17 (cfg key swmm_book_surface_flood, booking of the coupled surface exchange by its direction) runs the
 # base case with swmm_substep=0 and the N16 variant with swmm_substep=1, each with the key on against off.
+# Case N18 (the driven-outfall exchange under swmm_substep=1) runs the variant model
+# test/coupled_case_driven_outfall/swmm/hydraulics.inp laid over a copy of test/coupled_case_outfall/ with
+# both outfalls driven. Case N19 (the conservation bound) runs the N16 variant with swmm_substep=1 against 0.
 #
 # A byte difference in a hydraulic output at any case reclassifies the failing capture as possibly
 # hydraulics-affecting: the merge stops until the developer rules. The suite reports it and never
@@ -40,7 +43,7 @@ set -u
 THIS=$(readlink -f "$0")
 REPO=$(cd "$(dirname "$THIS")/.." && pwd)
 BASE_SHA=""; TEST_SHA=""; GPU_FLAGS_FILE=""; CPU_FLAGS_FILE=""; WORK=""; KOKKOS_DIR=""
-CASES="N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17"; NP_BIG=8; NO_GPU=0; KEEP_GOING=1; SEC_FLOOR=0.05; BUILD_ONLY=0; N6_PART=all
+CASES="N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19"; NP_BIG=8; NO_GPU=0; KEEP_GOING=1; SEC_FLOOR=0.05; BUILD_ONLY=0; N6_PART=all
 while [ $# -gt 0 ]; do
   case "$1" in
     --baseline-sha) BASE_SHA=$2; shift 2;;
@@ -1490,9 +1493,75 @@ case_N17() {
     $CMP "$NEUT" booking-check --off "$N17_OFF" --on "$N17_ON" --nodes J1,J3
 }
 
+# ------------------------------------------------------------------ N18: the driven outfall's exchange under swmm_substep=1
+# With swmm_substep=1 SWMM steps each driven outfall's link several times inside one TRITON step. TRITON removes the
+# exchange (q_out times the step) from the outfall cell, so q_out must be the volume SWMM moved through the link over
+# all the sub-steps divided by the step, and not the last sub-step's rate. The variant model sets ROUTING_STEP 0.25 and
+# VARIABLE_STEP 0.75 (as N16 does) so every step holds several sub-steps. The pair is the swmm_substep=1 run with the
+# per-sub-step capture and the swmm_substep=0 run, both with O1 and O2 driven; `driven-check` asserts: (a) for each outfall
+# the volume the per-sub-step capture holds equals q_out x dt summed over outfall_stage.bin, within 1e-9 relative, with the
+# cap deficit (requested minus applied backflow) reported; (b) the .rpt Flow Routing Continuity error is within
+# max(0.5, 2 x the swmm_substep=0 run's) percent; (c) the per-sub-step path-3 total equals the swmm_step_diag.bin total, and
+# the node file's total, within 1e-9 relative. The must-fail mutant reads the driven link's flow from the last sub-step only,
+# as commit 007bcb9 does: (a) fails. The key pairing swmm_diag_substeps=1 with swmm_substep=0 is refused at startup.
+n18_case() { # lays the variant model and the driven list over a copy of the outfall case; prints the directory
+  local d="$WORK/src/n18_case"
+  rm -rf "$d"; mkdir -p "$d"
+  cp -r "$TEST_SRC/test/coupled_case_outfall"/. "$d/"
+  cp -r "$TEST_SRC/test/coupled_case_driven_outfall"/. "$d/"
+  echo "$d"
+}
+N18_KEYS="swmm_diag_steps=1 swmm_driven_outfalls=driven_both.txt"
+N18_ON_KEYS="swmm_substep=1 swmm_diag_substeps=1 swmm_diag_substep_nodes=ALL"
+case_N18() {
+  need_cpu || return 1
+  local saved=$CASE_SRC
+  CASE_SRC=$(n18_case)
+  n18_body; local rc=$?
+  CASE_SRC=$saved
+  return $rc
+}
+n18_body() {
+  local off_out on_out
+  branch_run n18_off cpu 1 $N18_KEYS swmm_substep=0 || return 1
+  off_out=$ARM_OUT
+  branch_run n18_on cpu 1 $N18_KEYS $N18_ON_KEYS || return 1
+  on_out=$ARM_OUT
+  # the per-sub-step capture reads solver state after it is computed and writes only its own files: the same run without
+  # swmm_diag_substeps must be byte-identical in H, QX, QY, MH, the side-file, the .out and the .rpt flow-routing block
+  branch_run n18_on_nocap cpu 1 $N18_KEYS swmm_substep=1 || return 1
+  cmp_arm "N18/capture-neutral" 0 "swmm_diag_substeps=1 with swmm_diag_substep_nodes=ALL against the same swmm_substep=1 run without it, CPU np1: byte-identical hydraulics" "$ARM_OUT" "$on_out"
+  HYD=0 chk "N18/on" 0 "swmm_substep=1 on the driven-outfall variant, CPU np1: the volume SWMM moved through each driven link equals the exchange TRITON was asked for (cap deficit reported), the continuity error is within max(0.5, 2 x the swmm_substep=0 run's), the per-sub-step path-3 total equals swmm_step_diag.bin's and the node file's" \
+    $CMP "$NEUT" driven-check --out "$on_out" --off "$off_out" --nodes-all
+  if build_mut n18_m1 src/swmm_triton.h 'coupled_substep != 0 \? driven\.tracked_vol\[i\] / swmm_dt\s+: ' ''; then
+    run_arm n18_m1_on n18_m1 1 $N18_KEYS $N18_ON_KEYS && \
+      HYD=0 chk "N18/M1" 1 "break M1 (the driven link's flow is read from the last sub-step only, as commit 007bcb9 does): the volume SWMM moved no longer equals the exchange TRITON was asked for" \
+        $CMP "$NEUT" driven-check --out "$ARM_OUT" --off "$off_out" --nodes-all
+  fi
+  refusal_arm "N18/refuse/diag-without-substep" "swmm_diag_substeps=1 with swmm_substep=0" "swmm_diag_substeps=1 needs swmm_substep=1" no_edit swmm_diag_substeps=1 swmm_substep=0
+}
+
+# ------------------------------------------------------------------ N19: the conservation bound on the N16 variant
+# The Flow Routing Continuity error of the swmm_substep=1 run on the N16 variant (a model with no outfall) is within
+# max(0.5, 2 x the swmm_substep=0 run's) percent, so a path-3 residual of the kind the Dorian run showed fails a case with
+# no driven outfall too. The small cases can pass while Norfolk fails, because that residual depends on surcharge and
+# ponding the small cases may not reach: the corrected design is accepted only after the Rivanna diagnostic also closes.
+case_N19() {
+  need_cpu || return 1
+  local saved=$CASE_SRC off on rc
+  CASE_SRC=$(n16_case)
+  branch_run n19_off cpu 1 swmm_substep=0; rc=$?
+  off=$ARM_OUT
+  [ $rc -eq 0 ] && { branch_run n19_on cpu 1 swmm_substep=1; rc=$?; on=$ARM_OUT; }
+  CASE_SRC=$saved
+  [ $rc -eq 0 ] || return 1
+  HYD=0 chk "N19" 0 "swmm_substep=1 on the N16 variant, CPU np1: the Flow Routing Continuity error is within max(0.5, 2 x the swmm_substep=0 run's) percent" \
+    $CMP "$NEUT" conservation-check --out "$on" --off "$off"
+}
+
 # ------------------------------------------------------------------ run
 case_coverage || true
-for c in N1 N2 N3 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15 N16 N17; do
+for c in N1 N2 N3 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19; do
   if want "$c"; then say "=============== $c ==============="; "case_$c"; fi
 done
 

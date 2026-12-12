@@ -174,6 +174,22 @@ namespace ConfigUtils
 		*   like swmm_coupling_nodes. Additive. */
 		std::string
 		swmm_diag_links;
+
+		/**< Per-sub-step capture (rank 0): 1 writes swmm_substep_diag.bin, one record per
+		*   SWMM sub-step (clock, length, trials, non-converged nodes, path-3 sums, nodes on
+		*   the surcharge branch and on the pond clamp, and the volume through each driven
+		*   outfall's link). Needs swmm_substep=1: any other pairing stops the run at
+		*   startup. 0 (absent key) writes no file. Additive. */
+		int
+		swmm_diag_substeps;
+
+		/**< With swmm_diag_substeps=1, the nodes whose path-3 volume is written per TRITON
+		*   step, split by the branch each sub-step took, to swmm_substep_node_p3.bin. A
+		*   path names a one-column file of SWMM node names; ALL lists every non-outfall
+		*   node; empty (absent key) writes no file. Resolved like swmm_diag_links.
+		*   Refused without swmm_diag_substeps=1. Additive. */
+		std::string
+		swmm_diag_substep_nodes;
 #endif
 
 		/**< Surface diagnostics captures (diagnostics.h). Each is off unless its key is 1;
@@ -640,6 +656,8 @@ namespace ConfigUtils
 		arglist.swmm_diag_steps = atoi((argsd("swmm_diag_steps", argmap, "0")).c_str());
 		arglist.swmm_diag_node_path3_per_step = atoi((argsd("swmm_diag_node_path3_per_step", argmap, "0")).c_str());
 		arglist.swmm_diag_links = argsd("swmm_diag_links", argmap, "");
+		arglist.swmm_diag_substeps = atoi((argsd("swmm_diag_substeps", argmap, "0")).c_str());
+		arglist.swmm_diag_substep_nodes = argsd("swmm_diag_substep_nodes", argmap, "");
 #endif
 
 		arglist.diag_dt_limiter = atoi((argsd("diag_dt_limiter", argmap, "0")).c_str());

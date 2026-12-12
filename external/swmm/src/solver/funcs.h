@@ -332,6 +332,15 @@ void    dynwave_setSubstepDiagnostics(int on);                            //TRIT
 void    dynwave_creditCriticalElement(int times);                         //TRITON
 void    dynwave_getSubstepCounts(int* nSub, int* nNonConvSub);            //TRITON
 
+// Per-sub-step capture (swmm_diag_substeps=1, which needs swmm_substep=1). The setter
+// switches it; the take function hands swmm5.c the record of the sub-step that just ran
+// the solve (TRUE) or nothing (FALSE); the node getter reads the per-node, per-branch
+// path-3 sums of the swmm_step that just returned.
+void    dynwave_setSubstepCapture(int on);                                //TRITON
+int     dynwave_takeSubstepRecord(int* trials, int* nNonConv, double* p3Pos,
+        double* p3Neg, int* nSurcharged, int* nPondClamped);              //TRITON
+int     dynwave_getSubstepNodeP3(double* out, int capacity);              //TRITON
+
 // Booking of the coupled surface exchange (swmm_book_surface_flood=1). The flag is
 // routing.c's; stats.c reads it, the coupling slot and the per-node flood rate.
 int     routing_setSurfaceFloodBooking(int on);                           //TRITON

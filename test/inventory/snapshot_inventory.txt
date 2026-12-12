@@ -277,7 +277,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #   contributes culvert.c: writes through a global
 #   contributes datetime.c: declares 1 non-const file-scope static(s)
 #   contributes dwflow.c: writes through a global
-#   contributes dynwave.c: declares 17 non-const file-scope static(s)
+#   contributes dynwave.c: declares 18 non-const file-scope static(s)
 #   contributes error.c: defines 1 file-scope global(s)
 #   contributes exfil.c: writes through a global
 #   EXCLUDED    findroot.c: declares no mutable state and writes no global
@@ -306,7 +306,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #   contributes street.c: writes through a global
 #   contributes subcatch.c: declares 4 non-const file-scope static(s)
 #   contributes surfqual.c: writes through a global
-#   contributes swmm5.c: declares 8 non-const file-scope static(s)
+#   contributes swmm5.c: declares 9 non-const file-scope static(s)
 #   contributes table.c: writes through a global
 #   contributes treatmnt.c: declares 7 non-const file-scope static(s)
 #   EXCLUDED    xsect.c: declares no mutable state and writes no global
@@ -316,7 +316,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #   none -- every declared exclusion holds at this pin
 #
 # scalar-scope census -- a row key is the bare NAME:
-#   none -- each of the 156 file-scope statics the walk reaches is owned by exactly one unit, and none shadows a global
+#   none -- each of the 158 file-scope statics the walk reaches is owned by exactly one unit, and none shadows a global
 # SCALAR-SCOPE COLLISIONS: 0
 #
 # TRIAGE -- object<TAB>field<TAB>liveness<TAB>disposition<TAB>reason
@@ -614,6 +614,18 @@ Street	roughness	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Street	sides	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Street	slope	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Street	width	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
+SubCap	branchP3	LIVE	EXCLUDED	pointer/array name: `double* SubCap.branchP3` (dynwave.c) is a heap address allocated by dynwave_init, meaningless to carry between processes. The values behind it are the per-node, per-branch path-3 sums of a TRITON step's sub-steps: dynwave_resetStepDiagnostics zeroes them at the top of every swmm_step (while SubCap.on and swmm_substep=1) and dynwave_execute adds to them, and only dynwave_getSubstepNodeP3 reads them, after the step, so no value crosses a step boundary and no routing statement reads them
+SubCap	flooded	LIVE	EXCLUDED	pointer/array name: `int* SubCap.flooded` (dynwave.c) is a heap address allocated by dynwave_init, meaningless to carry between processes. setNodeDepth writes the node's flag on every trial (only while SubCap.on) and only dynwave_execute's capture block reads it after that solve, so no value crosses a step boundary and no routing statement reads it
+SubCap	nPondClamped	LIVE	EXCLUDED	derived within the sub-step: dynwave_execute writes it when a sub-step ran the solve and only dynwave_takeSubstepRecord reads it, behind SubCap.ran, right after that sub-step; no routing statement reads it
+SubCap	nSurcharged	LIVE	EXCLUDED	derived within the sub-step: dynwave_execute writes it when a sub-step ran the solve and only dynwave_takeSubstepRecord reads it, behind SubCap.ran, right after that sub-step; no routing statement reads it
+SubCap	nonConv	LIVE	EXCLUDED	derived within the sub-step: dynwave_execute writes it when a sub-step ran the solve and only dynwave_takeSubstepRecord reads it, behind SubCap.ran, right after that sub-step; no routing statement reads it
+SubCap	on	LIVE	EXCLUDED	configuration, not resume state: cfg swmm_diag_substeps, handed to the engine by swmm_setSubstepCapture after every swmm_open and before any step, replay or snapshot restore, so a resumed run re-derives it from its cfg
+SubCap	p3Neg	LIVE	EXCLUDED	derived within the sub-step: dynwave_execute writes it when a sub-step ran the solve and only dynwave_takeSubstepRecord reads it, behind SubCap.ran, right after that sub-step; no routing statement reads it
+SubCap	p3Pos	LIVE	EXCLUDED	derived within the sub-step: dynwave_execute writes it when a sub-step ran the solve and only dynwave_takeSubstepRecord reads it, behind SubCap.ran, right after that sub-step; no routing statement reads it
+SubCap	pondClamped	LIVE	EXCLUDED	pointer/array name: `int* SubCap.pondClamped` (dynwave.c) is a heap address allocated by dynwave_init, meaningless to carry between processes. setNodeDepth writes the node's flag on every trial (only while SubCap.on) and only dynwave_execute's capture block reads it after that solve, so no value crosses a step boundary and no routing statement reads it
+SubCap	ran	LIVE	EXCLUDED	derived within the step: dynwave_execute sets it when a sub-step left a record, dynwave_takeSubstepRecord clears it right after the same sub-step, and dynwave_resetStepDiagnostics clears it at the top of every swmm_step, so it is FALSE at every step boundary and no routing statement reads it
+SubCap	surcharged	LIVE	EXCLUDED	pointer/array name: `int* SubCap.surcharged` (dynwave.c) is a heap address allocated by dynwave_init, meaningless to carry between processes. The flags behind it are written by setNodeDepth for the node on every trial (only while SubCap.on) and read only by dynwave_execute's capture block after that solve, so no value crosses a step boundary and no routing statement reads them
+SubCap	trials	LIVE	EXCLUDED	derived within the sub-step: dynwave_execute writes it when a sub-step ran the solve and only dynwave_takeSubstepRecord reads it, behind SubCap.ran, right after that sub-step; no routing statement reads it
 Subcatch	area	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Subcatch	groundwater	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Subcatch	infilPattern	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
@@ -691,4 +703,4 @@ TTable.file	objects.h member of TTable	EXCLUDED	per-time-series cursor. It SELF-
 # TFILE-TRIAGE ADMITTED: 1 (an empty admitted set is a PASSING result)
 # TFILE-TRIAGE UNTRIAGED COUNT: 0
 #
-# CRITERION P ROWS: 357
+# CRITERION P ROWS: 369

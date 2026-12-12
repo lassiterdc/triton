@@ -113,6 +113,29 @@ static int     DiagTrialsSum;          // trials summed over the step's sub-step
 static int     DiagSubSteps;           // sub-steps that ran dynwave_execute //TRITON
 static int     DiagNonConvSubSteps;    // sub-steps that ended with a non-outfall node not converged //TRITON
 
+// --- per-sub-step capture (swmm_diag_substeps=1, which needs swmm_substep=1) (TRITON).
+//     Capture only: no routing statement reads any of it. setNodeDepth records, per
+//     node and on every trial, the branch it took; dynwave_execute folds the last
+//     trial of each sub-step into the sub-step's record and into the per-node,
+//     per-branch sums of the TRITON step. Allocated in dynwave_init, written only
+//     while `on` is TRUE, read by the getters below. None is snapshot state.
+typedef struct                                                            //TRITON
+{
+    int     on;                // TRUE when swmm_diag_substeps=1 //TRITON
+    int*    surcharged;        // per node: setNodeDepth took the surcharge branch on the last trial //TRITON
+    int*    flooded;           // per node: yNew exceeded yMax (getFloodedDepth ran) on the last trial //TRITON
+    int*    pondClamped;       // per node: the newly-ponded clamp set yNew on the last trial //TRITON
+    double* branchP3;          // 3 per node (normal, surcharged, flooded): path-3 summed over the step's sub-steps (ft3) //TRITON
+    int     ran;               // TRUE while the last sub-step's record below has not been taken //TRITON
+    int     trials;            // last sub-step: trials used //TRITON
+    int     nonConv;           // last sub-step: non-outfall nodes not converged at its end //TRITON
+    int     nSurcharged;       // last sub-step: nodes that took the surcharge branch on the last trial //TRITON
+    int     nPondClamped;      // last sub-step: nodes the newly-ponded clamp set on the last trial //TRITON
+    double  p3Pos;             // last sub-step: sum of the positive path-3 terms (ft3) //TRITON
+    double  p3Neg;             // last sub-step: sum of the negative path-3 terms (ft3) //TRITON
+} TSubCapture;
+static TSubCapture SubCap;                                                //TRITON
+
 //-----------------------------------------------------------------------------
 //  Function declarations
 //-----------------------------------------------------------------------------
@@ -210,6 +233,18 @@ void dynwave_init()
             " Not enough memory for dynamic wave routing.");
         return;
     }
+    SubCap.surcharged = (int *) calloc(Nobjects[NODE], sizeof(int));     //TRITON
+    SubCap.flooded = (int *) calloc(Nobjects[NODE], sizeof(int));        //TRITON
+    SubCap.pondClamped = (int *) calloc(Nobjects[NODE], sizeof(int));    //TRITON
+    SubCap.branchP3 = (double *) calloc(3 * Nobjects[NODE], sizeof(double)); //TRITON
+    SubCap.ran = FALSE;                                                   //TRITON
+    if ( SubCap.surcharged == NULL || SubCap.flooded == NULL ||          //TRITON
+         SubCap.pondClamped == NULL || SubCap.branchP3 == NULL )         //TRITON
+    {
+        report_writeErrorMsg(ERR_MEMORY,
+            " Not enough memory for dynamic wave routing.");
+        return;
+    }
     
     // --- initialize node surface areas & crown elev.
     for (i = 0; i < Nobjects[NODE]; i++ )
@@ -251,6 +286,10 @@ void  dynwave_close()
     FREE(DiagPath3);                                                      //TRITON
     FREE(DiagPath3Sum);                                                   //TRITON
     FREE(DiagNonConvAny);                                                 //TRITON
+    FREE(SubCap.surcharged);                                              //TRITON
+    FREE(SubCap.flooded);                                                 //TRITON
+    FREE(SubCap.pondClamped);                                             //TRITON
+    FREE(SubCap.branchP3);                                                //TRITON
 }
 
 //=============================================================================
@@ -361,6 +400,34 @@ int dynwave_execute(double tStep)
         DiagTrialsSum += Steps;
         DiagSubSteps++;
         if ( nonConv ) DiagNonConvSubSteps++;
+
+        // --- per-sub-step capture (swmm_diag_substeps=1): this sub-step's record and
+        //     the per-node, per-branch path-3 sums, serial in node-index order
+        if ( SubCap.on && SubCap.surcharged && SubCap.flooded &&
+             SubCap.pondClamped && SubCap.branchP3 )
+        {
+            int    nonConvNodes = 0, nSurch = 0, nClamp = 0, b;
+            double pos = 0.0, neg = 0.0, p;
+            for ( k = 0; k < Nobjects[NODE]; k++ )
+            {
+                if ( Node[k].type == OUTFALL ) continue;
+                p = DiagPath3[k];
+                if ( p > 0.0 )      pos += p;
+                else if ( p < 0.0 ) neg += p;
+                b = SubCap.flooded[k] ? 2 : (SubCap.surcharged[k] ? 1 : 0);
+                SubCap.branchP3[3 * k + b] += p;
+                if ( Xnode[k].converged == FALSE ) nonConvNodes++;
+                if ( SubCap.surcharged[k] ) nSurch++;
+                if ( SubCap.pondClamped[k] ) nClamp++;
+            }
+            SubCap.trials = Steps;
+            SubCap.nonConv = nonConvNodes;
+            SubCap.nSurcharged = nSurch;
+            SubCap.nPondClamped = nClamp;
+            SubCap.p3Pos = pos;
+            SubCap.p3Neg = neg;
+            SubCap.ran = TRUE;
+        }
     }
     return Steps;
 }
@@ -812,6 +879,13 @@ void setNodeDepth(int i, double dt)
         else isSurcharged = (yCrown > 0.0 && yLast > yCrown);
     }
 
+    if ( SubCap.on && SubCap.surcharged )                                 //TRITON
+    {
+        SubCap.surcharged[i] = isSurcharged;
+        SubCap.flooded[i] = FALSE;
+        SubCap.pondClamped[i] = FALSE;
+    }
+
     // --- if node not surcharged, base depth change on surface area        
     if (!isSurcharged)
     {
@@ -859,7 +933,10 @@ void setNodeDepth(int i, double dt)
 
         // --- don't allow a newly ponded node to rise much above full depth
         if ( canPond && yNew > Node[i].fullDepth )
+        {
             yNew = Node[i].fullDepth + FUDGE;
+            if ( SubCap.on && SubCap.pondClamped ) SubCap.pondClamped[i] = TRUE;   //TRITON
+        }
     }
 
     // --- depth cannot be negative
@@ -873,6 +950,7 @@ void setNodeDepth(int i, double dt)
     if ( yNew > yMax )
     {
         yNew = getFloodedDepth(i, canPond, dV, yNew, yMax, dt);
+        if ( SubCap.on && SubCap.flooded ) SubCap.flooded[i] = TRUE;      //TRITON
     }
     else
     {
@@ -1095,6 +1173,11 @@ void dynwave_resetStepDiagnostics(void)                                   //TRIT
         DiagTrialsSum = 0;
         DiagSubSteps = 0;
         DiagNonConvSubSteps = 0;
+        if ( SubCap.on && SubCap.branchP3 )
+        {
+            for ( i = 0; i < 3 * Nobjects[NODE]; i++ ) SubCap.branchP3[i] = 0.0;
+            SubCap.ran = FALSE;
+        }
     }
 }
 
@@ -1287,4 +1370,72 @@ int dynwave_getNonOutfallNodeCount(void)                                  //TRIT
     for ( i = 0; i < Nobjects[NODE]; i++ )
         if ( Node[i].type != OUTFALL ) k++;
     return k;
+}
+
+//=============================================================================
+
+void dynwave_setSubstepCapture(int on)                                    //TRITON
+//
+//  Input:   on = TRUE when swmm_diag_substeps=1
+//  Output:  none
+//  Purpose: switches the per-sub-step capture on or off. Called by
+//           swmm_setSubstepCapture after every open, before any step.
+//
+{
+    SubCap.on = on ? TRUE : FALSE;
+}
+
+//=============================================================================
+
+int dynwave_takeSubstepRecord(int* trials, int* nNonConv, double* p3Pos,
+                              double* p3Neg, int* nSurcharged,
+                              int* nPondClamped)                          //TRITON
+//
+//  Input:   pointers receiving the outputs (all required)
+//  Output:  returns TRUE and fills them when the sub-step that just ran the
+//           solve left a record, FALSE (outputs untouched) otherwise
+//  Purpose: the per-sub-step part of the capture record. Consumes the record,
+//           so a sub-step that ran no solve never reads the previous one's.
+//
+{
+    if ( !SubCap.on || !SubCap.ran ) return FALSE;
+    *trials = SubCap.trials;
+    *nNonConv = SubCap.nonConv;
+    *p3Pos = SubCap.p3Pos;
+    *p3Neg = SubCap.p3Neg;
+    *nSurcharged = SubCap.nSurcharged;
+    *nPondClamped = SubCap.nPondClamped;
+    SubCap.ran = FALSE;
+    return TRUE;
+}
+
+//=============================================================================
+
+int dynwave_getSubstepNodeP3(double* out, int capacity)                   //TRITON
+//
+//  Input:   out = caller buffer; capacity = its length
+//  Output:  returns the number of non-outfall nodes written, or -1 if the
+//           capture is off, routing is not dynamic wave, or the buffer is NULL
+//           or shorter than 3 values per node (nothing is written then)
+//  Purpose: per NON-OUTFALL node in SWMM node-index order, the path-3 volume
+//           (ft3) of the swmm_step that just returned, summed over its
+//           sub-steps and split by the branch setNodeDepth last took in each:
+//           normal, surcharged, flooded (3 values per node, in that order).
+//           All zero if dynwave_execute did not run.
+//
+{
+    int i, k = 0, n = 0;
+
+    if ( !SubCap.on || Xnode == NULL || SubCap.branchP3 == NULL || out == NULL ) return -1;
+    for ( i = 0; i < Nobjects[NODE]; i++ )
+        if ( Node[i].type != OUTFALL ) n++;
+    if ( capacity < 3 * n ) return -1;
+    for ( i = 0; i < Nobjects[NODE]; i++ )
+    {
+        if ( Node[i].type == OUTFALL ) continue;
+        out[k++] = DiagStepRan ? SubCap.branchP3[3 * i] : 0.0;
+        out[k++] = DiagStepRan ? SubCap.branchP3[3 * i + 1] : 0.0;
+        out[k++] = DiagStepRan ? SubCap.branchP3[3 * i + 2] : 0.0;
+    }
+    return n;
 }

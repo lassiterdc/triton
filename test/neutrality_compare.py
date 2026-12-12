@@ -35,6 +35,13 @@ input error, so the suite reads the verdict from the exit status itself, unpiped
   booking-check    N17: swmm_book_surface_flood=1 against 0 on one configuration (H, QX, QY, MH, the side-file,
                    the .out node and link series equal; the printed Continuity Error read from both and not compared; Flooding Loss equal
                    to the summed negative exchange x dt and to the coupled nodes' Node Flooding Summary total).
+  driven-check     N18: a swmm_substep=1 run with driven outfalls (the SWMM-side volume through each driven
+                   outfall's link, summed over the sub-steps of swmm_substep_diag.bin, equals the volume
+                   outfall_stage.bin asks TRITON to exchange within a relative tolerance, the cap deficit reported;
+                   the continuity error within max(floor, factor x the swmm_substep=0 run's); the per-sub-step
+                   path-3 total equal to the swmm_step_diag.bin total, and to the node file's total).
+  conservation-check N19: the continuity error of a swmm_substep=1 run within max(floor, factor x the
+                   swmm_substep=0 run's) percent.
 """
 import argparse
 import glob
@@ -49,6 +56,7 @@ CAPTURE_FILES = [
     "swmm_step_diag.bin", "swmm_node_path3.bin", "swmm_node_path3_step.bin", "swmm_link_flow_diag.bin",
     "edge_flux.bin", "dt_limiter.bin", "wet_cells.csv", "domain_balance.csv",
     "swmm_node_diag.nodes", "swmm_link_flow_diag.links",
+    "swmm_substep_diag.bin", "swmm_substep_node_p3.bin", "swmm_substep_node_p3.nodes",
 ]
 # toggle group -> the files it writes (erratum E-11's recorded mapping, E-9 for the surface files)
 GROUPS = {
@@ -670,6 +678,175 @@ def cmd_booking_check(a):
     return 1 if fails else 0
 
 
+OUTFALL_STAGE_MAGIC = 0x444F5331
+SUBSTEP_DIAG_MAGIC = 0x44535331
+SUBSTEP_NODE_MAGIC = 0x44534E31
+
+
+def read_name_list(path):
+    with open(path) as f:
+        return [l.strip() for l in f.read().split("\n") if l.strip()]
+
+
+def read_outfall_stage(out):
+    """(names, records) of outfall_stage.bin: per SWMM step {t, dt, q_out (m3/s, + to the open water), q_back_applied (m3/s)}."""
+    b = rd(os.path.join(out, "outfall_stage.bin"))
+    magic, ver, width, n = struct.unpack_from("<4i", b, 0)
+    if magic != OUTFALL_STAGE_MAGIC or ver != 1 or width != 8:
+        raise ValueError("outfall_stage.bin header {%#x, %d, %d} is not {%#x, 1, 8}" % (magic & 0xffffffff, ver, width, OUTFALL_STAGE_MAGIC))
+    rec = 8 * (2 + 3 * n)
+    if (len(b) - 16) % rec != 0:
+        raise ValueError("outfall_stage.bin: %d bytes is not 16 + records x %d" % (len(b), rec))
+    names = read_name_list(os.path.join(out, "outfall_stage.nodes"))
+    if len(names) != n:
+        raise ValueError("outfall_stage.nodes names %d outfalls, the header says %d" % (len(names), n))
+    recs = []
+    for k in range((len(b) - 16) // rec):
+        v = struct.unpack_from("<%dd" % (2 + 3 * n), b, 16 + k * rec)
+        recs.append({"t": v[0], "dt": v[1], "q_out": v[2 + n:2 + 2 * n], "q_back": v[2 + 2 * n:2 + 3 * n]})
+    return names, recs
+
+
+def read_substep_diag(out):
+    """(n_driven, records) of swmm_substep_diag.bin; records carry the volume through each driven outfall's link (m3, + into the outfall)."""
+    b = rd(os.path.join(out, "swmm_substep_diag.bin"))
+    magic, ver, width, n = struct.unpack_from("<4i", b, 0)
+    if magic != SUBSTEP_DIAG_MAGIC or ver != 1 or width != 8:
+        raise ValueError("swmm_substep_diag.bin header {%#x, %d, %d} is not {%#x, 1, 8}" % (magic & 0xffffffff, ver, width, SUBSTEP_DIAG_MAGIC))
+    rec = 48 + 8 * n
+    if (len(b) - 16) % rec != 0:
+        raise ValueError("swmm_substep_diag.bin: %d bytes is not 16 + records x %d" % (len(b), rec))
+    recs = []
+    for k in range((len(b) - 16) // rec):
+        o = 16 + k * rec
+        clock, h, trials, nnc, p3p, p3n, nsur, nclamp = struct.unpack_from("<ddiiddii", b, o)
+        vol = struct.unpack_from("<%dd" % n, b, o + 48) if n else ()
+        recs.append({"clock": clock, "h": h, "trials": trials, "nnc": nnc, "p3p": p3p, "p3n": p3n,
+                     "nsur": nsur, "nclamp": nclamp, "vol": vol})
+    return n, recs
+
+
+def read_substep_node_total(out):
+    """(node count, records, sum of every cell) of swmm_substep_node_p3.bin; the cells are 3 per listed node."""
+    b = rd(os.path.join(out, "swmm_substep_node_p3.bin"))
+    magic, ver, width, n = struct.unpack_from("<4i", b, 0)
+    if magic != SUBSTEP_NODE_MAGIC or ver != 1 or width != 8:
+        raise ValueError("swmm_substep_node_p3.bin header {%#x, %d, %d} is not {%#x, 1, 8}" % (magic & 0xffffffff, ver, width, SUBSTEP_NODE_MAGIC))
+    rec = 8 + 24 * n
+    if (len(b) - 16) % rec != 0:
+        raise ValueError("swmm_substep_node_p3.bin: %d bytes is not 16 + records x %d" % (len(b), rec))
+    names = read_name_list(os.path.join(out, "swmm_substep_node_p3.nodes"))
+    if len(names) != n:
+        raise ValueError("swmm_substep_node_p3.nodes names %d nodes, the header says %d" % (len(names), n))
+    total, nrec = 0.0, (len(b) - 16) // rec
+    for k in range(nrec):
+        total += sum(struct.unpack_from("<%dd" % (3 * n), b, 16 + k * rec + 8))
+    return n, nrec, total
+
+
+def step_diag_net_p3(out):
+    """(records, net path-3 volume, gross) of a DSP2 swmm_step_diag.bin: net = sum of p3_pos + p3_neg over its records (ft3)."""
+    b = rd(os.path.join(out, "swmm_step_diag.bin"))
+    if struct.unpack_from("<i", b, 0)[0] != DSP2_MAGIC:
+        raise ValueError("swmm_step_diag.bin is not DSP2")
+    off, n, net, gross = 16, 0, 0.0, 0.0
+    while off + DSP2_FIXED <= len(b):
+        t, dt, trials, nnc, p3p, p3n = struct.unpack_from("<ddiidd", b, off)
+        if nnc < 0 or off + DSP2_FIXED + 4 * nnc > len(b):
+            raise ValueError("swmm_step_diag.bin ends in a partial record")
+        net += p3p + p3n
+        gross += abs(p3p) + abs(p3n)
+        off += DSP2_FIXED + 4 * nnc
+        n += 1
+    return n, net, gross
+
+
+def continuity_error(out):
+    """(value, printed text) of the .rpt Flow Routing Continuity error (%); None when absent."""
+    sec = rpt_section(os.path.join(out, SWMM_RPT), "Flow Routing Continuity")
+    return rpt_number(sec, "Continuity Error") if sec is not None else None
+
+
+def conservation_findings(on_dir, off_dir, floor, factor):
+    """Findings and the (on, off) errors of the conservation bound |err_on| <= max(floor, factor x |err_off|)."""
+    fails = []
+    con, coff = continuity_error(on_dir), continuity_error(off_dir)
+    say("Continuity Error (%%): swmm_substep=1 %s, swmm_substep=0 %s" % (con and con[1], coff and coff[1]))
+    if con is None or coff is None:
+        fails.append("printed Continuity Error (%%) is missing or unparseable (sub-stepping %s, single step %s)"
+                     % (con and con[1], coff and coff[1]))
+        return fails
+    bound = max(floor, factor * abs(coff[0]))
+    say("conservation bound max(%g, %g x |%s|) = %.6g percent" % (floor, factor, coff[1], bound))
+    if abs(con[0]) > bound:
+        fails.append("the sub-stepping run's Continuity Error %s percent exceeds the bound %.6g percent" % (con[1], bound))
+    return fails
+
+
+def agree(x, y, tol, floor=0.0):
+    """True when |x - y| <= tol x max(|x|, |y|), or within the absolute allowance `floor`."""
+    d = abs(x - y)
+    return d <= tol * max(abs(x), abs(y)) or d <= floor
+
+
+def cmd_driven_check(a):
+    """N18: the driven outfall's exchange under sub-stepping, the conservation bound and the per-sub-step capture."""
+    fails = []
+    names, srecs = read_outfall_stage(a.out)
+    n, subs = read_substep_diag(a.out)
+    if n != len(names):
+        fails.append("swmm_substep_diag.bin carries %d driven outfalls, outfall_stage.bin %d" % (n, len(names)))
+        n = min(n, len(names))
+    say("outfall_stage.bin: %d SWMM-step record(s); swmm_substep_diag.bin: %d sub-step record(s)" % (len(srecs), len(subs)))
+    if len(subs) <= len(srecs):
+        fails.append("the run holds %d sub-step records for %d SWMM steps: no step held two sub-steps, so a last-sub-step read "
+                     "could not be told from the volume" % (len(subs), len(srecs)))
+    covered = False
+    for i in range(n):
+        swmm_side = sum(r["vol"][i] for r in subs)
+        requested = sum(r["q_out"][i] * r["dt"] for r in srecs)
+        gross = sum(abs(r["vol"][i]) for r in subs)
+        deficit = sum((max(-r["q_out"][i], 0.0) - r["q_back"][i]) * r["dt"] for r in srecs)
+        say("outfall %s: SWMM-side volume %.9g m3, TRITON-requested exchange %.9g m3 (+ to the open water), gross %.6g m3, "
+            "cap deficit (requested minus applied backflow) %.6g m3" % (names[i], swmm_side, requested, gross, deficit))
+        if gross >= a.min_volume:
+            covered = True
+        if not agree(swmm_side, requested, a.tol, 1e-12 * gross):
+            fails.append("outfall %s: the volume SWMM moved through its link (%.9g m3) differs from the volume TRITON was asked to "
+                         "exchange (%.9g m3) by more than %g relative" % (names[i], swmm_side, requested, a.tol))
+    if not covered:
+        fails.append("no driven outfall moved %g m3 through its link: the run cannot test the exchange" % a.min_volume)
+    fails += conservation_findings(a.out, a.off, a.cont_floor, a.cont_factor)
+
+    nsteps, net_step, gross_step = step_diag_net_p3(a.out)
+    net_sub = sum(r["p3p"] + r["p3n"] for r in subs)
+    gross_sub = sum(abs(r["p3p"]) + abs(r["p3n"]) for r in subs)
+    say("path-3 net (ft3): per-sub-step capture %.12g over %d sub-steps, swmm_step_diag.bin %.12g over %d steps"
+        % (net_sub, len(subs), net_step, nsteps))
+    if not agree(net_sub, net_step, a.tol, 1e-12 * max(gross_sub, gross_step)):
+        fails.append("the per-sub-step capture's path-3 total %.12g differs from swmm_step_diag.bin's %.12g by more than %g relative"
+                     % (net_sub, net_step, a.tol))
+    if a.nodes_all:
+        nn, nrec, node_total = read_substep_node_total(a.out)
+        say("path-3 net (ft3): swmm_substep_node_p3.bin %.12g over %d node(s) and %d step(s)" % (node_total, nn, nrec))
+        if not agree(node_total, net_sub, a.tol, 1e-12 * max(gross_sub, gross_step)):
+            fails.append("swmm_substep_node_p3.bin's total %.12g differs from the per-sub-step capture's %.12g by more than %g relative"
+                         % (node_total, net_sub, a.tol))
+    for f in fails:
+        say("  FINDING: " + f)
+    say("RESULT %s driven-check" % ("FAIL" if fails else "PASS"))
+    return 1 if fails else 0
+
+
+def cmd_conservation_check(a):
+    """N19: the continuity error of the sub-stepping run is within the conservation bound; exit 1 on a finding."""
+    fails = conservation_findings(a.out, a.off, a.cont_floor, a.cont_factor)
+    for f in fails:
+        say("  FINDING: " + f)
+    say("RESULT %s conservation-check" % ("FAIL" if fails else "PASS"))
+    return 1 if fails else 0
+
+
 def cmd_spin_us(a):
     offs = [read_perf(o) for o in a.offs]
     ranks = set.intersection(*[set(o) for o in offs])
@@ -1158,6 +1335,21 @@ def main():
     p.add_argument("--min-volume", type=float, default=0.005,
                    help="least Flooding Loss (10^6 ltr) the pair must show, so a pair that books nothing cannot pass")
     p.set_defaults(f=cmd_booking_check)
+    p = sp.add_parser("driven-check")
+    p.add_argument("--out", required=True, help="the swmm_substep=1 run (swmm_diag_steps=1, swmm_diag_substeps=1, driven outfalls listed)")
+    p.add_argument("--off", required=True, help="the swmm_substep=0 run of the same configuration")
+    p.add_argument("--tol", type=float, default=1e-9)
+    p.add_argument("--cont-floor", type=float, default=0.5, help="percent")
+    p.add_argument("--cont-factor", type=float, default=2.0)
+    p.add_argument("--min-volume", type=float, default=0.1, help="least gross volume (m3) some driven outfall must move")
+    p.add_argument("--nodes-all", action="store_true", help="swmm_substep_node_p3.bin lists every non-outfall node: check its total too")
+    p.set_defaults(f=cmd_driven_check)
+    p = sp.add_parser("conservation-check")
+    p.add_argument("--out", required=True, help="the swmm_substep=1 run")
+    p.add_argument("--off", required=True, help="the swmm_substep=0 run of the same variant")
+    p.add_argument("--cont-floor", type=float, default=0.5, help="percent")
+    p.add_argument("--cont-factor", type=float, default=2.0)
+    p.set_defaults(f=cmd_conservation_check)
     a = ap.parse_args()
     try:
         return a.f(a)

@@ -131,6 +131,21 @@ static int    DoRouting;            // TRUE if flow routing is computed
 static double RoutingDuration;      // duration of a set of routing steps (msecs)
 static int    CoupledSubstep = FALSE; // TRUE if swmm_step advances dt2D as sub-steps (swmm_substep=1) //TRITON
 
+// --- sub-step observation (TRITON): the volume that went through each tracked link over
+//     the current swmm_step (swmm_substep=1 only) and the per-sub-step capture callback.
+//     Configuration and per-step sums, none of it snapshot state: the host sets it after
+//     every swmm_open and the sums restart at the top of every swmm_step.
+typedef struct                                                            //TRITON
+{
+    int     n;                 // tracked links registered (0: none) //TRITON
+    int*    idx;               // their SWMM link indexes //TRITON
+    double* vol;               // per link: volume over the swmm_step so far (model flow unit * sec) //TRITON
+    double* last;              // per link: volume over the last sub-step (model flow unit * sec) //TRITON
+    swmm_SubstepCallback callback;   // per-sub-step capture callback, NULL when unset //TRITON
+    void*   user;              // handed back to the callback //TRITON
+} TSubObserver;
+static TSubObserver SubObs;                                               //TRITON
+
 //-----------------------------------------------------------------------------
 //  External API functions (prototyped in swmm5.h)
 //-----------------------------------------------------------------------------
@@ -162,6 +177,8 @@ static int    CoupledSubstep = FALSE; // TRUE if swmm_step advances dt2D as sub-
 static void   execRouting(double *exchange_q, double *swmm_newDepth, const double dt2D); //TRITON
 static void   execRoutingStep(double *exchange_q, double *swmm_newDepth, const double step); //TRITON
 static void   execRoutingSubsteps(double *exchange_q, double *swmm_newDepth, const double dt2D); //TRITON
+static void   resetTrackedLinks(void); //TRITON
+static void   observeSubstep(double clock0); //TRITON
 static void   saveResults(void);
 static double getGageValue(int index, int property);
 static double getSubcatchValue(int index, int property);
@@ -426,7 +443,7 @@ int DLLEXPORT swmm_step(double *elapsedTime, double *exchange_q, double *swmm_ne
 {
     int substepped = FALSE;            // TRUE once the sub-step loop has saved its results //TRITON
     // --- check that simulation can proceed
-    *elapsedTime = 0.0; dynwave_resetStepDiagnostics(); //TRITON: capture reads "no solve" until dynwave_execute runs (same line: no cited line moves)
+    *elapsedTime = 0.0; dynwave_resetStepDiagnostics(); resetTrackedLinks(); //TRITON: capture reads "no solve" until dynwave_execute runs; tracked-link volumes restart (same line: no cited line moves)
     if ( ErrorCode ) 
         return ErrorCode;
     if ( !IsOpenFlag )
@@ -640,13 +657,157 @@ void execRoutingSubsteps(double *exchange_q, double *swmm_newDepth, const double
 
     for ( k = 0; k < n && NewRoutingTime < target; k++ )
     {
+        double clock0 = NewRoutingTime;                                 //TRITON
         TotalStepCount++;
         if ( k == n - 1 ) step = (target - NewRoutingTime) / 1000.0;
         else              step = dt2D / n;
         execRoutingStep(exchange_q, swmm_newDepth, step);
         if ( ErrorCode ) return;
+        if ( SubObs.n > 0 || SubObs.callback ) observeSubstep(clock0);  //TRITON
         if ( SaveResultsFlag ) saveResults();
     }
+}
+
+//=============================================================================
+
+void resetTrackedLinks(void) //TRITON
+//
+//  Input:   none
+//  Output:  none
+//  Purpose: restarts the tracked-link volumes at the top of a swmm_step.
+//
+{
+    int k;
+    for ( k = 0; k < SubObs.n; k++ ) SubObs.vol[k] = 0.0;
+}
+
+//=============================================================================
+
+void observeSubstep(double clock0) //TRITON
+//
+//  Input:   clock0 = routing clock before the sub-step (msec)
+//  Output:  none
+//  Purpose: after one sub-step: adds each tracked link's flow times the sub-step
+//           actually routed to the step's volume (the integrand removeOutflows books,
+//           at the sub-step's end-of-step flow, signed as swmm_getValue(swmm_LINK_FLOW)
+//           signs it), and hands the capture callback the sub-step's record when the
+//           sub-step ran the solve.
+//
+{
+    int    k, trials, nonConv, nSurcharged, nPondClamped;
+    double p3Pos, p3Neg;
+    double dt = (NewRoutingTime - clock0) / 1000.0;
+
+    for ( k = 0; k < SubObs.n; k++ )
+    {
+        SubObs.last[k] = Link[SubObs.idx[k]].newFlow * UCF(FLOW) *
+                         (double)Link[SubObs.idx[k]].direction * dt;
+        SubObs.vol[k] += SubObs.last[k];
+    }
+    if ( SubObs.callback &&
+         dynwave_takeSubstepRecord(&trials, &nonConv, &p3Pos, &p3Neg,
+                                   &nSurcharged, &nPondClamped) )
+        SubObs.callback(SubObs.user, NewRoutingTime / 1000.0, dt, trials, nonConv,
+                        p3Pos, p3Neg, nSurcharged, nPondClamped,
+                        SubObs.last, SubObs.n);
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_setTrackedLinks(const int *linkIndex, int n) //TRITON
+//
+//  Input:   linkIndex = SWMM indexes of the links to track; n = their count
+//  Output:  returns 0, 1 (no project open or an index out of range), 2 (NULL list
+//           with n > 0) or 3 (out of memory); nothing is tracked after a nonzero return
+//  Purpose: registers the links whose flow volume swmm_getTrackedLinkVolumes reports
+//           (swmm_substep=1). Called by the host after every swmm_open, before any
+//           step, replay or snapshot restore. Replaces any earlier list.
+//
+{
+    int k;
+
+    FREE(SubObs.idx);
+    FREE(SubObs.vol);
+    FREE(SubObs.last);
+    SubObs.n = 0;
+    if ( n <= 0 ) return 0;
+    if ( !IsOpenFlag ) return 1;
+    if ( linkIndex == NULL ) return 2;
+    for ( k = 0; k < n; k++ )
+        if ( linkIndex[k] < 0 || linkIndex[k] >= Nobjects[LINK] ) return 1;
+    SubObs.idx = (int *) calloc(n, sizeof(int));
+    SubObs.vol = (double *) calloc(n, sizeof(double));
+    SubObs.last = (double *) calloc(n, sizeof(double));
+    if ( SubObs.idx == NULL || SubObs.vol == NULL || SubObs.last == NULL )
+    {
+        FREE(SubObs.idx);
+        FREE(SubObs.vol);
+        FREE(SubObs.last);
+        return 3;
+    }
+    for ( k = 0; k < n; k++ ) SubObs.idx[k] = linkIndex[k];
+    SubObs.n = n;
+    return 0;
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_getTrackedLinkVolumes(double *volume, int n) //TRITON
+//
+//  Input:   volume = caller buffer of n values; n = the registered link count
+//  Output:  returns 0, or 2 if the buffer is NULL or n is not the registered count
+//  Purpose: the volume that went through each tracked link over the swmm_step that
+//           just returned (sum of flow times sub-step over its sub-steps), in the
+//           model's flow unit times seconds, signed as swmm_getValue(swmm_LINK_FLOW).
+//           All zero for a step that routed nothing.
+//
+{
+    int k;
+    if ( volume == NULL || n != SubObs.n ) return 2;
+    for ( k = 0; k < n; k++ ) volume[k] = SubObs.vol[k];
+    return 0;
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_setSubstepCapture(int on) //TRITON
+//
+//  Input:   on = 1 to capture every sub-step (swmm_diag_substeps)
+//  Output:  returns 0
+//  Purpose: switches the per-sub-step capture. Called by the host after every
+//           swmm_open, before any step, replay or snapshot restore. Configuration.
+//
+{
+    dynwave_setSubstepCapture(on);
+    return 0;
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_setSubstepCallback(swmm_SubstepCallback callback, void *user) //TRITON
+//
+//  Input:   callback = function called after each sub-step that ran the solve
+//           (NULL unsets it); user = handed back to it
+//  Output:  returns 0
+//  Purpose: registers the per-sub-step capture's consumer. Configuration.
+//
+{
+    SubObs.callback = callback;
+    SubObs.user = user;
+    return 0;
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_getSubstepNodeP3(double *out, int capacity) //TRITON
+//
+//  Input:   out = caller buffer; capacity = its length
+//  Output:  the count of non-outfall nodes written (3 values each), or -1
+//  Purpose: the per-node, per-branch path-3 sums of the swmm_step that just
+//           returned; see dynwave_getSubstepNodeP3.
+//
+{
+    return dynwave_getSubstepNodeP3(out, capacity);
 }
 
 //=============================================================================
@@ -826,6 +987,12 @@ int DLLEXPORT swmm_close()
         if ( Fout.mode == SCRATCH_FILE ) remove(Fout.name);
     }
     IsOpenFlag = FALSE;
+    FREE(SubObs.idx);                                                     //TRITON
+    FREE(SubObs.vol);                                                     //TRITON
+    FREE(SubObs.last);                                                    //TRITON
+    SubObs.n = 0;                                                         //TRITON
+    SubObs.callback = NULL;                                               //TRITON
+    SubObs.user = NULL;                                                   //TRITON
     IsStartedFlag = FALSE;
     return 0;
 }

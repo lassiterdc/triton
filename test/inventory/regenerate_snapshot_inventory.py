@@ -1148,6 +1148,76 @@ EXCLUDED_ROUTING_STATE = {
         'per swmm_step under swmm_substep=1, right after the step-limit '
         'computation) clears it again, so it is FALSE at every step boundary and '
         'no value crosses it',
+    # Added with the per-sub-step capture (swmm_diag_substeps, dynwave.c SubCap). Capture
+    # only: no routing statement reads any member. `on` is configuration TRITON sets after
+    # every swmm_open; the per-node arrays are rewritten on every trial of every step that
+    # runs dynwave_execute while `on` is TRUE; the sub-step record members are written by
+    # dynwave_execute's capture block and consumed right after the same sub-step.
+    ("SubCap", 'on'):
+        'configuration, not resume state: cfg swmm_diag_substeps, handed to the '
+        'engine by swmm_setSubstepCapture after every swmm_open and before any '
+        'step, replay or snapshot restore, so a resumed run re-derives it from '
+        'its cfg',
+    ("SubCap", 'surcharged'):
+        'pointer/array name: `int* SubCap.surcharged` (dynwave.c) is a heap '
+        'address allocated by dynwave_init, meaningless to carry between '
+        "processes. The flags behind it are written by setNodeDepth for the "
+        "node on every trial (only while SubCap.on) and read only by "
+        "dynwave_execute's capture block after that solve, so no value crosses "
+        'a step boundary and no routing statement reads them',
+    ("SubCap", 'flooded'):
+        'pointer/array name: `int* SubCap.flooded` (dynwave.c) is a heap '
+        'address allocated by dynwave_init, meaningless to carry between '
+        "processes. setNodeDepth writes the node's flag on every trial (only "
+        "while SubCap.on) and only dynwave_execute's capture block reads it "
+        'after that solve, so no value crosses a step boundary and no routing '
+        'statement reads it',
+    ("SubCap", 'pondClamped'):
+        'pointer/array name: `int* SubCap.pondClamped` (dynwave.c) is a heap '
+        'address allocated by dynwave_init, meaningless to carry between '
+        "processes. setNodeDepth writes the node's flag on every trial (only "
+        "while SubCap.on) and only dynwave_execute's capture block reads it "
+        'after that solve, so no value crosses a step boundary and no routing '
+        'statement reads it',
+    ("SubCap", 'branchP3'):
+        'pointer/array name: `double* SubCap.branchP3` (dynwave.c) is a heap '
+        'address allocated by dynwave_init, meaningless to carry between '
+        'processes. The values behind it are the per-node, per-branch path-3 '
+        "sums of a TRITON step's sub-steps: dynwave_resetStepDiagnostics zeroes "
+        'them at the top of every swmm_step (while SubCap.on and swmm_substep=1) '
+        'and dynwave_execute adds to them, and only dynwave_getSubstepNodeP3 '
+        'reads them, after the step, so no value crosses a step boundary and no '
+        'routing statement reads them',
+    ("SubCap", 'ran'):
+        'derived within the step: dynwave_execute sets it when a sub-step left a '
+        'record, dynwave_takeSubstepRecord clears it right after the same '
+        'sub-step, and dynwave_resetStepDiagnostics clears it at the top of every '
+        'swmm_step, so it is FALSE at every step boundary and no routing '
+        'statement reads it',
+    ("SubCap", 'trials'):
+        'derived within the sub-step: dynwave_execute writes it when a sub-step '
+        'ran the solve and only dynwave_takeSubstepRecord reads it, behind '
+        'SubCap.ran, right after that sub-step; no routing statement reads it',
+    ("SubCap", 'nonConv'):
+        'derived within the sub-step: dynwave_execute writes it when a sub-step '
+        'ran the solve and only dynwave_takeSubstepRecord reads it, behind '
+        'SubCap.ran, right after that sub-step; no routing statement reads it',
+    ("SubCap", 'nSurcharged'):
+        'derived within the sub-step: dynwave_execute writes it when a sub-step '
+        'ran the solve and only dynwave_takeSubstepRecord reads it, behind '
+        'SubCap.ran, right after that sub-step; no routing statement reads it',
+    ("SubCap", 'nPondClamped'):
+        'derived within the sub-step: dynwave_execute writes it when a sub-step '
+        'ran the solve and only dynwave_takeSubstepRecord reads it, behind '
+        'SubCap.ran, right after that sub-step; no routing statement reads it',
+    ("SubCap", 'p3Pos'):
+        'derived within the sub-step: dynwave_execute writes it when a sub-step '
+        'ran the solve and only dynwave_takeSubstepRecord reads it, behind '
+        'SubCap.ran, right after that sub-step; no routing statement reads it',
+    ("SubCap", 'p3Neg'):
+        'derived within the sub-step: dynwave_execute writes it when a sub-step '
+        'ran the solve and only dynwave_takeSubstepRecord reads it, behind '
+        'SubCap.ran, right after that sub-step; no routing statement reads it',
     ("-", 'T'):
         "derived within the step: `T = getFlowSpread(Q)` (inlet.c:1353) is the "
         'first step event on this row. It read as live-on-entry until comments '

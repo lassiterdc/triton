@@ -790,6 +790,20 @@ namespace SWMM_triton
 		return std::string();
 	}
 
+	/// Refusal text for the per-sub-step capture settings, or an empty string: swmm_diag_substeps
+	/// must be 0 or 1, and 1 only with swmm_substep=1 (a run that never sub-steps has no
+	/// sub-step to capture); a node list (swmm_diag_substep_nodes) needs the capture on.
+	static inline std::string diag_substeps_cfg_error(int diag_substeps, int substep, bool nodes_listed)
+	{
+		if (diag_substeps != 0 && diag_substeps != 1)
+			return "swmm_diag_substeps must be 0 or 1, read " + std::to_string(diag_substeps);
+		if (diag_substeps == 1 && substep != 1)
+			return "swmm_diag_substeps=1 needs swmm_substep=1: a run that does not sub-step has no sub-step to capture";
+		if (diag_substeps == 0 && nodes_listed)
+			return "swmm_diag_substep_nodes is set but swmm_diag_substeps is 0: the node list has nothing to capture";
+		return std::string();
+	}
+
 	struct coupling_interval_t
 	{
 		int interval = 1;   ///< TRITON steps per SWMM step (cfg swmm_coupling_interval)
@@ -1007,6 +1021,52 @@ namespace SWMM_triton
 		b.reserve(link_flow_record_bytes(n_links));
 		step_diag_put(b, &simtime, 8);
 		if (n_links > 0) step_diag_put(b, flow, 8 * (std::size_t)n_links);
+		return b;
+	}
+
+	/// swmm_substep_diag.bin (DSS1, cfg swmm_diag_substeps): one record per SWMM sub-step that
+	/// ran the solve, {f64 clock_s, f64 h_s, i32 trials, i32 n_nonconv, f64 p3_pos, f64 p3_neg,
+	/// i32 n_surcharged, i32 n_pond_clamped, f64 driven_link_vol_m3[n_driven]}. clock_s is SWMM's
+	/// routing clock at the end of the sub-step (the stamp diag_log's positioner reads) and h_s
+	/// its length. trials, the path-3 sums (ft3, over the non-outfall nodes) and the two node
+	/// counts describe the sub-step's last trial. The volumes are what went through each driven
+	/// outfall's one connected link over the sub-step, positive into the outfall (m3), in the
+	/// order of outfall_stage.nodes; n_driven is the header's n_items.
+	static inline std::size_t substep_diag_record_bytes(int n_driven) { return 48 + 8 * (std::size_t)n_driven; }
+
+	/// One swmm_substep_diag.bin record.
+	static inline std::vector<char> encode_substep_diag_record(double clock_s, double h_s, int32_t trials, int32_t n_nonconv,
+	                                                           double p3_pos, double p3_neg, int32_t n_surcharged,
+	                                                           int32_t n_pond_clamped, const double* driven_vol_m3,
+	                                                           int n_driven)
+	{
+		std::vector<char> b;
+		b.reserve(substep_diag_record_bytes(n_driven));
+		step_diag_put(b, &clock_s, 8);
+		step_diag_put(b, &h_s, 8);
+		step_diag_put(b, &trials, 4);
+		step_diag_put(b, &n_nonconv, 4);
+		step_diag_put(b, &p3_pos, 8);
+		step_diag_put(b, &p3_neg, 8);
+		step_diag_put(b, &n_surcharged, 4);
+		step_diag_put(b, &n_pond_clamped, 4);
+		if (n_driven > 0) step_diag_put(b, driven_vol_m3, 8 * (std::size_t)n_driven);
+		return b;
+	}
+
+	/// swmm_substep_node_p3.bin (DSN1, cfg swmm_diag_substep_nodes): per TRITON step that stepped
+	/// SWMM, {f64 simtime, f64[3n] path3_ft3}: for each of the n listed nodes (the order of
+	/// swmm_substep_node_p3.nodes) its path-3 volume summed over the step's sub-steps, split by
+	/// the branch setNodeDepth last took in each sub-step: normal, surcharged, flooded.
+	static inline std::size_t substep_node_p3_record_bytes(int n) { return 8 + 24 * (std::size_t)n; }
+
+	/// One swmm_substep_node_p3.bin record.
+	static inline std::vector<char> encode_substep_node_p3_record(double simtime, const double* path3_by_branch, int n)
+	{
+		std::vector<char> b;
+		b.reserve(substep_node_p3_record_bytes(n));
+		step_diag_put(b, &simtime, 8);
+		if (n > 0) step_diag_put(b, path3_by_branch, 24 * (std::size_t)n);
 		return b;
 	}
 
@@ -1476,6 +1536,7 @@ namespace SWMM_triton
 		std::vector<double>         stage_m, hold_m, q_out_m3s, q_back_applied_m3s;
 		bool                        us_units = false;
 		double                      flow_m3s_per_unit = 1.0;
+		std::vector<double>         tracked_vol;  ///< rank 0: the volume SWMM moved through each outfall's link over the step just taken (model flow unit * s), swmm_substep=1 only
 
 		int  n() const { return static_cast<int>(names.size()); }
 		/// Sizes every per-outfall vector once the list is known.
@@ -1560,10 +1621,33 @@ namespace SWMM_triton
 
 		/// True when this TRITON step stepped SWMM and a T1 file is declared: the one
 		/// condition the per-step T1 row of triton.h opens its DIAG_TIME bracket on.
-		bool step_diag_due() const { return step_diag_active_ && stepped_this_step; }
+		bool step_diag_due() const { return (step_diag_active_ || substep_diag_active_) && stepped_this_step; }
 
 		/// True when the T1b interval file is declared (the print-instant row's condition).
 		bool node_path3_enabled() const { return sd_b_; }
+
+		// --- per-sub-step capture (cfg swmm_diag_substeps, swmm_diag_substep_nodes) ---
+		// Rank 0 only; every method returns at once on another rank.
+
+		/// Declares swmm_substep_diag.bin and, when the node list is non-empty, swmm_substep_node_p3.bin
+		/// with its sidecar, adds them to diag_files and registers the engine's per-sub-step
+		/// callback. With `on` false it does nothing. Runs once per process after init_swmm and
+		/// BEFORE the clean start or either resume route opens diag_files; the callback writes
+		/// only while the file is open, so the sub-steps of a replayed resume prefix write nothing.
+		void declare_substep_diag(bool on, const std::string& nodes_key);
+
+		/// The engine's per-sub-step callback target: appends one swmm_substep_diag.bin record.
+		void on_substep(double clock_s, double h_s, int trials, int n_nonconv, double p3_pos, double p3_neg,
+		                int n_surcharged, int n_pond_clamped, const double* tracked_vol, int n_tracked);
+
+		/// swmm_SubstepCallback: hands the engine's record to the model named by `user`.
+		static void substep_callback(void* user, double clock_s, double h_s, int trials, int n_nonconv,
+		                             double p3_pos, double p3_neg, int n_surcharged, int n_pond_clamped,
+		                             const double* tracked_vol, int n_tracked)
+		{
+			static_cast<swmm_triton*>(user)->on_substep(clock_s, h_s, trials, n_nonconv, p3_pos, p3_neg,
+			                                            n_surcharged, n_pond_clamped, tracked_vol, n_tracked);
+		}
 
 		/// Reads the getters of the SWMM step that just returned and writes the T1a,
 		/// T1c and T1d records of it, adding the step to the T1b interval sums.
@@ -1788,6 +1872,16 @@ namespace SWMM_triton
 		node_path3_interval_t sd_interval_;        ///< T1b sums since the last print instant
 		std::vector<int>     sd_link_idx_;         ///< SWMM link index of each T1d column
 		std::vector<double>  sd_link_flow_;        ///< T1d flows of the step just read, in cfs
+
+		/// Per-sub-step capture state (rank 0). cf_substep_ is swmm_substep_diag.bin, cf_substep_node_p3_
+		/// swmm_substep_node_p3.bin; substep_diag_active_ is true when the per-step node file is declared
+		/// (the only part written from the per-TRITON-step capture row).
+		diag_log::capture_file cf_substep_, cf_substep_node_p3_;
+		bool substep_diag_active_ = false, sdd_nodes_ = false;
+		std::vector<int>     sdd_node_ordinals_;   ///< non-outfall ordinal of each listed node
+		std::vector<double>  sdd_buf_;             ///< 3 values per non-outfall node, as the engine writes them
+		std::vector<double>  sdd_row_;             ///< 3 values per listed node, the record's body
+		std::vector<double>  sdd_vol_m3_;          ///< the callback's per-outfall volumes, positive into the outfall
 		double               sd_flow_per_cfs_ = 1.0; ///< the model's flow units per cfs (T1d conversion)
 
 		/// Latched from swmm_node_rim_from_dem. Read only by init_swmm, to label the
@@ -2409,6 +2503,18 @@ namespace SWMM_triton
 			swmm_setCoupledSubstep(coupled_substep);
 			swmm_setSurfaceFloodBooking(coupled_book_surface_flood);
 
+			// The driven outfalls' links, tracked for their volume over the sub-steps of each
+			// step (swmm_substep=1 with a driven list only), at the same point: log_driven_flows
+			// reads that volume in place of the last sub-step's flow.
+			if (coupled_substep != 0 && driven_active()) {
+				const int trk_rc = swmm_setTrackedLinks(driven.link_idx.data(), driven.n());
+				if (trk_rc != 0) {
+					std::cerr << ERROR "SWMM could not track the driven outfalls' links (error code " << trk_rc
+					          << ")." << std::endl;
+					MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+				}
+			}
+
 			// One line naming the declaration used and the coupled count, so the legacy
 			// fallback is visible on every run.
 			if (coupling.kind == COUPLING_LIST)
@@ -2796,6 +2902,91 @@ namespace SWMM_triton
 			const std::vector<char> rec = encode_link_flow_record(step_end_time, sd_link_flow_.data(), (int)sd_link_idx_.size());
 			cf_link_flow_.append(rec.data(), rec.size());
 		}
+		if (sdd_nodes_)
+		{
+			const int w = swmm_getSubstepNodeP3(sdd_buf_.data(), (int)sdd_buf_.size());
+			if (w < 0) std::fill(sdd_buf_.begin(), sdd_buf_.end(), 0.0);   // no dynamic wave solution: zero by contract
+			else if ((std::size_t)w * 3 != sdd_buf_.size())
+				diag_log::fatal("swmm_getSubstepNodeP3 wrote " + std::to_string(w) + " of "
+				                + std::to_string(sdd_buf_.size() / 3) + " nodes");
+			for (std::size_t k = 0; k < sdd_node_ordinals_.size(); ++k)
+				for (int b = 0; b < 3; ++b)
+					sdd_row_[3 * k + b] = sdd_buf_[3 * (std::size_t)sdd_node_ordinals_[k] + b];
+			const std::vector<char> rec = encode_substep_node_p3_record(step_end_time, sdd_row_.data(), (int)sdd_node_ordinals_.size());
+			cf_substep_node_p3_.append(rec.data(), rec.size());
+		}
+	}
+
+	void swmm_triton::declare_substep_diag(bool on, const std::string& nodes_key)
+	{
+		if (rank_ != 0 || !on) return;
+		const int n_driven = driven_active() ? driven.n() : 0;
+		cf_substep_.declare_binary(capture_dir_ + "swmm_substep_diag.bin", diag_log::MAGIC_SWMM_SUBSTEP_DIAG, n_driven,
+		                           diag_log::fixed_record_reader(substep_diag_record_bytes(n_driven)));
+		diag_files.push_back(&cf_substep_);
+		sdd_vol_m3_.assign((std::size_t)n_driven, 0.0);
+
+		if (!nodes_key.empty())
+		{
+			const std::vector<std::string> all = swmm_object_names(swmm_NODE, true);
+			std::vector<std::string> listed;
+			if (nodes_key == "ALL")
+				listed = all;
+			else
+			{
+				// A path, as swmm_coupling_nodes is: one node name per line.
+				std::ifstream in(nodes_key);
+				if (!in.is_open()) diag_log::fatal("could not open the swmm_diag_substep_nodes list " + nodes_key);
+				std::vector<int> lines;
+				read_coupling_list(in, listed, lines);
+				if (listed.empty()) diag_log::fatal("the swmm_diag_substep_nodes list names no node");
+				const std::pair<int, int> rep = find_repeated_name(listed);
+				if (rep.first >= 0)
+					diag_log::fatal("swmm_diag_substep_nodes names \"" + listed[rep.second] + "\" twice");
+			}
+			sdd_node_ordinals_.clear();
+			std::vector<std::string> picked;
+			for (const std::string& name : listed)
+			{
+				int found = -1;
+				for (std::size_t j = 0; j < all.size(); ++j)
+					if (swmm_upper(all[j]) == swmm_upper(name)) { found = (int)j; break; }
+				if (found < 0)
+					diag_log::fatal("swmm_diag_substep_nodes names \"" + name + "\", which is not a non-outfall node of the SWMM model");
+				sdd_node_ordinals_.push_back(found);
+				picked.push_back(all[(std::size_t)found]);
+			}
+			write_diag_sidecar(capture_dir_ + "swmm_substep_node_p3.nodes", format_name_list(picked));
+			cf_substep_node_p3_.declare_binary(capture_dir_ + "swmm_substep_node_p3.bin", diag_log::MAGIC_SWMM_SUBSTEP_NODE_P3,
+			                                   (int32_t)picked.size(),
+			                                   diag_log::fixed_record_reader(substep_node_p3_record_bytes((int)picked.size())));
+			diag_files.push_back(&cf_substep_node_p3_);
+			sdd_buf_.assign(3 * all.size(), 0.0);
+			sdd_row_.assign(3 * picked.size(), 0.0);
+			sdd_nodes_ = true;
+			substep_diag_active_ = true;
+		}
+
+		if (swmm_setSubstepCapture(1) != 0) diag_log::fatal("swmm_setSubstepCapture refused its argument");
+		if (swmm_setSubstepCallback(&swmm_triton::substep_callback, this) != 0)
+			diag_log::fatal("swmm_setSubstepCallback refused its arguments");
+	}
+
+	void swmm_triton::on_substep(double clock_s, double h_s, int trials, int n_nonconv, double p3_pos, double p3_neg,
+	                             int n_surcharged, int n_pond_clamped, const double* tracked_vol, int n_tracked)
+	{
+		// Closed while a resume replays its prefix through swmm_step: those sub-steps are
+		// already in the kept records, which open_resume positions after the replay.
+		if (rank_ != 0 || !cf_substep_.is_open()) return;
+		const int n_driven = driven_active() ? driven.n() : 0;
+		if (n_tracked != n_driven)
+			diag_log::fatal("the engine tracked " + std::to_string(n_tracked) + " links but " + std::to_string(n_driven)
+			                + " driven outfalls are listed");
+		for (int i = 0; i < n_driven; ++i)
+			sdd_vol_m3_[(std::size_t)i] = driven.link_sign[i] * tracked_vol[i] * driven.flow_m3s_per_unit;
+		const std::vector<char> rec = encode_substep_diag_record(clock_s, h_s, trials, n_nonconv, p3_pos, p3_neg,
+		                                                         n_surcharged, n_pond_clamped, sdd_vol_m3_.data(), n_driven);
+		cf_substep_.append(rec.data(), rec.size());
 	}
 
 	void swmm_triton::write_node_path3_interval(double t_end, bool only_if_pending)
@@ -3016,10 +3207,20 @@ namespace SWMM_triton
 	{
 		if (rank_ != 0 || !driven_active()) return;
 		const int n = driven.n();
+		// swmm_substep=1: SWMM stepped each outfall's link once per sub-step inside this TRITON
+		// step, so the exchange is the volume it moved over all of them, not the last sub-step's
+		// rate times the whole step. With the option off the flow is read as it always was.
+		if (coupled_substep != 0) {
+			driven.tracked_vol.assign(static_cast<std::size_t>(n), 0.0);
+			if (swmm_getTrackedLinkVolumes(driven.tracked_vol.data(), n) != 0)
+				diag_log::fatal("swmm_getTrackedLinkVolumes refused its arguments");
+		}
 		for (int i = 0; i < n; ++i) {
-			// The API flow is in the model's flow unit and follows the .inp orientation of
-			// the link; link_sign makes it positive INTO the outfall (discharge to the open water).
-			const double q_out = driven.link_sign[i] * swmm_getValue(swmm_LINK_FLOW, driven.link_idx[i]) * driven.flow_m3s_per_unit;
+			// The model's flow unit follows the .inp orientation of the link; link_sign makes
+			// the flow positive INTO the outfall (discharge to the open water).
+			const double q_model = coupled_substep != 0 ? driven.tracked_vol[i] / swmm_dt
+			                                            : swmm_getValue(swmm_LINK_FLOW, driven.link_idx[i]);
+			const double q_out = driven.link_sign[i] * q_model * driven.flow_m3s_per_unit;
 			driven.q_out_m3s[i] = q_out;
 			const double q_back = q_out < 0.0 ? -q_out : 0.0;
 			driven.q_back_req[i] = q_back;

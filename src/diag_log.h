@@ -87,6 +87,8 @@ namespace diag_log
 	static constexpr int32_t MAGIC_SWMM_LINK_FLOW = 0x444C4631;       // "DLF1" swmm_link_flow_diag.bin
 	static constexpr int32_t MAGIC_EDGE_FLUX = 0x44454631;            // "DEF1" edge_flux.bin
 	static constexpr int32_t MAGIC_DT_LIMITER = 0x44444C31;           // "DDL1" dt_limiter.bin
+	static constexpr int32_t MAGIC_SWMM_SUBSTEP_DIAG = 0x44535331;    // "DSS1" swmm_substep_diag.bin
+	static constexpr int32_t MAGIC_SWMM_SUBSTEP_NODE_P3 = 0x44534E31; // "DSN1" swmm_substep_node_p3.bin
 
 	// --- header ---------------------------------------------------------------
 

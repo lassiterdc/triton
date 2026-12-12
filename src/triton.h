@@ -543,6 +543,19 @@ namespace Triton
       swmm_model.coupled_book_surface_flood = arglist.swmm_book_surface_flood;
     }
 
+    // Per-sub-step capture: refused unless swmm_diag_substeps is 0 or 1, and unless it is
+    // paired with swmm_substep=1 (a run that never sub-steps has no sub-step to capture).
+    // A node list needs the capture on.
+    {
+      const std::string diag_sub_cfg_err = SWMM_triton::diag_substeps_cfg_error(
+          arglist.swmm_diag_substeps, arglist.swmm_substep, !arglist.swmm_diag_substep_nodes.empty());
+      if (!diag_sub_cfg_err.empty())
+      {
+        if (rank == 0) std::cerr << ERROR << diag_sub_cfg_err << std::endl;
+        MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+      }
+    }
+
     if (!arglist.inp_filename.empty())
     {
       swmm_model.initialize(rank, size, arglist.inp_filename, project_dir, arglist.output_folder, dem.get_xll_corner(),
@@ -582,6 +595,9 @@ namespace Triton
       // three keys are at their defaults.
       swmm_model.declare_step_diag(arglist.swmm_diag_steps != 0, arglist.swmm_diag_node_path3_per_step != 0,
                                    arglist.swmm_diag_links);
+      // Per-sub-step capture (cfg swmm_diag_substeps, swmm_diag_substep_nodes): declared
+      // beside the T1 files, for the same reason. Declares nothing with the key at 0.
+      swmm_model.declare_substep_diag(arglist.swmm_diag_substeps != 0, arglist.swmm_diag_substep_nodes);
       if (arglist.checkpoint_id > 0) {
         using SR = SWMM_triton::swmm_triton::SnapshotRestore;
         const SR sr = swmm_model.try_restore_state_snapshot(arglist.checkpoint_id,

@@ -151,6 +151,34 @@ int    DLLEXPORT swmm_getSubstepDiagnostics(int *nSub, int *nNonConvSub,
                  double *clockSec);                                 //TRITON
 int    DLLEXPORT swmm_setSurfaceFloodBooking(int on);               //TRITON
 
+// --- driven-outfall volume and per-sub-step capture (TRITON). All are configuration
+//     the host sets after every swmm_open, before any step, replay or snapshot restore.
+//     swmm_setTrackedLinks registers the links whose flow volume the engine accumulates
+//     over the sub-steps of each swmm_step (swmm_substep=1 only; returns 0, 1 if no project
+//     is open or an index is out of range, 2 for a NULL list with n > 0, 3 out of memory);
+//     swmm_getTrackedLinkVolumes copies, in registration order, the volume that went
+//     through each link over the swmm_step that just returned, in the model's flow unit
+//     times seconds (0 for a step that routed nothing; 0 ok, 2 NULL or n differs).
+//     swmm_setSubstepCapture switches the per-sub-step capture; swmm_setSubstepCallback
+//     registers the function the engine calls after each sub-step that ran the solve
+//     (NULL unsets it). The callback receives the sub-step's end clock and length (sec),
+//     the trials used, the non-outfall nodes not converged at its end, the sums of its
+//     positive and negative path-3 terms (ft3), the nodes that took the surcharge branch
+//     and the nodes the newly-ponded clamp set on the last trial, and the flow volume of
+//     each tracked link over the sub-step (model flow unit times seconds).
+//     swmm_getSubstepNodeP3 writes, per non-outfall node, the path-3 volume (ft3) of
+//     the swmm_step that just returned split by branch (normal, surcharged, flooded),
+//     summed over its sub-steps; it returns the node count or -1 (nothing written).
+typedef void (*swmm_SubstepCallback)(void *user, double clockSec, double stepSec,
+                 int trials, int nNonConv, double p3Pos, double p3Neg,
+                 int nSurcharged, int nPondClamped,
+                 const double *trackedVolume, int nTracked);        //TRITON
+int    DLLEXPORT swmm_setTrackedLinks(const int *linkIndex, int n); //TRITON
+int    DLLEXPORT swmm_getTrackedLinkVolumes(double *volume, int n); //TRITON
+int    DLLEXPORT swmm_setSubstepCapture(int on);                    //TRITON
+int    DLLEXPORT swmm_setSubstepCallback(swmm_SubstepCallback callback, void *user); //TRITON
+int    DLLEXPORT swmm_getSubstepNodeP3(double *out, int capacity);  //TRITON
+
 int    DLLEXPORT swmm_getMassBalErr(float *runoffErr, float *flowErr, float *qualErr);
 int    DLLEXPORT swmm_getVersion(void);
 int    DLLEXPORT swmm_getError(char *errMsg, int msgLen);
