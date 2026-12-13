@@ -1088,6 +1088,12 @@ EXCLUDED_ROUTING_STATE = {
         'written by dynwave_setSubstepDiagnostics from swmm_setCoupledSubstep '
         'after every swmm_open and before any step, so a resumed run '
         're-derives it',
+    ("-", 'StockPonding'):
+        'configuration, not resume state: cfg swmm_stock_ponding, handed to the '
+        'engine by swmm_setStockPonding (dynwave_setStockPonding) after every '
+        'swmm_open and before any step, replay or snapshot restore, so a resumed '
+        'run re-derives it from its cfg; a resume must use the value the run '
+        'started with',
     ("-", 'DiagPath3Sum'):
         'pointer/array name: `static double* DiagPath3Sum` (dynwave.c) is a '
         'heap address allocated by dynwave_init, meaningless to carry between '
@@ -1218,6 +1224,89 @@ EXCLUDED_ROUTING_STATE = {
         'derived within the sub-step: dynwave_execute writes it when a sub-step '
         'ran the solve and only dynwave_takeSubstepRecord reads it, behind '
         'SubCap.ran, right after that sub-step; no routing statement reads it',
+    # Added with the per-node volume capture (swmm_diag_node_volume, dynwave.c VolCap).
+    # Capture only: no routing statement reads any member. `on` is configuration TRITON sets
+    # after every swmm_open; the two scratch groups are rewritten on every trial of every
+    # routing step that runs dynwave_execute while `on` is TRUE; the per-step sums are zeroed
+    # by dynwave_resetStepDiagnostics at the top of every swmm_step and read only by the two
+    # capture getters after the step.
+    ("VolCap", 'on'):
+        'configuration, not resume state: cfg swmm_diag_node_volume, handed to the '
+        'engine by swmm_setNodeVolumeCapture after every swmm_open and before any '
+        'step, replay or snapshot restore, so a resumed run re-derives it from its cfg',
+    ("VolCap", 'ownArea'):
+        'pointer/array name: `double* VolCap.ownArea` (dynwave.c) is a heap address '
+        'allocated by dynwave_init, meaningless to carry between processes. The values '
+        "behind it are the node's own surface area at the last trial, written by "
+        'initNodeStates on every trial (only while VolCap.on) and read only by '
+        "setNodeDepth's capture block within that same trial, so no value crosses a step "
+        'boundary and no routing statement reads it',
+    ("VolCap", 'trialDV'):
+        'pointer/array name: `double* VolCap.trialDV` (dynwave.c) is a heap address '
+        'allocated by dynwave_init, meaningless to carry between processes. The last '
+        "trial's net inflow volume is written by setNodeDepth on every trial (only while "
+        "VolCap.on), overwritten by the next trial, and read only by dynwave_execute's "
+        'capture fold after the solve, so no value crosses a step boundary',
+    ("VolCap", 'trialDY'):
+        'pointer/array name: `double* VolCap.trialDY` (dynwave.c) is a heap address '
+        'allocated by dynwave_init, meaningless to carry between processes. The last '
+        "trial's depth change is written by setNodeDepth on every trial (only while "
+        "VolCap.on), overwritten by the next trial, and read only by dynwave_execute's "
+        'capture fold after the solve, so no value crosses a step boundary',
+    ("VolCap", 'trialShare'):
+        'pointer/array name: `double* VolCap.trialShare` (dynwave.c) is a heap address '
+        'allocated by dynwave_init, meaningless to carry between processes. The last '
+        "trial's link-attributed share of the node's surface area is written by "
+        "setNodeDepth on every trial (only while VolCap.on), overwritten by the next "
+        "trial, and read only by dynwave_execute's capture fold after the solve, so no "
+        'value crosses a step boundary',
+    ("VolCap", 'trialBranch'):
+        'pointer/array name: `int* VolCap.trialBranch` (dynwave.c) is a heap address '
+        'allocated by dynwave_init, meaningless to carry between processes. The branch '
+        'the last trial took is written by setNodeDepth on every trial (only while '
+        "VolCap.on), overwritten by the next trial, and read only by dynwave_execute's "
+        'capture fold after the solve, so no value crosses a step boundary',
+    ("VolCap", 'dV'):
+        "per-step sum: dynwave_resetStepDiagnostics zeroes it at the top of every "
+        "swmm_step and dynwave_execute's capture fold adds the step's last trial to it, "
+        'and only dynwave_getNodeVolumeStep reads it, after the step, so it is zero at '
+        'every step boundary and no routing statement reads it',
+    ("VolCap", 'dVolume'):
+        "per-step sum: dynwave_resetStepDiagnostics zeroes it at the top of every "
+        "swmm_step and dynwave_execute's capture fold adds the step's node volume change "
+        'to it, and only dynwave_getNodeVolumeStep reads it, after the step, so it is '
+        'zero at every step boundary and no routing statement reads it',
+    ("VolCap", 'dLink'):
+        "per-step sum: dynwave_resetStepDiagnostics zeroes it at the top of every "
+        "swmm_step and dynwave_execute's capture fold adds the step's link-attributed "
+        'storage to it, and only dynwave_getNodeVolumeStep reads it, after the step, so '
+        'it is zero at every step boundary and no routing statement reads it',
+    ("VolCap", 'grossIn'):
+        "per-step sum: dynwave_resetStepDiagnostics zeroes it at the top of every "
+        "swmm_step and dynwave_execute's capture fold adds the step's inflow volume to "
+        'it, and only dynwave_getNodeVolumeStep reads it, after the step, so it is zero '
+        'at every step boundary and no routing statement reads it',
+    ("VolCap", 'grossOut'):
+        "per-step sum: dynwave_resetStepDiagnostics zeroes it at the top of every "
+        "swmm_step and dynwave_execute's capture fold adds the step's outflow volume to "
+        'it, and only dynwave_getNodeVolumeStep reads it, after the step, so it is zero '
+        'at every step boundary and no routing statement reads it',
+    ("VolCap", 'nNormal'):
+        "per-step count: dynwave_resetStepDiagnostics zeroes it at the top of every "
+        "swmm_step and dynwave_execute's capture fold increments it for the steps that "
+        'took the normal branch, and only dynwave_getNodeVolumeBranches reads it, after '
+        'the step, so it is zero at every step boundary and no routing statement reads it',
+    ("VolCap", 'nSurcharged'):
+        "per-step count: dynwave_resetStepDiagnostics zeroes it at the top of every "
+        "swmm_step and dynwave_execute's capture fold increments it for the steps that "
+        'took the surcharge branch, and only dynwave_getNodeVolumeBranches reads it, '
+        'after the step, so it is zero at every step boundary and no routing statement '
+        'reads it',
+    ("VolCap", 'nFlooded'):
+        "per-step count: dynwave_resetStepDiagnostics zeroes it at the top of every "
+        "swmm_step and dynwave_execute's capture fold increments it for the steps that "
+        'flooded, and only dynwave_getNodeVolumeBranches reads it, after the step, so it '
+        'is zero at every step boundary and no routing statement reads it',
     ("-", 'T'):
         "derived within the step: `T = getFlowSpread(Q)` (inlet.c:1353) is the "
         'first step event on this row. It read as live-on-entry until comments '

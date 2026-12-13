@@ -145,6 +145,7 @@ typedef struct                                                            //TRIT
     void*   user;              // handed back to the callback //TRITON
 } TSubObserver;
 static TSubObserver SubObs;                                               //TRITON
+static double LengtheningOverride = -1.0;                                 //TRITON: swmm_setLengtheningStep, applied by swmm_open between reading and validating the input
 
 //-----------------------------------------------------------------------------
 //  External API functions (prototyped in swmm5.h)
@@ -315,6 +316,8 @@ int DLLEXPORT swmm_open(const char *f1, const char *f2, const char *f3)
 
         // --- retrieve project data from input file
         project_readInput();
+        if ( !ErrorCode && LengtheningOverride >= 0.0 )                   //TRITON
+            LengtheningStep = LengtheningOverride;                        //TRITON
         if ( ErrorCode ) return ErrorCode;
 
         // --- write project title to report file & validate data
@@ -812,6 +815,48 @@ int DLLEXPORT swmm_getSubstepNodeP3(double *out, int capacity) //TRITON
 
 //=============================================================================
 
+int DLLEXPORT swmm_setNodeVolumeCapture(int on) //TRITON
+//
+//  Input:   on = 1 to capture the per-node volume terms (swmm_diag_node_volume)
+//  Output:  returns 0
+//  Purpose: switches the per-node volume capture. Called by the host after every
+//           swmm_open, before any step, replay or snapshot restore. Configuration.
+//
+{
+    dynwave_setNodeVolumeCapture(on);
+    return 0;
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_getNodeVolumeStep(double *out, int capacity) //TRITON
+//
+//  Input:   out = caller buffer; capacity = its length (>= 5 per node)
+//  Output:  the count of non-outfall nodes written (5 values each), or -1
+//  Purpose: the five per-node volumes (ft3) of the swmm_step that just returned;
+//           see dynwave_getNodeVolumeStep.
+//
+{
+    if ( !IsOpenFlag || !IsStartedFlag ) return -1;
+    return dynwave_getNodeVolumeStep(out, capacity);
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_getNodeVolumeBranches(int *out, int capacity) //TRITON
+//
+//  Input:   out = caller buffer; capacity = its length (>= 3 per node)
+//  Output:  the count of non-outfall nodes written (3 values each), or -1
+//  Purpose: the per-node normal, surcharged and flooded step counts of the
+//           swmm_step that just returned; see dynwave_getNodeVolumeBranches.
+//
+{
+    if ( !IsOpenFlag || !IsStartedFlag ) return -1;
+    return dynwave_getNodeVolumeBranches(out, capacity);
+}
+
+//=============================================================================
+
 int DLLEXPORT swmm_setCoupledSubstep(int on) //TRITON
 //
 //  Input:   on = 1 to advance each swmm_step as routing sub-steps, 0 for the
@@ -838,6 +883,38 @@ int DLLEXPORT swmm_setSurfaceFloodBooking(int on) //TRITON
 //
 {
     return routing_setSurfaceFloodBooking(on);
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_setStockPonding(int on) //TRITON
+//
+//  Input:   on = 1 for stock SWMM's ponding rule, 0 for the fork's forced canPond
+//  Output:  returns 0
+//  Purpose: swmm_stock_ponding. Called by the host after every swmm_open, before
+//           any step, replay or snapshot restore. Configuration, not snapshot
+//           state; the flag lives in dynwave.c, where it is read.
+//
+{
+    dynwave_setStockPonding(on);
+    return 0;
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_setLengtheningStep(double seconds) //TRITON
+//
+//  Input:   seconds = LENGTHENING_STEP to use in place of the input file's, or
+//           a negative value to use the input file's again
+//  Output:  returns 0
+//  Purpose: lets the standalone runner's lengthening report open a project at a
+//           chosen LENGTHENING_STEP. Called BEFORE swmm_open; swmm_open applies
+//           it between reading the input and validating it, where conduit
+//           lengths are modified. Configuration, not snapshot state.
+//
+{
+    LengtheningOverride = seconds;
+    return 0;
 }
 
 //=============================================================================
@@ -1501,6 +1578,12 @@ double getLinkValue(int property, int index)
               return 0;
         case swmm_LINK_RPTFLAG:
           return (link->rptFlag > 0);
+
+        case swmm_LINK_MODLENGTH:                                         //TRITON
+          if (link->type == CONDUIT)
+              return Conduit[link->subIndex].modLength * UCF(LENGTH);
+          else
+              return 0;
         default:
           return 0;
     }

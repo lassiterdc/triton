@@ -104,6 +104,7 @@ static double  DiagTestP3Neg;          // test-only: thread-order sum of negativ
 //     after the first can credit it again; the Diag*Sum/Any accumulators make
 //     the capture getters describe the whole TRITON step. None is snapshot state.
 static int     SubstepDiagOn = FALSE;  // TRUE when swmm_substep=1 //TRITON
+static int     StockPonding = FALSE;   // TRUE when swmm_stock_ponding=1: canPond follows AllowPonding and pondedArea //TRITON
 static int     LastCritNode = -1;      // node credited by the last getVariableStep //TRITON
 static int     LastCritLink = -1;      // link credited by the last getVariableStep //TRITON
 static int     LastCritSet = FALSE;    // TRUE once getVariableStep credited since entry //TRITON
@@ -135,6 +136,34 @@ typedef struct                                                            //TRIT
     double  p3Neg;             // last sub-step: sum of the negative path-3 terms (ft3) //TRITON
 } TSubCapture;
 static TSubCapture SubCap;                                                //TRITON
+
+// --- per-node volume capture (swmm_diag_node_volume=1) (TRITON). Capture only:
+//     no routing statement reads any of it. setNodeDepth records, on every
+//     trial, the net inflow volume it solved with, the depth change it made,
+//     the share of the node's surface area the attached links contributed, and
+//     the branch it took; dynwave_execute folds the last trial of each routing
+//     step into this swmm_step's per-node sums. Allocated in dynwave_init,
+//     written only while `on` is TRUE, read by dynwave_getNodeVolume* below.
+//     None is snapshot state: the sums describe one swmm_step and are zeroed at
+//     its start.
+typedef struct                                                            //TRITON
+{
+    int     on;                // TRUE when swmm_diag_node_volume=1 //TRITON
+    double* ownArea;           // per node: its own surface area at the last trial (ft2) //TRITON
+    double* trialDV;           // per node: the last trial's net inflow volume (ft3) //TRITON
+    double* trialDY;           // per node: the last trial's depth change (ft) //TRITON
+    double* trialShare;        // per node: the last trial's link share of newSurfArea (ft2) //TRITON
+    int*    trialBranch;       // per node: 0 normal, 1 surcharged, 2 flooded, last trial //TRITON
+    double* dV;                // per node: this swmm_step's sum of the net inflow volume (ft3) //TRITON
+    double* dVolume;           // per node: this swmm_step's sum of the node volume change (ft3) //TRITON
+    double* dLink;             // per node: this swmm_step's link-attributed storage (ft3) //TRITON
+    double* grossIn;           // per node: this swmm_step's gross inflow volume (ft3) //TRITON
+    double* grossOut;          // per node: this swmm_step's gross outflow volume (ft3) //TRITON
+    int*    nNormal;           // per node: routing steps this swmm_step took the normal branch //TRITON
+    int*    nSurcharged;       // per node: routing steps that took the surcharge branch //TRITON
+    int*    nFlooded;          // per node: routing steps that flooded (getFloodedDepth ran) //TRITON
+} TNodeVolCapture;
+static TNodeVolCapture VolCap;                                            //TRITON
 
 //-----------------------------------------------------------------------------
 //  Function declarations
@@ -245,6 +274,31 @@ void dynwave_init()
             " Not enough memory for dynamic wave routing.");
         return;
     }
+    VolCap.ownArea = (double *) calloc(Nobjects[NODE], sizeof(double));   //TRITON
+    VolCap.trialDV = (double *) calloc(Nobjects[NODE], sizeof(double));   //TRITON
+    VolCap.trialDY = (double *) calloc(Nobjects[NODE], sizeof(double));   //TRITON
+    VolCap.trialShare = (double *) calloc(Nobjects[NODE], sizeof(double)); //TRITON
+    VolCap.trialBranch = (int *) calloc(Nobjects[NODE], sizeof(int));     //TRITON
+    VolCap.dV = (double *) calloc(Nobjects[NODE], sizeof(double));        //TRITON
+    VolCap.dVolume = (double *) calloc(Nobjects[NODE], sizeof(double));   //TRITON
+    VolCap.dLink = (double *) calloc(Nobjects[NODE], sizeof(double));     //TRITON
+    VolCap.grossIn = (double *) calloc(Nobjects[NODE], sizeof(double));   //TRITON
+    VolCap.grossOut = (double *) calloc(Nobjects[NODE], sizeof(double));  //TRITON
+    VolCap.nNormal = (int *) calloc(Nobjects[NODE], sizeof(int));         //TRITON
+    VolCap.nSurcharged = (int *) calloc(Nobjects[NODE], sizeof(int));     //TRITON
+    VolCap.nFlooded = (int *) calloc(Nobjects[NODE], sizeof(int));        //TRITON
+    if ( VolCap.ownArea == NULL || VolCap.trialDV == NULL ||              //TRITON
+         VolCap.trialDY == NULL || VolCap.trialShare == NULL ||           //TRITON
+         VolCap.trialBranch == NULL || VolCap.dV == NULL ||               //TRITON
+         VolCap.dVolume == NULL || VolCap.dLink == NULL ||                //TRITON
+         VolCap.grossIn == NULL || VolCap.grossOut == NULL ||             //TRITON
+         VolCap.nNormal == NULL || VolCap.nSurcharged == NULL ||          //TRITON
+         VolCap.nFlooded == NULL )                                        //TRITON
+    {
+        report_writeErrorMsg(ERR_MEMORY,
+            " Not enough memory for dynamic wave routing.");
+        return;
+    }
     
     // --- initialize node surface areas & crown elev.
     for (i = 0; i < Nobjects[NODE]; i++ )
@@ -290,6 +344,19 @@ void  dynwave_close()
     FREE(SubCap.flooded);                                                 //TRITON
     FREE(SubCap.pondClamped);                                             //TRITON
     FREE(SubCap.branchP3);                                                //TRITON
+    FREE(VolCap.ownArea);                                                 //TRITON
+    FREE(VolCap.trialDV);                                                 //TRITON
+    FREE(VolCap.trialDY);                                                 //TRITON
+    FREE(VolCap.trialShare);                                              //TRITON
+    FREE(VolCap.trialBranch);                                             //TRITON
+    FREE(VolCap.dV);                                                      //TRITON
+    FREE(VolCap.dVolume);                                                 //TRITON
+    FREE(VolCap.dLink);                                                   //TRITON
+    FREE(VolCap.grossIn);                                                 //TRITON
+    FREE(VolCap.grossOut);                                                //TRITON
+    FREE(VolCap.nNormal);                                                 //TRITON
+    FREE(VolCap.nSurcharged);                                             //TRITON
+    FREE(VolCap.nFlooded);                                                //TRITON
 }
 
 //=============================================================================
@@ -381,6 +448,26 @@ int dynwave_execute(double tStep)
 
     //  --- identify any capacity-limited conduits
     findLimitedLinks();
+
+    // --- per-node volume capture: fold this routing step's last trial into the
+    //     swmm_step's per-node sums, so a sub-stepped step sums its sub-steps
+    //     exactly as it sums its trials (TRITON)
+    if ( VolCap.on && VolCap.dV && VolCap.trialBranch )                    //TRITON
+    {
+        int k;
+        for ( k = 0; k < Nobjects[NODE]; k++ )
+        {
+            if ( Node[k].type == OUTFALL ) continue;
+            VolCap.dV[k] += VolCap.trialDV[k];
+            VolCap.dVolume[k] += Node[k].newVolume - Node[k].oldVolume;
+            VolCap.dLink[k] += VolCap.trialDY[k] * VolCap.trialShare[k];
+            VolCap.grossIn[k] += Node[k].inflow * tStep;
+            VolCap.grossOut[k] += Node[k].outflow * tStep;
+            if ( VolCap.trialBranch[k] == 2 )      VolCap.nFlooded[k]++;
+            else if ( VolCap.trialBranch[k] == 1 ) VolCap.nSurcharged[k]++;
+            else                                   VolCap.nNormal[k]++;
+        }
+    }
 
     // --- sub-stepping capture: fold this sub-step into the TRITON step's sums
     if ( SubstepDiagOn && DiagPath3Sum && DiagNonConvAny )                //TRITON
@@ -485,6 +572,7 @@ void initNodeStates()
         {
             Xnode[i].newSurfArea = node_getSurfArea(i, Node[i].newDepth);
         }
+        if ( VolCap.on && VolCap.ownArea ) VolCap.ownArea[i] = Xnode[i].newSurfArea; //TRITON
 
         // --- initialize nodal inflow & outflow
         Node[i].inflow = 0.0;
@@ -843,10 +931,11 @@ void setNodeDepth(int i, double dt)
     double  denom;                     // denominator term
     double  corr;                      // correction factor
     double  f;                         // relative surcharge depth
+    int     volBranch = 0;             // capture: 0 normal, 1 surcharged, 2 flooded //TRITON
 
     // --- see if node can pond water above it
     canPond = (AllowPonding && Node[i].pondedArea > 0.0);
-	 canPond=1; // TRITON
+    if ( !StockPonding ) canPond = 1; // TRITON
 	 // Setting canPond to 1 removes the restriction on the "new_depth" variable, allowing it to exceed the maximum depth defined by "max_depth" //TRITON 	 
     isPonded = (canPond && Node[i].newDepth > Node[i].fullDepth);
 
@@ -950,6 +1039,7 @@ void setNodeDepth(int i, double dt)
     if ( yNew > yMax )
     {
         yNew = getFloodedDepth(i, canPond, dV, yNew, yMax, dt);
+        volBranch = 2;                                                    //TRITON
         if ( SubCap.on && SubCap.flooded ) SubCap.flooded[i] = TRUE;      //TRITON
     }
     else
@@ -963,6 +1053,16 @@ void setNodeDepth(int i, double dt)
 
     // --- save new depth for node
     Node[i].newDepth = yNew;
+
+    // --- per-node volume capture: this trial's values, overwritten by the next
+    //     trial and folded into the step's sums by dynwave_execute (TRITON)
+    if ( VolCap.on && VolCap.trialBranch )                                //TRITON
+    {
+        VolCap.trialDV[i] = dV;
+        VolCap.trialDY[i] = yNew - yOld;
+        VolCap.trialShare[i] = Xnode[i].newSurfArea - VolCap.ownArea[i];
+        VolCap.trialBranch[i] = (volBranch == 2) ? 2 : (isSurcharged ? 1 : 0);
+    }
 }
 
 //=============================================================================
@@ -1157,7 +1257,8 @@ void dynwave_resetStepDiagnostics(void)                                   //TRIT
 //           swmm_step". Called at the top of every swmm_step so that a step
 //           which skips dynamic wave routing (steady state, past the routing
 //           duration) reads as zero trials and zero volume rather than as the
-//           previous step's values. Writes only DiagStepRan.
+//           previous step's values. Writes DiagStepRan and zeroes the per-step
+//           capture sums.
 //
 {
     int i;
@@ -1179,6 +1280,24 @@ void dynwave_resetStepDiagnostics(void)                                   //TRIT
             SubCap.ran = FALSE;
         }
     }
+    if ( VolCap.on && VolCap.dV && VolCap.trialBranch )                    //TRITON
+    {
+        for ( i = 0; i < Nobjects[NODE]; i++ )
+        {
+            VolCap.dV[i] = 0.0;
+            VolCap.dVolume[i] = 0.0;
+            VolCap.dLink[i] = 0.0;
+            VolCap.grossIn[i] = 0.0;
+            VolCap.grossOut[i] = 0.0;
+            VolCap.nNormal[i] = 0;
+            VolCap.nSurcharged[i] = 0;
+            VolCap.nFlooded[i] = 0;
+            VolCap.trialDV[i] = 0.0;
+            VolCap.trialDY[i] = 0.0;
+            VolCap.trialShare[i] = 0.0;
+            VolCap.trialBranch[i] = 0;
+        }
+    }
 }
 
 //=============================================================================
@@ -1192,6 +1311,21 @@ void dynwave_setSubstepDiagnostics(int on)                                //TRIT
 //
 {
     SubstepDiagOn = on ? TRUE : FALSE;
+}
+
+//=============================================================================
+
+void dynwave_setStockPonding(int on)                                      //TRITON
+//
+//  Input:   on = TRUE when swmm_stock_ponding=1
+//  Output:  none
+//  Purpose: switches setNodeDepth between the fork's forced canPond (FALSE,
+//           the default) and stock SWMM's canPond = AllowPonding && pondedArea
+//           > 0 (TRUE). Called by swmm_setStockPonding on every open, before
+//           any step. Configuration, not snapshot state.
+//
+{
+    StockPonding = on ? TRUE : FALSE;
 }
 
 //=============================================================================
@@ -1436,6 +1570,86 @@ int dynwave_getSubstepNodeP3(double* out, int capacity)                   //TRIT
         out[k++] = DiagStepRan ? SubCap.branchP3[3 * i] : 0.0;
         out[k++] = DiagStepRan ? SubCap.branchP3[3 * i + 1] : 0.0;
         out[k++] = DiagStepRan ? SubCap.branchP3[3 * i + 2] : 0.0;
+    }
+    return n;
+}
+
+//=============================================================================
+
+void dynwave_setNodeVolumeCapture(int on)                                 //TRITON
+//
+//  Input:   on = TRUE when swmm_diag_node_volume=1
+//  Output:  none
+//  Purpose: switches the per-node volume capture on or off. Called by
+//           swmm_setNodeVolumeCapture after every open, before any step.
+//
+{
+    VolCap.on = on ? TRUE : FALSE;
+}
+
+//=============================================================================
+
+int dynwave_getNodeVolumeStep(double* out, int capacity)                  //TRITON
+//
+//  Input:   out = caller buffer; capacity = its length
+//  Output:  returns the number of non-outfall nodes written, or -1 if the
+//           capture is off, routing is not dynamic wave, or the buffer is NULL
+//           or shorter than 5 values per node (nothing is written then)
+//  Purpose: per NON-OUTFALL node in SWMM node-index order, the five volumes of
+//           the swmm_step that just returned (ft3): the summed net inflow
+//           volume dV; the summed node volume change; the summed
+//           link-attributed storage (each step's depth change times the share
+//           of the node's surface area its attached links contributed); the
+//           gross inflow volume and the gross outflow volume. The first three
+//           close locally (dV - volume change - link storage), which is what
+//           the capture is for. All zero if dynwave_execute did not run.
+//
+{
+    int i, k = 0, n = 0;
+
+    if ( !VolCap.on || Xnode == NULL || VolCap.dV == NULL || out == NULL ) return -1;
+    for ( i = 0; i < Nobjects[NODE]; i++ )
+        if ( Node[i].type != OUTFALL ) n++;
+    if ( capacity < 5 * n ) return -1;
+    for ( i = 0; i < Nobjects[NODE]; i++ )
+    {
+        if ( Node[i].type == OUTFALL ) continue;
+        out[k++] = DiagStepRan ? VolCap.dV[i] : 0.0;
+        out[k++] = DiagStepRan ? VolCap.dVolume[i] : 0.0;
+        out[k++] = DiagStepRan ? VolCap.dLink[i] : 0.0;
+        out[k++] = DiagStepRan ? VolCap.grossIn[i] : 0.0;
+        out[k++] = DiagStepRan ? VolCap.grossOut[i] : 0.0;
+    }
+    return n;
+}
+
+//=============================================================================
+
+int dynwave_getNodeVolumeBranches(int* out, int capacity)                 //TRITON
+//
+//  Input:   out = caller buffer; capacity = its length
+//  Output:  returns the number of non-outfall nodes written, or -1 if the
+//           capture is off, routing is not dynamic wave, or the buffer is NULL
+//           or shorter than 3 values per node (nothing is written then)
+//  Purpose: per NON-OUTFALL node in SWMM node-index order, the routing steps of
+//           the swmm_step that just returned that took each branch of
+//           setNodeDepth: normal, surcharged, flooded (3 values per node, in
+//           that order). A flooded step counts once, under flooded. All zero if
+//           dynwave_execute did not run.
+//
+{
+    int i, k = 0, n = 0;
+
+    if ( !VolCap.on || Xnode == NULL || VolCap.nNormal == NULL || out == NULL ) return -1;
+    for ( i = 0; i < Nobjects[NODE]; i++ )
+        if ( Node[i].type != OUTFALL ) n++;
+    if ( capacity < 3 * n ) return -1;
+    for ( i = 0; i < Nobjects[NODE]; i++ )
+    {
+        if ( Node[i].type == OUTFALL ) continue;
+        out[k++] = DiagStepRan ? VolCap.nNormal[i] : 0;
+        out[k++] = DiagStepRan ? VolCap.nSurcharged[i] : 0;
+        out[k++] = DiagStepRan ? VolCap.nFlooded[i] : 0;
     }
     return n;
 }

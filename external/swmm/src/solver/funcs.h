@@ -332,6 +332,10 @@ void    dynwave_setSubstepDiagnostics(int on);                            //TRIT
 void    dynwave_creditCriticalElement(int times);                         //TRITON
 void    dynwave_getSubstepCounts(int* nSub, int* nNonConvSub);            //TRITON
 
+// Ponding rule (swmm_stock_ponding). 0 (default) keeps the fork's forced canPond=1 in
+// setNodeDepth; 1 gives stock SWMM's canPond = AllowPonding && pondedArea > 0.
+void    dynwave_setStockPonding(int on);                                  //TRITON
+
 // Per-sub-step capture (swmm_diag_substeps=1, which needs swmm_substep=1). The setter
 // switches it; the take function hands swmm5.c the record of the sub-step that just ran
 // the solve (TRUE) or nothing (FALSE); the node getter reads the per-node, per-branch
@@ -340,6 +344,13 @@ void    dynwave_setSubstepCapture(int on);                                //TRIT
 int     dynwave_takeSubstepRecord(int* trials, int* nNonConv, double* p3Pos,
         double* p3Neg, int* nSurcharged, int* nPondClamped);              //TRITON
 int     dynwave_getSubstepNodeP3(double* out, int capacity);              //TRITON
+
+// Per-node volume capture (swmm_diag_node_volume=1). The setter switches it; the
+// two getters read the per-node volumes and branch counts of the swmm_step that
+// just returned, 5 and 3 values per NON-OUTFALL node in SWMM node-index order.
+void    dynwave_setNodeVolumeCapture(int on);                             //TRITON
+int     dynwave_getNodeVolumeStep(double* out, int capacity);             //TRITON
+int     dynwave_getNodeVolumeBranches(int* out, int capacity);            //TRITON
 
 // Booking of the coupled surface exchange (swmm_book_surface_flood=1). The flag is
 // routing.c's; stats.c reads it, the coupling slot and the per-node flood rate.

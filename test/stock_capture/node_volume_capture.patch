@@ -1,0 +1,407 @@
+diff --git a/src/solver/dynwave.c b/src/solver/dynwave.c
+index 85968e2..dbd696c 100644
+--- a/src/solver/dynwave.c
++++ b/src/solver/dynwave.c
+@@ -87,6 +87,31 @@ static TXnode* Xnode;                  // extended nodal information
+ static double  Omega;                  // actual under-relaxation parameter
+ static int     Steps;                  // number of Picard iterations
+ 
++// --- per-node volume capture (record only). Written by setNodeDepth and
++//     dynwave_execute, read by the dynwave_getNodeVolume* getters below; no
++//     routing statement reads any of it, so it changes no routing state.
++typedef struct
++{
++    int     on;                // TRUE when the capture is switched on
++    int     ran;               // TRUE when dynwave_execute ran in this swmm_step
++    double* ownArea;           // per node: own surface area at the last trial (ft2)
++    double* trialDV;           // per node: last trial's net inflow volume (ft3)
++    double* trialDY;           // per node: last trial's depth change (ft)
++    double* trialShare;        // per node: last trial's link share of newSurfArea (ft2)
++    double* trialPath3;        // per node: last trial's signed path-3 volume (ft3)
++    int*    trialBranch;       // per node: 0 normal, 1 surcharged, 2 flooded, last trial
++    double* dV;                // per node: this swmm_step's summed net inflow volume (ft3)
++    double* dVolume;           // per node: this swmm_step's summed node volume change (ft3)
++    double* dLink;             // per node: this swmm_step's link-attributed storage (ft3)
++    double* grossIn;           // per node: this swmm_step's gross inflow volume (ft3)
++    double* grossOut;          // per node: this swmm_step's gross outflow volume (ft3)
++    double* path3;             // per node: this swmm_step's path-3 volume (ft3)
++    int*    nNormal;           // per node: routing steps on the normal branch
++    int*    nSurcharged;       // per node: routing steps on the surcharge branch
++    int*    nFlooded;          // per node: routing steps that flooded
++} TNodeVolCapture;
++static TNodeVolCapture VolCap;
++
+ //-----------------------------------------------------------------------------
+ //  Function declarations
+ //-----------------------------------------------------------------------------
+@@ -132,6 +157,36 @@ void dynwave_init()
+             " Not enough memory for dynamic wave routing.");
+         return;
+     }
++
++    // --- per-node volume capture arrays (record only)
++    VolCap.ownArea = (double *) calloc(Nobjects[NODE], sizeof(double));
++    VolCap.trialDV = (double *) calloc(Nobjects[NODE], sizeof(double));
++    VolCap.trialDY = (double *) calloc(Nobjects[NODE], sizeof(double));
++    VolCap.trialShare = (double *) calloc(Nobjects[NODE], sizeof(double));
++    VolCap.trialPath3 = (double *) calloc(Nobjects[NODE], sizeof(double));
++    VolCap.trialBranch = (int *) calloc(Nobjects[NODE], sizeof(int));
++    VolCap.dV = (double *) calloc(Nobjects[NODE], sizeof(double));
++    VolCap.dVolume = (double *) calloc(Nobjects[NODE], sizeof(double));
++    VolCap.dLink = (double *) calloc(Nobjects[NODE], sizeof(double));
++    VolCap.grossIn = (double *) calloc(Nobjects[NODE], sizeof(double));
++    VolCap.grossOut = (double *) calloc(Nobjects[NODE], sizeof(double));
++    VolCap.path3 = (double *) calloc(Nobjects[NODE], sizeof(double));
++    VolCap.nNormal = (int *) calloc(Nobjects[NODE], sizeof(int));
++    VolCap.nSurcharged = (int *) calloc(Nobjects[NODE], sizeof(int));
++    VolCap.nFlooded = (int *) calloc(Nobjects[NODE], sizeof(int));
++    if ( VolCap.ownArea == NULL || VolCap.trialDV == NULL ||
++         VolCap.trialDY == NULL || VolCap.trialShare == NULL ||
++         VolCap.trialPath3 == NULL || VolCap.trialBranch == NULL ||
++         VolCap.dV == NULL || VolCap.dVolume == NULL ||
++         VolCap.dLink == NULL || VolCap.grossIn == NULL ||
++         VolCap.grossOut == NULL || VolCap.path3 == NULL ||
++         VolCap.nNormal == NULL || VolCap.nSurcharged == NULL ||
++         VolCap.nFlooded == NULL )
++    {
++        report_writeErrorMsg(ERR_MEMORY,
++            " Not enough memory for dynamic wave routing.");
++        return;
++    }
+     
+     // --- initialize node surface areas & crown elev.
+     for (i = 0; i < Nobjects[NODE]; i++ )
+@@ -170,6 +225,21 @@ void  dynwave_close()
+ //
+ {
+     FREE(Xnode);
++    FREE(VolCap.ownArea);
++    FREE(VolCap.trialDV);
++    FREE(VolCap.trialDY);
++    FREE(VolCap.trialShare);
++    FREE(VolCap.trialPath3);
++    FREE(VolCap.trialBranch);
++    FREE(VolCap.dV);
++    FREE(VolCap.dVolume);
++    FREE(VolCap.dLink);
++    FREE(VolCap.grossIn);
++    FREE(VolCap.grossOut);
++    FREE(VolCap.path3);
++    FREE(VolCap.nNormal);
++    FREE(VolCap.nSurcharged);
++    FREE(VolCap.nFlooded);
+ }
+ 
+ //=============================================================================
+@@ -258,6 +328,27 @@ int dynwave_execute(double tStep)
+ 
+     //  --- identify any capacity-limited conduits
+     findLimitedLinks();
++
++    // --- per-node volume capture: fold this routing step's last trial into
++    //     the swmm_step's per-node sums (record only)
++    if ( VolCap.on && VolCap.dV && VolCap.trialBranch )
++    {
++        int k;
++        VolCap.ran = TRUE;
++        for ( k = 0; k < Nobjects[NODE]; k++ )
++        {
++            if ( Node[k].type == OUTFALL ) continue;
++            VolCap.dV[k] += VolCap.trialDV[k];
++            VolCap.dVolume[k] += Node[k].newVolume - Node[k].oldVolume;
++            VolCap.dLink[k] += VolCap.trialDY[k] * VolCap.trialShare[k];
++            VolCap.grossIn[k] += Node[k].inflow * tStep;
++            VolCap.grossOut[k] += Node[k].outflow * tStep;
++            VolCap.path3[k] += VolCap.trialPath3[k];
++            if ( VolCap.trialBranch[k] == 2 )      VolCap.nFlooded[k]++;
++            else if ( VolCap.trialBranch[k] == 1 ) VolCap.nSurcharged[k]++;
++            else                                   VolCap.nNormal[k]++;
++        }
++    }
+     return Steps;
+ }
+ 
+@@ -314,6 +405,7 @@ void initNodeStates()
+         {
+             Xnode[i].newSurfArea = node_getSurfArea(i, Node[i].newDepth);
+         }
++        if ( VolCap.on && VolCap.ownArea ) VolCap.ownArea[i] = Xnode[i].newSurfArea;
+ 
+         // --- initialize nodal inflow & outflow
+         Node[i].inflow = 0.0;
+@@ -656,6 +748,7 @@ void setNodeDepth(int i, double dt)
+     double  denom;                     // denominator term
+     double  corr;                      // correction factor
+     double  f;                         // relative surcharge depth
++    int     volBranch = 0;             // capture: 0 normal, 1 surcharged, 2 flooded
+ 
+     // --- see if node can pond water above it
+     canPond = (AllowPonding && Node[i].pondedArea > 0.0);
+@@ -751,6 +844,7 @@ void setNodeDepth(int i, double dt)
+     if ( yNew > yMax )
+     {
+         yNew = getFloodedDepth(i, canPond, dV, yNew, yMax, dt);
++        volBranch = 2;
+     }
+     else Node[i].newVolume = node_getVolume(i, yNew);
+ 
+@@ -759,6 +853,21 @@ void setNodeDepth(int i, double dt)
+ 
+     // --- save new depth for node
+     Node[i].newDepth = yNew;
++
++    // --- per-node volume capture: this trial's values, overwritten by the
++    //     next trial and folded into the step's sums by dynwave_execute
++    if ( VolCap.on && VolCap.trialBranch )
++    {
++        VolCap.trialDV[i] = dV;
++        VolCap.trialDY[i] = yNew - yOld;
++        VolCap.trialShare[i] = Xnode[i].newSurfArea - VolCap.ownArea[i];
++        VolCap.trialBranch[i] = (volBranch == 2) ? 2 : (isSurcharged ? 1 : 0);
++        if ( volBranch == 2 )
++            VolCap.trialPath3[i] = MAX(0.0, Node[i].fullVolume -
++                                       (Node[i].oldVolume + dV));
++        else
++            VolCap.trialPath3[i] = Node[i].newVolume - (Node[i].oldVolume + dV);
++    }
+ }
+ 
+ //=============================================================================
+@@ -919,3 +1028,127 @@ double getNodeStep(double tMin, int *minNode)
+     }
+     return tNode;
+ }
++
++//=============================================================================
++
++void dynwave_setNodeVolumeCapture(int on)
++//
++//  Input:   on = TRUE to switch the per-node volume capture on
++//  Output:  none
++//  Purpose: switches the record-only capture; called after swmm_open and
++//           before swmm_start.
++//
++{
++    VolCap.on = on ? TRUE : FALSE;
++}
++
++//=============================================================================
++
++void dynwave_resetNodeVolume(void)
++//
++//  Input:   none
++//  Output:  none
++//  Purpose: zeroes the per-step capture sums at the top of swmm_step, so a
++//           step that routes nothing reads as zero.
++//
++{
++    int i;
++    VolCap.ran = FALSE;
++    if ( !VolCap.on || VolCap.dV == NULL || VolCap.trialBranch == NULL ) return;
++    for ( i = 0; i < Nobjects[NODE]; i++ )
++    {
++        VolCap.dV[i] = 0.0;
++        VolCap.dVolume[i] = 0.0;
++        VolCap.dLink[i] = 0.0;
++        VolCap.grossIn[i] = 0.0;
++        VolCap.grossOut[i] = 0.0;
++        VolCap.path3[i] = 0.0;
++        VolCap.nNormal[i] = 0;
++        VolCap.nSurcharged[i] = 0;
++        VolCap.nFlooded[i] = 0;
++        VolCap.trialDV[i] = 0.0;
++        VolCap.trialDY[i] = 0.0;
++        VolCap.trialShare[i] = 0.0;
++        VolCap.trialPath3[i] = 0.0;
++        VolCap.trialBranch[i] = 0;
++    }
++}
++
++//=============================================================================
++
++int dynwave_getNonOutfallNodeCount(void)
++{
++    int i, n = 0;
++    if ( Xnode == NULL ) return -1;
++    for ( i = 0; i < Nobjects[NODE]; i++ )
++        if ( Node[i].type != OUTFALL ) n++;
++    return n;
++}
++
++//=============================================================================
++
++int dynwave_getNodeVolumeStep(double* out, int capacity)
++//
++//  Output:  the number of non-outfall nodes written (5 values each, ft3: summed
++//           net inflow volume, node volume change, link-attributed storage,
++//           gross inflow volume, gross outflow volume), or -1 with nothing
++//           written if the capture is off or the buffer is NULL or too short.
++//
++{
++    int i, k = 0, n = dynwave_getNonOutfallNodeCount();
++
++    if ( !VolCap.on || n < 0 || VolCap.dV == NULL || out == NULL ) return -1;
++    if ( capacity < 5 * n ) return -1;
++    for ( i = 0; i < Nobjects[NODE]; i++ )
++    {
++        if ( Node[i].type == OUTFALL ) continue;
++        out[k++] = VolCap.ran ? VolCap.dV[i] : 0.0;
++        out[k++] = VolCap.ran ? VolCap.dVolume[i] : 0.0;
++        out[k++] = VolCap.ran ? VolCap.dLink[i] : 0.0;
++        out[k++] = VolCap.ran ? VolCap.grossIn[i] : 0.0;
++        out[k++] = VolCap.ran ? VolCap.grossOut[i] : 0.0;
++    }
++    return n;
++}
++
++//=============================================================================
++
++int dynwave_getNodeVolumeBranches(int* out, int capacity)
++//
++//  Output:  the number of non-outfall nodes written (3 counts each: normal,
++//           surcharged, flooded routing steps), or -1 with nothing written.
++//
++{
++    int i, k = 0, n = dynwave_getNonOutfallNodeCount();
++
++    if ( !VolCap.on || n < 0 || VolCap.nNormal == NULL || out == NULL ) return -1;
++    if ( capacity < 3 * n ) return -1;
++    for ( i = 0; i < Nobjects[NODE]; i++ )
++    {
++        if ( Node[i].type == OUTFALL ) continue;
++        out[k++] = VolCap.ran ? VolCap.nNormal[i] : 0;
++        out[k++] = VolCap.ran ? VolCap.nSurcharged[i] : 0;
++        out[k++] = VolCap.ran ? VolCap.nFlooded[i] : 0;
++    }
++    return n;
++}
++
++//=============================================================================
++
++int dynwave_getNodeStepDiagnostics(double* path3, int capacity)
++//
++//  Output:  the number of non-outfall nodes written (the signed path-3 volume of
++//           the swmm_step's last trial, ft3), or -1 with nothing written.
++//
++{
++    int i, k = 0, n = dynwave_getNonOutfallNodeCount();
++
++    if ( !VolCap.on || n < 0 || VolCap.path3 == NULL || path3 == NULL ) return -1;
++    if ( capacity < n ) return -1;
++    for ( i = 0; i < Nobjects[NODE]; i++ )
++    {
++        if ( Node[i].type == OUTFALL ) continue;
++        path3[k++] = VolCap.ran ? VolCap.path3[i] : 0.0;
++    }
++    return n;
++}
+diff --git a/src/solver/funcs.h b/src/solver/funcs.h
+index f287483..f46788d 100644
+--- a/src/solver/funcs.h
++++ b/src/solver/funcs.h
+@@ -231,6 +231,12 @@ void    dynwave_init(void);
+ void    dynwave_close(void);
+ double  dynwave_getRoutingStep(double fixedStep);
+ int     dynwave_execute(double tStep);
++void    dynwave_setNodeVolumeCapture(int on);
++void    dynwave_resetNodeVolume(void);
++int     dynwave_getNonOutfallNodeCount(void);
++int     dynwave_getNodeVolumeStep(double* out, int capacity);
++int     dynwave_getNodeVolumeBranches(int* out, int capacity);
++int     dynwave_getNodeStepDiagnostics(double* path3, int capacity);
+ void    dwflow_findConduitFlow(int j, int steps, double omega, double dt);
+ 
+ void    qualrout_init(void);
+diff --git a/src/solver/include/swmm5.h b/src/solver/include/swmm5.h
+index e150a74..9bb7715 100644
+--- a/src/solver/include/swmm5.h
++++ b/src/solver/include/swmm5.h
+@@ -135,6 +135,12 @@ int    DLLEXPORT swmm_end(void);
+ int    DLLEXPORT swmm_report(void);
+ int    DLLEXPORT swmm_close(void);
+ 
++int    DLLEXPORT swmm_setNodeVolumeCapture(int on);
++int    DLLEXPORT swmm_getNonOutfallNodeCount(void);
++int    DLLEXPORT swmm_getNodeVolumeStep(double *out, int capacity);
++int    DLLEXPORT swmm_getNodeVolumeBranches(int *out, int capacity);
++int    DLLEXPORT swmm_getNodeStepDiagnostics(double *path3, int capacity);
++
+ int    DLLEXPORT swmm_getMassBalErr(float *runoffErr, float *flowErr, float *qualErr);
+ int    DLLEXPORT swmm_getVersion(void);
+ int    DLLEXPORT swmm_getError(char *errMsg, int msgLen);
+diff --git a/src/solver/swmm5.c b/src/solver/swmm5.c
+index 6ff8c9b..ff93b44 100644
+--- a/src/solver/swmm5.c
++++ b/src/solver/swmm5.c
+@@ -424,6 +424,9 @@ int DLLEXPORT swmm_step(double *elapsedTime)
+     if ( !IsStartedFlag )
+         return (ErrorCode = ERR_API_NOT_STARTED);
+ 
++    // --- zero the per-node volume capture sums (record only)
++    dynwave_resetNodeVolume();
++
+ #ifdef EXH
+     // --- begin exception handling loop here
+     __try
+@@ -705,6 +708,61 @@ int DLLEXPORT swmm_close()
+ 
+ //=============================================================================
+ 
++int DLLEXPORT swmm_setNodeVolumeCapture(int on)
++//
++//  Input:   on = 1 to switch the per-node volume capture on
++//  Output:  returns 0
++//  Purpose: switches the record-only per-node volume capture; call after
++//           swmm_open and before swmm_start.
++//
++{
++    dynwave_setNodeVolumeCapture(on);
++    return 0;
++}
++
++//=============================================================================
++
++int DLLEXPORT swmm_getNonOutfallNodeCount(void)
++{
++    return dynwave_getNonOutfallNodeCount();
++}
++
++//=============================================================================
++
++int DLLEXPORT swmm_getNodeVolumeStep(double *out, int capacity)
++//
++//  Output:  the count of non-outfall nodes written (5 values each, ft3), or -1
++//
++{
++    if ( !IsOpenFlag || !IsStartedFlag ) return -1;
++    return dynwave_getNodeVolumeStep(out, capacity);
++}
++
++//=============================================================================
++
++int DLLEXPORT swmm_getNodeVolumeBranches(int *out, int capacity)
++//
++//  Output:  the count of non-outfall nodes written (3 counts each), or -1
++//
++{
++    if ( !IsOpenFlag || !IsStartedFlag ) return -1;
++    return dynwave_getNodeVolumeBranches(out, capacity);
++}
++
++//=============================================================================
++
++int DLLEXPORT swmm_getNodeStepDiagnostics(double *path3, int capacity)
++//
++//  Output:  the count of non-outfall nodes written (signed path-3 volume, ft3),
++//           or -1
++//
++{
++    if ( !IsOpenFlag || !IsStartedFlag ) return -1;
++    return dynwave_getNodeStepDiagnostics(path3, capacity);
++}
++
++//=============================================================================
++
+ int  DLLEXPORT swmm_getMassBalErr(float *runoffErr, float *flowErr,
+                                   float *qualErr)
+ //

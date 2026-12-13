@@ -102,7 +102,8 @@ typedef enum {
     swmm_LINK_DEPTH      = 411,
     swmm_LINK_VELOCITY   = 412,
     swmm_LINK_TOPWIDTH   = 413,
-    swmm_LINK_RPTFLAG    = 414
+    swmm_LINK_RPTFLAG    = 414,
+    swmm_LINK_MODLENGTH  = 415
 } swmm_LinkProperty;
 
 typedef enum {
@@ -147,6 +148,13 @@ int    DLLEXPORT swmm_getNonOutfallNodeCount(void);                 //TRITON
 int    DLLEXPORT swmm_getNodeStepDiagnostics(double *path3, int capacity); //TRITON
 int    DLLEXPORT swmm_getNonConvergedNodes(int *ordinals, int capacity);   //TRITON
 int    DLLEXPORT swmm_setCoupledSubstep(int on);                    //TRITON
+int    DLLEXPORT swmm_setStockPonding(int on);                      //TRITON
+
+// --- lengthening report (TRITON). swmm_setLengtheningStep, called BEFORE swmm_open,
+//     replaces the input's LENGTHENING_STEP (sec) between reading and validating it; a
+//     negative value restores the input's own. swmm_LINK_MODLENGTH reads a conduit's
+//     length after that modification, in the project's length unit (0 for a non-conduit).
+int    DLLEXPORT swmm_setLengtheningStep(double seconds);           //TRITON
 int    DLLEXPORT swmm_getSubstepDiagnostics(int *nSub, int *nNonConvSub,
                  double *clockSec);                                 //TRITON
 int    DLLEXPORT swmm_setSurfaceFloodBooking(int on);               //TRITON
@@ -178,6 +186,19 @@ int    DLLEXPORT swmm_getTrackedLinkVolumes(double *volume, int n); //TRITON
 int    DLLEXPORT swmm_setSubstepCapture(int on);                    //TRITON
 int    DLLEXPORT swmm_setSubstepCallback(swmm_SubstepCallback callback, void *user); //TRITON
 int    DLLEXPORT swmm_getSubstepNodeP3(double *out, int capacity);  //TRITON
+
+// --- per-node volume capture (TRITON; cfg swmm_diag_node_volume). Configuration the
+//     host sets after every swmm_open, before any step, replay or snapshot restore;
+//     the getters read the swmm_step that just returned and index the NON-OUTFALL
+//     nodes in SWMM node-index order, returning the count written or -1 (nothing
+//     written). swmm_getNodeVolumeStep writes 5 values per node, all ft3: the summed
+//     net inflow volume, the summed node volume change, the summed link-attributed
+//     storage, the gross inflow volume and the gross outflow volume.
+//     swmm_getNodeVolumeBranches writes 3 counts per node: the routing steps that
+//     took the normal, surcharged and flooded branches.
+int    DLLEXPORT swmm_setNodeVolumeCapture(int on);                 //TRITON
+int    DLLEXPORT swmm_getNodeVolumeStep(double *out, int capacity); //TRITON
+int    DLLEXPORT swmm_getNodeVolumeBranches(int *out, int capacity); //TRITON
 
 int    DLLEXPORT swmm_getMassBalErr(float *runoffErr, float *flowErr, float *qualErr);
 int    DLLEXPORT swmm_getVersion(void);

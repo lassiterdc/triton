@@ -95,6 +95,7 @@ endif()
 if(TRITON_ENABLE_SWMM)
   add_subdirectory(${CMAKE_SOURCE_DIR}/test/unit ${CMAKE_BINARY_DIR}/test/unit)
   add_subdirectory(${CMAKE_SOURCE_DIR}/test/snapshot ${CMAKE_BINARY_DIR}/test/snapshot)
+  add_subdirectory(${CMAKE_SOURCE_DIR}/test/openloop ${CMAKE_BINARY_DIR}/test/openloop)
 endif()
 add_subdirectory(${CMAKE_SOURCE_DIR}/test/inventory ${CMAKE_BINARY_DIR}/test/inventory)
 

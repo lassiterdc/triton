@@ -155,6 +155,13 @@ namespace ConfigUtils
 		int
 		swmm_book_surface_flood;
 
+		/**< 0 (absent key) keeps the fork's forced ponding rule at every SWMM node (canPond
+		*   is always on, so a node's depth is not capped at its rim); 1 gives stock SWMM's
+		*   rule, canPond = AllowPonding and a nonzero ponded area. Any other value stops
+		*   the run at startup. Additive; a resume must use the value the run started with. */
+		int
+		swmm_stock_ponding;
+
 		/**< T1 capture of the SWMM step (rank 0): 1 writes swmm_step_diag.bin (per
 		*   coupled SWMM step: trials, non-converged nodes, domain path-3 volume sums,
 		*   link volume) and swmm_node_path3.bin (per print interval, per node). 0
@@ -190,6 +197,16 @@ namespace ConfigUtils
 		*   Refused without swmm_diag_substeps=1. Additive. */
 		std::string
 		swmm_diag_substep_nodes;
+
+		/**< Per-node volume capture (rank 0): 1 writes swmm_node_volume.bin, one record
+		*   per print interval and one row per non-outfall node: the net inflow volume,
+		*   the node volume change, the link-attributed storage, the gross inflow and
+		*   outflow volumes (all ft3, summed over the interval's routing steps) and the
+		*   counts of steps that took the normal, surcharged and flooded branches. 0
+		*   (absent key) writes no file, and the routing path then executes no statement
+		*   of the capture. Additive. */
+		int
+		swmm_diag_node_volume;
 #endif
 
 		/**< Surface diagnostics captures (diagnostics.h). Each is off unless its key is 1;
@@ -653,11 +670,13 @@ namespace ConfigUtils
 		arglist.swmm_coupling_lag = atoi((argsd("swmm_coupling_lag", argmap, "0")).c_str());
 		arglist.swmm_substep = atoi((argsd("swmm_substep", argmap, "0")).c_str());
 		arglist.swmm_book_surface_flood = atoi((argsd("swmm_book_surface_flood", argmap, "0")).c_str());
+		arglist.swmm_stock_ponding = atoi((argsd("swmm_stock_ponding", argmap, "0")).c_str());
 		arglist.swmm_diag_steps = atoi((argsd("swmm_diag_steps", argmap, "0")).c_str());
 		arglist.swmm_diag_node_path3_per_step = atoi((argsd("swmm_diag_node_path3_per_step", argmap, "0")).c_str());
 		arglist.swmm_diag_links = argsd("swmm_diag_links", argmap, "");
 		arglist.swmm_diag_substeps = atoi((argsd("swmm_diag_substeps", argmap, "0")).c_str());
 		arglist.swmm_diag_substep_nodes = argsd("swmm_diag_substep_nodes", argmap, "");
+		arglist.swmm_diag_node_volume = atoi((argsd("swmm_diag_node_volume", argmap, "0")).c_str());
 #endif
 
 		arglist.diag_dt_limiter = atoi((argsd("diag_dt_limiter", argmap, "0")).c_str());

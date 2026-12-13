@@ -1,0 +1,98 @@
+[TITLE]
+Per-node volume capture -- the AC-F1-1 oracle case (cfg swmm_diag_node_volume)
+
+Two junctions J1 and J2, joined by ONE rectangular open conduit C1 of known width
+(1.0 ft) and length (100.0 ft), drained through a functional outlet T1 into the
+free outfall O1. Every reference the acceptance oracle computes in double comes
+from this geometry:
+
+  * C1 is RECT_OPEN with Geom1 = 1.0 ft (full depth, the crown) and Geom2 =
+    1.0 ft (bottom width), so the conduit's surface area at either end is
+    (width1 + widthMid) * length / 4 = 0.5 x 1.0 x 100.0 = 50.0 ft2 while the
+    conduit is wet (dwflow.c findLinkSurfArea, SUBCRITICAL with a constant
+    width). Each junction's link-attributed storage is therefore
+    dy x 0.5 x width x length for the step's depth change dy.
+  * J1 and J2 both carry MaxDepth 2.0 ft while the conduit's crown sits at 1.0
+    ft above each invert (dynwave_init sets crownElev from the attached link's
+    yFull). The three branches of setNodeDepth are therefore all reachable at
+    both nodes: below the crown a step is normal, between the crown and the
+    rim it is surcharged (not ponded), and above the rim it floods and ponds
+    (this fork forces canPond=1, and a ponded node never surcharges, so the
+    rim must sit above the crown for the surcharge branch to be reachable at
+    all).
+  * No conduit lengthening is asked for, so C1's length stays 100.0 (the report's
+    adjusted/actual length ratio for C1 reads 1.00).
+  * One routing step per print interval: the harness drives swmm_step with
+    dt2D = REPORT_STEP = 10 s, and execRoutingStep takes exactly that step, so
+    each print interval holds one routing step and the record's step counts
+    read as the number of intervals at most.
+  * Units are the solver's own (CFS, feet, ft3): FLOW_UNITS CFS leaves UCF at 1,
+    so swmm_getValue returns the same numbers the capture sums.
+
+The hydraulics are shaped only to reach every branch: a 12 cfs pulse on J1
+fills it through normal, surcharge and flood; a steady 2 cfs on J2 walks J2
+through the same three; the outlet's rating (3.0 x sqrt(depth)) throttles the
+recovery so the nodes pass back down through the surcharge band instead of
+snapping dry.
+
+[OPTIONS]
+FLOW_UNITS           CFS
+INFILTRATION         HORTON
+FLOW_ROUTING         DYNWAVE
+LINK_OFFSETS         DEPTH
+IGNORE_QUALITY       YES
+START_DATE           01/01/2000
+START_TIME           00:00:00
+REPORT_START_DATE    01/01/2000
+REPORT_START_TIME    00:00:00
+END_DATE             01/01/2000
+END_TIME             00:10:00
+REPORT_STEP          00:00:10
+WET_STEP             00:00:10
+DRY_STEP             00:00:10
+ROUTING_STEP         00:00:10
+MAX_TRIALS           10
+HEAD_TOLERANCE       0.0005
+VARIABLE_STEP        0.0
+
+[JUNCTIONS]
+;;Name  InvertElev  MaxDepth  InitDepth  SurchargeDepth  PondedArea
+J1      10.0        2.0       0.3        0               0
+J2      9.8         2.0       0.1        0               0
+
+[OUTFALLS]
+;;Name  InvertElev  Type
+O1      9.0         FREE
+
+[CONDUITS]
+;;Name  From  To  Length  Roughness  InOffset  OutOffset  InitFlow  MaxFlow
+C1      J1    J2  100.0   0.013      0         0          0         0
+
+[OUTLETS]
+;;Name  From  To  Offset  Type             Qcoeff  Qexpon  Gated
+T1      J2    O1  0       FUNCTIONAL/DEPTH 3.0     0.5     NO
+
+[XSECTIONS]
+;;Link  Shape     Geom1  Geom2  Geom3  Geom4  Barrels
+C1      RECT_OPEN 1.0    1.0    0      0      1
+
+[TIMESERIES]
+;;Name  Date        Time       Value
+TS1     01/01/2000  00:00      1.0
+TS1     01/01/2000  00:01      1.0
+TS1     01/01/2000  00:01:10   12.0
+TS1     01/01/2000  00:03      12.0
+TS1     01/01/2000  00:03:10   1.0
+TS2     01/01/2000  00:00      2.0
+TS2     01/01/2000  00:10      2.0
+
+[INFLOWS]
+;;Node  Constituent  TimeSeries  Type  Mfactor  Sfactor  Baseline
+J1      FLOW         TS1         FLOW  1.0      1        0
+J2      FLOW         TS2         FLOW  1.0      1        0
+
+[REPORT]
+INPUT      NO
+CONTROLS   NO
+NODES ALL
+LINKS ALL

@@ -11,6 +11,7 @@
 
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <time.h>
 #include "swmm5.h"
 
@@ -25,6 +26,11 @@ int  main(int argc, char *argv[])
 //  where f1 = name of input file, f2 = name of report file, and
 //  f3 = name of binary output file if saved (or blank if not saved).
 //
+//  Lengthening report (TRITON): runswmm --lengthening-report f1 f2 [step]
+//  opens the project without running it and prints one line per conduit,
+//  CONDUIT <TAB> name <TAB> input length <TAB> modified length (project length
+//  unit), with the LENGTHENING_STEP (sec) replaced by [step] when given.
+//
 {
     char *inputFile;
     char *reportFile;
@@ -34,6 +40,8 @@ int  main(int argc, char *argv[])
     int  version, vMajor, vMinor, vRelease;
     char errMsg[128];
     int  msgLen = 127;
+    int  i, nLinks;                                        //TRITON
+    char name[128];                                        //TRITON
     time_t start;
     double runTime;
     
@@ -48,6 +56,40 @@ int  main(int argc, char *argv[])
     {
         printf("\nNot Enough Arguments (See Help --help)\n\n");
     }
+    else if (argc >= 4 && argc <= 5 && strcmp(argv[1], "--lengthening-report") == 0) //TRITON
+    {
+        // --- open the project at the requested LENGTHENING_STEP and print each
+        //     conduit's length after the lengthening rule has been applied
+        if (argc == 5)
+        {
+            char *end;
+            double step = strtod(argv[4], &end);
+            if (*end != '\0' || step < 0.0)
+            {
+                printf("\nLENGTHENING_STEP must be a number of seconds >= 0\n\n");
+                return 1;
+            }
+            swmm_setLengtheningStep(step);
+        }
+        if (swmm_open(argv[2], argv[3], "") > 0)
+        {
+            swmm_getError(errMsg, msgLen);
+            printf("\n%s\n", errMsg);
+            swmm_close();
+            return 1;
+        }
+        nLinks = swmm_getCount(swmm_LINK);
+        for (i = 0; i < nLinks; i++)
+        {
+            if ((int)swmm_getValue(swmm_LINK_TYPE, i) != swmm_CONDUIT) continue;
+            swmm_getName(swmm_LINK, i, name, sizeof(name));
+            printf("CONDUIT\t%s\t%.17g\t%.17g\n", name,
+                swmm_getValue(swmm_LINK_LENGTH, i),
+                swmm_getValue(swmm_LINK_MODLENGTH, i));
+        }
+        swmm_close();
+        return 0;
+    }
     else if (argc == 2)
     {
         // --- extract first argument
@@ -61,7 +103,9 @@ int  main(int argc, char *argv[])
             printf("\t--help (-h)       SWMM Help\n");
             printf("\t--version (-v)    Build Version\n");
             printf("\nRUNNING A SIMULATION:\n");
-            printf("\t runswmm <input file> <report file> <optional output file>\n\n");
+            printf("\t runswmm <input file> <report file> <optional output file>\n");
+            printf("\nLENGTHENING REPORT (conduit lengths after lengthening):\n");
+            printf("\t runswmm --lengthening-report <input file> <report file> <optional LENGTHENING_STEP in sec>\n\n");
         }
         else if (strcmp(arg1, "--version") == 0 || strcmp(arg1, "-v") == 0)
         {

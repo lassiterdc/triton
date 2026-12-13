@@ -89,6 +89,7 @@ namespace diag_log
 	static constexpr int32_t MAGIC_DT_LIMITER = 0x44444C31;           // "DDL1" dt_limiter.bin
 	static constexpr int32_t MAGIC_SWMM_SUBSTEP_DIAG = 0x44535331;    // "DSS1" swmm_substep_diag.bin
 	static constexpr int32_t MAGIC_SWMM_SUBSTEP_NODE_P3 = 0x44534E31; // "DSN1" swmm_substep_node_p3.bin
+	static constexpr int32_t MAGIC_SWMM_NODE_VOLUME = 0x444E5631;     // "DNV1" swmm_node_volume.bin
 
 	// --- header ---------------------------------------------------------------
 

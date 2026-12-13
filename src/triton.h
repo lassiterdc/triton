@@ -543,6 +543,18 @@ namespace Triton
       swmm_model.coupled_book_surface_flood = arglist.swmm_book_surface_flood;
     }
 
+    // Ponding rule: refuse any value but 0 or 1 before the SWMM start-up, then hand it to
+    // the model, which gives it to the engine before any step.
+    {
+      const std::string ponding_cfg_err = SWMM_triton::stock_ponding_cfg_error(arglist.swmm_stock_ponding);
+      if (!ponding_cfg_err.empty())
+      {
+        if (rank == 0) std::cerr << ERROR << ponding_cfg_err << std::endl;
+        MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+      }
+      swmm_model.coupled_stock_ponding = arglist.swmm_stock_ponding;
+    }
+
     // Per-sub-step capture: refused unless swmm_diag_substeps is 0 or 1, and unless it is
     // paired with swmm_substep=1 (a run that never sub-steps has no sub-step to capture).
     // A node list needs the capture on.
@@ -598,6 +610,9 @@ namespace Triton
       // Per-sub-step capture (cfg swmm_diag_substeps, swmm_diag_substep_nodes): declared
       // beside the T1 files, for the same reason. Declares nothing with the key at 0.
       swmm_model.declare_substep_diag(arglist.swmm_diag_substeps != 0, arglist.swmm_diag_substep_nodes);
+      // Per-node volume capture (cfg swmm_diag_node_volume): declared beside them, for the
+      // same reason. Declares nothing with the key at 0.
+      swmm_model.declare_node_volume(arglist.swmm_diag_node_volume != 0);
       if (arglist.checkpoint_id > 0) {
         using SR = SWMM_triton::swmm_triton::SnapshotRestore;
         const SR sr = swmm_model.try_restore_state_snapshot(arglist.checkpoint_id,
@@ -2564,6 +2579,14 @@ namespace Triton
           swmm_model.write_node_path3_interval(simtime);
           st.stop(DIAG_TIME);
         }
+        // Per-node volume record (rank 0): this print interval's node volume sums, written
+        // beside the T1b record and ahead of the same capture flush. The bracket opens only
+        // when the file is declared, so a captures-off run reports DIAG exactly 0.
+        if (rank == 0 && swmm_model.global_num_of_swmm_links > 0 && swmm_model.node_volume_enabled()) {
+          st.start(DIAG_TIME);
+          swmm_model.write_node_volume_interval(simtime);
+          st.stop(DIAG_TIME);
+        }
 #endif
 
         // Print-instant row of the surface captures: the interval's reductions and
@@ -2692,6 +2715,10 @@ namespace Triton
       // switch as the surface rows: the T-C build drops it too.
       if (rank == 0 && swmm_model.global_num_of_swmm_links > 0 && swmm_model.node_path3_enabled())
         swmm_model.write_node_path3_interval((double)simtime, true);
+      // Per-node volume tail (rank 0): the final partial interval, under the same true that
+      // skips an interval holding no SWMM step.
+      if (rank == 0 && swmm_model.global_num_of_swmm_links > 0 && swmm_model.node_volume_enabled())
+        swmm_model.write_node_volume_interval((double)simtime, true);
 #endif
 #endif
       diag_log::close_all();
