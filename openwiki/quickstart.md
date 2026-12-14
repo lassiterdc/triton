@@ -5,7 +5,7 @@ description: Build and launch the surface-model sample, find its outputs, and ch
 tags: [quickstart, navigation, build, simulation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-12T06:18:14.124Z
+    at: 2026-12-14T05:48:26.725Z
 sources:
   - id: openwiki-source-ed77bc20b48d193bace3dde6
     resource: repo://.gitmodules
@@ -35,9 +35,19 @@ sources:
     resource: repo://test/CMakeLists.txt
   - id: openwiki-source-a10179da0c454e427bfbac09
     resource: repo://test/diagnostics_neutrality_suite.sh
+  - id: openwiki-source-1adc494107ee6d8144c823dd
+    resource: repo://test/openloop/CMakeLists.txt
   - id: openwiki-source-bdbd350f7b09dfbcb292e92a
     resource: repo://test/paraboloid.cfg
-generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
+  - id: openwiki-source-2ff5c82977367a514db8da9b
+    resource: repo://test/stock_capture/README.md
+  - id: openwiki-source-f7ab6cb71d4d132453b63fe8
+    resource: repo://test/test_review_f2_stock_ponding.py
+  - id: openwiki-source-b77c4c1d9caf3490a270d766
+    resource: repo://test/test_review_f3_openloop.py
+  - id: openwiki-source-7854ec20a28418076ba4d440
+    resource: repo://test/test_review_f5_openloop_capture.py
+generated: { by: "omp", at: "2026-12-14T05:48:26.725Z" }
 ---
 
 # Quickstart and task routing
@@ -107,6 +117,10 @@ The `BIT4BIT` name is not a guarantee of bitwise equality; consult [Regression, 
 
 For coupled differential checks, use the separate [diagnostics neutrality suite](testing/diagnostics-neutrality.md#provision-comparable-runs) in a provisioned cluster allocation. Pass both `--baseline-sha` and `--test-sha`; the suite uses the same Kokkos source tree for both revisions. To focus on routing substeps and surface-flood booking, select `--cases N16,N17 --no-gpu` and use the [case-specific verification guide](testing/diagnostics-neutrality.md#sub-stepping-and-surface-flood-booking).
 
+For driven-outfall substep exchange and routing continuity, select `--cases N18,N19 --no-gpu` with the same two SHA arguments. N18 checks requested exchange against summed substep link volumes and compares path-3 captures; N19 checks the substep continuity bound on the variant without driven outfalls. See [Driven-outfall exchange and continuity bounds](testing/diagnostics-neutrality.md#driven-outfall-exchange-and-continuity-bounds).
+
+Use [SWMM-only verification](testing/swmm-open-loop-and-calibration.md) to isolate engine behavior: replay fixed exchange/stage histories with `openloop_driver`, check the fork's node-volume and ponding behavior, or qualify a separately built stock calibration engine. The top-level CMake project exposes `openloop_driver` in a SWMM-enabled test build, but the driver links to `swmm5` directly and the standalone F3/F5 reviews build it without MPI, Kokkos or the TRITON host. None of these tools is required for the surface smoke test.
+
 ## Choose the next task
 
 | Task | Read next |
@@ -121,14 +135,18 @@ For coupled differential checks, use the separate [diagnostics neutrality suite]
 | Launch multiple members in one MPI job | [Ensemble execution with Ensify](workflows/ensemble-runs.md) |
 | Declare coupled junctions or understand shared-cell exchange | [Surface-sewer coupling contract](integrations/swmm-coupling.md) |
 | Choose `swmm_coupling_interval` and `swmm_coupling_lag`; understand when they drain | [Gather, step, scatter, enforce](integrations/swmm-coupling.md#gather-step-scatter-enforce) |
+<!-- openwiki: broken internal link [integrations/swmm-coupling.md#engine-routing-substeps-and-flood-accounting] heading anchor "engine-routing-substeps-and-flood-accounting" does not exist in "integrations/swmm-coupling.md". Fix the href or restore the target, then delete this comment. -->
 | Enable `swmm_substep` or `swmm_book_surface_flood` (both default off) | [Engine routing substeps and flood accounting](integrations/swmm-coupling.md#engine-routing-substeps-and-flood-accounting) |
+| Select stock ponding instead of the fork default (`swmm_stock_ponding=1`, default `0`) | [Coupled model and optional captures](workflows/configuration-and-inputs.md#coupled-model-and-optional-captures) |
 | Decode DSP1/DSP2 or interpret booked flooding in the SWMM report | [Optional diagnostic captures](workflows/outputs-and-diagnostics.md#optional-diagnostic-captures) and [SWMM report and replay artifacts](workflows/outputs-and-diagnostics.md#swmm-report-and-replay-artifacts) |
+| Decode DSS1 substeps, DSN1 node path-3 sums or DNV1 node-volume intervals | [Substep and node-volume records](workflows/outputs-and-diagnostics.md#substep-and-node-volume-records) |
 | Set per-node manhole parameters or use DEM rims with node exemptions | [Grid placement, units, and rims](integrations/swmm-coupling.md#grid-placement-units-and-rims) |
 | Configure driven fixed-stage outfalls and interpret backflow | [Driven fixed-stage outfalls](integrations/swmm-coupling.md#driven-fixed-stage-outfalls) |
 | Preserve a checkpoint and choose coupled snapshot/replay recovery | [Checkpoint artifacts and coupled resume](workflows/checkpoint-and-resume.md) |
 | Change SWMM snapshot serialization or investigate binary-output continuity | [SWMM snapshot format and output continuity](architecture/swmm-state-snapshots.md) |
 | Choose/run CTest or standalone coupled resume checks | [Regression, coupling, and resume verification](testing/regression-and-resume.md) |
 | Compare capture-on and capture-off runs, or verify a hydraulic coupling option | [Diagnostics neutrality and differential verification](testing/diagnostics-neutrality.md) |
+| Compare SWMM engine settings on fixed exchange/stage inputs or qualify a stock calibration build | [SWMM open-loop verification and stock calibration](testing/swmm-open-loop-and-calibration.md) |
 | Extend field discovery, triage inventory differences or verify serializer coverage | [Snapshot inventory and closure checks](testing/snapshot-inventory.md) |
 
 ## Optional modes and operational cautions
@@ -144,6 +162,7 @@ For coupled differential checks, use the separate [diagnostics neutrality suite]
 - `cmake/machine.cmake:25-87`, `cmake/machine.cmake:95-97`, `cmake/machine.cmake:211-224`, `cmake/machines/Linux/default_SERIAL.sh`: profile selection and environment materialization.
 - `cmake/util.cmake:23-121`: generated launch/build/test/clean helpers and sample symlink.
 - `input/paraboloid/paraboloid.cfg`, `test/paraboloid.cfg`, `test/CMakeLists.txt:1-12`, `test/CMakeLists.txt:65-89`: sample paths and CTest fixtures.
-- `src/config_utils.h:545-546`, `src/main.cpp:66-104`, `src/output.h:524-719`, `src/triton.h:2200-2403`: default output, runtime lifecycle and artifact scheduling.
-- `test/diagnostics_neutrality_suite.sh:25-65,109-129,1429-1446,1466-1497`: differential suite invocation, shared Kokkos tree, and focused case selection.
-- `src/config_utils.h:636-642`, `test/coupled_resume_suite.sh:401-434`: coupling option defaults and substep resume coverage.
+- `src/config_utils.h:703-704`, `src/main.cpp:66-104`, `src/output.h:524-719`, `src/triton.h:2200-2403`: default output, runtime lifecycle and artifact scheduling.
+- `test/diagnostics_neutrality_suite.sh:28-67,112-132,1425-1449,1469-1494,1496-1560`: differential suite invocation, shared Kokkos tree, and focused case selection.
+- `src/config_utils.h:669-679`, `test/coupled_resume_suite.sh:401-434`: coupling option defaults and substep resume coverage.
+- `CMakeLists.txt:102-106`, `test/CMakeLists.txt:93-99`, `test/openloop/CMakeLists.txt`, `test/stock_capture/README.md:9-24`: the open-loop target and separate stock calibration builds.

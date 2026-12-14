@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e521ef5fb7ac434e69f13b6fcd01051b56329eb55106fe35ffcfa7dead81fd17",
+  "pageVersion": "sha256:b13c287d8c7ea908e8d60cbe16866f4b6dd1ad5259171a677421ff8cd55a4df4",
   "claims": [
     {
       "id": "claim_25ada431d8ba4e0399e99699bf234de7",
@@ -131,10 +131,38 @@
           "version": "repo-lines-v1:sha256:71ffc4060a18538cdbff8135692b717274cc3bf03ea115e259e33598ab13507f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkYjlhZjA3MDYyYWUxNzRjOTYxNzRkNzY5NzU2MDc2OGI5ZjkzNzA1ZjYwMTBmZDFmNjUyNTFlYzQ5MzNkZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlMzRhYTAyNWVhNDA4ZGNjNTg3YmU1NzlhZmUxZmM5NGNiNjcyYTk2MzMwYTIxYjNmOGNhNzMxMWQwNjRkMTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjViNjQzZmVhMDFkNWQwYmMzM2VkNDIwM2U4YTM3MTEzMTMxMzFjYWE5YmYyZDZkODlhYmMzOTU4MzI2Y2FhNDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_44c4d511f4bc42399a55c939d7a53517",
+      "statement": "The root build exposes openloop_driver only with both BUILD_TESTS and TRITON_ENABLE_SWMM; the C driver replays recorded exchange and driven-outfall stages against the bundled fork's swmm5 and links libm, without linking the TRITON host, MPI, or Kokkos targets.",
+      "evidence": [
+        {
+          "resource": "repo://CMakeLists.txt#L102-L107",
+          "version": "repo-lines-v1:sha256:6cac5058f415cf89d02d13aa53e8fbb4e2ddd74561dbd7aee131c0b5760e0d1e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGEzNzE0ZWE3MWY4ODI5OGQ0ZmIwN2QxNjZjYmVkNGRiMGYyZmViNzdlM2VhMDNhNmY4MjRhYTQ5N2NhYzVhNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU4MGM2MjMxNjhlYTZjMGE3ODlkM2JlMDAwODUyYTU2OWRmNTE5OGVlYjM2NTBjZjViMmE3NWU4NjNmMjE3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjI5YjU0ZWQzY2JmZDdhMDY3ZmRiZTMxZmI2Nzc5MmYyYjI0MTNmNGUxZTNhYmUzNWQxYmRhY2U1MWZmYWUyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmUwNWFkZmMwZGE3ZTExMjQ2Zjc3NmM5ZWFmZWQ1OGMwZTgxNmFlMTZlNmY5ZmUyYjYyMzIwODZlMDgzN2JkOCJ9"
+        },
+        {
+          "resource": "repo://test/CMakeLists.txt#L93-L100",
+          "version": "repo-lines-v1:sha256:e0812d96939f992b1f62584edd650e607e07b78417918676ef5b0e4fc6eeed09:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzNkNWE5OWU3OGVkMjI5ZDRhODYwNmUwMmUyNWI0MzhmNGM0OGU0ZDM5Y2VjZTUxMzY1NWQ1MjFkZTkxY2ZiOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzgzZTkyNzNhMmZiMzAxYzE3MDdkZDU4NzMyYWY1ZjQ4YzA0NWZmNWYzOWI1MDJkYzBhNTMwNmYyY2QyOThmZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGViOTYyN2U1NjdhODAwZmU0ZDNjODI3MWZkMmFjYjkzZDIwMTNmODU4M2NkNDgxNmQwYTlhZTAzODQ2NmUyNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmM2ODc0OGI2MGI0YzZlMTNlZDYyZjM0NjVmNjVjZWY5MWFmOWFhZTI4NjhkMTdlMGU1OWY4Nzc0YmUwYjc4MyJ9"
+        },
+        {
+          "resource": "repo://test/openloop/CMakeLists.txt#L1-L11",
+          "version": "repo-lines-v1:sha256:e001dca66b922289eb41f7e3f43d3f096a6f79a71170079e32598b1258e03524:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5MWNkZTc1OGRiMjUyY2MwZDljN2FiYTY0ZmY5MDUzOTJjOWQyNTk2NGZhZWZjOGJkZGY1ODJiN2ZjYmEzYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwZmRhNzliYzk0M2UxODk0M2M2YjcxOGE4YTQzMmFkZDQ1ODhiNzc4YjVhMGRkNTI1NWZlMDdmODIxYmYxNTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4023f1891ff54f049f5481b4b944df7e",
+      "statement": "The independent stock calibration CMake project builds unpatched and capture-patched EPA SWMM 5.2.4 from the same pinned commit with the same compiler and flags, applying the capture patch only to the second build.",
+      "evidence": [
+        {
+          "resource": "repo://test/stock_capture/CMakeLists.txt#L12-L58",
+          "version": "repo-lines-v1:sha256:365cbebbc037aaa11315ea673e7d999ef0ab4d01f0af10d83e174e6de0f186dd:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5MDkxZDE2YzBjZjc3MmFkZmU3MDJjMDk2YTY3NDRjZTMwMzk3ZTA5NDA0ZmJlMmE2NmQ4NjE4ODUzY2UwNDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUzZmU0M2JmMzM4MGYyY2ZkZGM0NGQyNTNlODZlZmE4ZmM3ZWViOTgwODcxMjg0YzJkODA5OTU0MDZjYTFjMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-16T03:17:13.865Z"
+    "at": "2026-12-14T05:48:26.725Z"
   }
 }

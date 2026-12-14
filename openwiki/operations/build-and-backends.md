@@ -5,7 +5,7 @@ description: How CMake selects machine environments, compilers, Kokkos backends,
 tags: [build, cmake, kokkos, deployment]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-16T03:17:13.865Z
+    at: 2026-12-14T05:48:26.725Z
 sources:
   - id: openwiki-source-ed77bc20b48d193bace3dde6
     resource: repo://.gitmodules
@@ -27,7 +27,13 @@ sources:
     resource: repo://external/CMakeLists.txt
   - id: openwiki-source-012f2c78e3b1446dfc35803f
     resource: repo://Makefile
-generated: { by: "omp", at: "2026-11-16T03:17:13.865Z" }
+  - id: openwiki-source-4b8e7dce368774e92d99ea30
+    resource: repo://test/CMakeLists.txt
+  - id: openwiki-source-1adc494107ee6d8144c823dd
+    resource: repo://test/openloop/CMakeLists.txt
+  - id: openwiki-source-2cf77ecd8fadace96db3f743
+    resource: repo://test/stock_capture/CMakeLists.txt
+generated: { by: "omp", at: "2026-12-14T05:48:26.725Z" }
 ---
 
 # Build configuration, backends, and deployment
@@ -83,9 +89,17 @@ Evidence: [manual branch](../../cmake/machine.cmake#L25-L87), [wrapper generatio
 | GDAL found by `find_package(GDAL)` | Sets `ENABLE_GDAL`, adds include/library settings, and defines `TRITON_GDAL`. Missing GDAL produces a warning and disables this integration. |
 | `BUILD_TESTS=ON` | Enables testing, adds the test subtree, and generates `triton_ctest.sh`. |
 
-SWMM details here are limited to the allowed parent build files; its excluded build files were not inspected. See [SWMM coupling](../integrations/swmm-coupling.md), [ensemble runs](../workflows/ensemble-runs.md), and [regression and resume tests](../testing/regression-and-resume.md).
+See [SWMM coupling](../integrations/swmm-coupling.md), [ensemble runs](../workflows/ensemble-runs.md), and [regression and resume tests](../testing/regression-and-resume.md) for runtime behavior and test selection.
 
 Evidence: [optional target wiring](../../CMakeLists.txt#L61-L107), [external selection and GDAL](../../external/CMakeLists.txt).
+
+### Fork-linked replay and stock calibration builds
+
+With both `BUILD_TESTS=ON` and `TRITON_ENABLE_SWMM=ON`, the root build exposes `openloop_driver`. Build just that target with `cmake --build <build-dir> --target openloop_driver`. This C executable links the bundled fork's `swmm5` and `m`, not the TRITON host, MPI, or Kokkos targets. It feeds recorded exchange and driven-outfall stages directly to the library.
+
+Stock calibration is a separate CMake project, not another root build option. Configure with `cmake -S test/stock_capture -B <stock-build-dir>`, then build that directory. It builds unpatched and capture-patched EPA SWMM 5.2.4 from the same pinned commit with matching compiler and flags; `SWMM524_GIT_URL` can point at a local clone. See [SWMM open-loop replay and calibration](../testing/swmm-open-loop-and-calibration.md) for when to use each engine and the [stock build README](../../test/stock_capture/README.md#build) for artifact locations.
+
+Evidence: [root test gate](../../CMakeLists.txt#L102-L107), [coupled test gate](../../test/CMakeLists.txt#L93-L100), [driver target and link libraries](../../test/openloop/CMakeLists.txt#L1-L11), [separate stock build](../../test/stock_capture/CMakeLists.txt#L12-L58).
 
 ## Generated helpers and working directory
 

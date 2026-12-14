@@ -5,7 +5,7 @@ description: How source-derived report and routing inventories, explicit triage,
 tags: [testing, swmm, snapshots, inventory]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-12T06:18:14.124Z
+    at: 2026-12-14T05:48:26.725Z
 sources:
   - id: openwiki-source-c26b636827b23cd5791d2bcb
     resource: repo://src/swmm_triton.h
@@ -23,7 +23,7 @@ sources:
     resource: repo://test/test_snapshot_inventory_closure_modes.py
   - id: openwiki-source-5a3e33c1d6c6fc2379101a5b
     resource: repo://test/test_snapshot_inventory_criterion_p.py
-generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
+generated: { by: "omp", at: "2026-12-14T05:48:26.725Z" }
 ---
 
 # Snapshot inventory and closure checks
@@ -39,7 +39,7 @@ Two independent relationships matter:
 
 Agreement in the second relationship cannot establish the first: serializer and record can agree while both omit a new source quantity. Conversely, a current record does not prove the serializer implements its admissions.
 
-Evidence: [generator entrypoint](../../test/inventory/regenerate_snapshot_inventory.py#L2162-L2386), [manifest test](../../test/snapshot/test_state_snapshot.cpp#L582-L761).
+Evidence: [generator entrypoint](../../test/inventory/regenerate_snapshot_inventory.py#L2439-L2667), [manifest test](../../test/snapshot/test_state_snapshot.cpp#L582-L761).
 
 ## Criterion R: report reachability and declared extent
 
@@ -51,7 +51,7 @@ The emitted R section is a **coverage/extent record**, not just a filtered list 
 
 Output ordering is stable through sorted object/function/boundary iteration and declaration-order fields. This is deterministic text construction, not a claim that regeneration was executed here.
 
-Evidence: [field extraction](../../test/inventory/regenerate_snapshot_inventory.py#L1180-L1219), [report closure, aliases, discovery, and emission](../../test/inventory/regenerate_snapshot_inventory.py#L2172-L2314), [committed R format](../../test/inventory/snapshot_inventory.txt#L1-L34), [R membership in T6](../../test/snapshot/test_state_snapshot.cpp#L660-L730).
+Evidence: [field extraction](../../test/inventory/regenerate_snapshot_inventory.py#L1457-L1496), [report closure, aliases, discovery, and emission](../../test/inventory/regenerate_snapshot_inventory.py#L2451-L2591), [committed R format](../../test/inventory/snapshot_inventory.txt#L1-L34), [R membership in T6](../../test/snapshot/test_state_snapshot.cpp#L660-L730).
 
 ## Criterion P: state live at a step boundary
 
@@ -66,7 +66,7 @@ A mutable-state prefilter determines which reached units contribute declarations
 
 Per-unit visibility limits static-name events to the owning translation unit while globals stay visible across units. The emitted scope census identifies duplicated static names or static/global shadowing because a bare-name row would otherwise conflate distinct C objects. Struct-member validation removes lexical matches that do not name real members where that extent is available.
 
-Evidence: [unrestricted closure](../../test/inventory/regenerate_snapshot_inventory.py#L1504-L1545), [candidate construction and scope](../../test/inventory/regenerate_snapshot_inventory.py#L1774-L2004).
+Evidence: [unrestricted closure](../../test/inventory/regenerate_snapshot_inventory.py#L1781-L1826), [candidate construction and scope](../../test/inventory/regenerate_snapshot_inventory.py#L2051-L2286).
 
 ### Why kill order is load-bearing
 
@@ -76,7 +76,7 @@ The Criterion-P regression explicitly compares this ordered pass with an intenti
 
 The declared prologue order is also compared with the order the stream reaches its functions; order violations and unreached functions become visible in generated text.
 
-Evidence: [events and kill pass](../../test/inventory/regenerate_snapshot_inventory.py#L1548-L1717), [emitted prologue diagnostics](../../test/inventory/regenerate_snapshot_inventory.py#L1939-L1958), [ordered/flat controls](../../test/test_snapshot_inventory_criterion_p.py#L139-L235), [scalar checks](../../test/test_snapshot_inventory_criterion_p.py#L362-L458).
+Evidence: [events and kill pass](../../test/inventory/regenerate_snapshot_inventory.py#L1829-L1980), [emitted prologue diagnostics](../../test/inventory/regenerate_snapshot_inventory.py#L2219-L2239), [ordered/flat controls](../../test/test_snapshot_inventory_criterion_p.py#L139-L235), [scalar checks](../../test/test_snapshot_inventory_criterion_p.py#L362-L458).
 
 ## Triage and stream-position axis
 
@@ -90,11 +90,15 @@ The substep switch (`CoupledSubstep` and its dynamic-wave copy `SubstepDiagOn`) 
 
 The substep capture sums, counts and per-node flags are excluded as scratch reset for the current `swmm_step` and consumed by capture getters. `LastCritNode`, `LastCritLink`, and `LastCritSet` are used to credit the step-limiting element within the same step. The booking-specific `CouplingFloodRate` array is populated and consumed within routing. A `LIVE / EXCLUDED` row records explicit triage of a candidate, not an instruction to add a snapshot payload field.
 
-Evidence: [stage triage](../../test/inventory/regenerate_snapshot_inventory.py#L520-L524), [scalar triage](../../test/inventory/regenerate_snapshot_inventory.py#L1037-L1150), [configuration and diagnostic rows](../../test/inventory/snapshot_inventory.txt#L332-L351), [critical-element rows](../../test/inventory/snapshot_inventory.txt#L389-L391), [dynamic-wave switch](../../test/inventory/snapshot_inventory.txt#L451), [outfall row](../../test/inventory/snapshot_inventory.txt#L580).
+The two ponding switches have different configuration owners: `AllowPonding` comes from the SWMM `.inp`; `StockPonding` comes from `swmm_stock_ponding` and TRITON reapplies it before replay or restore. The triage calls for the same stock-ponding setting on resume. Likewise `SubCap.on` and `VolCap.on` are capture configuration, while their remaining rows describe scratch: sub-step flags and records are overwritten or consumed within the current solve, and node-volume trial fields are overwritten while totals and branch counts reset at step entry. These exclusions do not decide whether TRITON-side capture files or in-progress output intervals can be discarded.
+
+Tracked driven-outfall links are registered again at startup when sub-stepping is enabled. The host reads their just-completed step volumes for exchange, and the sub-step callback can also record their contributions. This is not merely an optional capture: the exchange uses the accumulated volume even without the callback. Neither the generator's explicit tables nor the committed inventory show a tracked-link entry by name; the host calls establish how it uses the data, not how the pruned engine initializes, resets, or serializes it.
+
+Evidence: [host ponding and tracked-link setup](../../src/swmm_triton.h#L2632-L2648), [sub-step callback](../../src/swmm_triton.h#L3108-L3122), [volume-to-exchange conversion](../../src/swmm_triton.h#L3382-L3400), [stage triage](../../test/inventory/regenerate_snapshot_inventory.py#L520-L524), [scalar triage](../../test/inventory/regenerate_snapshot_inventory.py#L1037-L1156), [sub-step and node-volume triage](../../test/inventory/regenerate_snapshot_inventory.py#L1157-L1309), [outfall row](../../test/inventory/snapshot_inventory.txt#L581), [capture rows](../../test/inventory/snapshot_inventory.txt#L618-L661).
 
 Stream positions have a separate type-keyed `TFILE-TRIAGE` table. Its enumerator scans both global `TFile` declarations and `TFile` members in object types, rather than assuming all streams are globals. These are handle decisions, not `Object.field` payload entries. In particular, the committed `Fout` row admits continuity without storing a raw file offset: the recorded design derives output position from restored `Nperiods` and output-layout information. That row does not add a stream-position field to the snapshot payload.
 
-Evidence: [triage emission](../../test/inventory/regenerate_snapshot_inventory.py#L2011-L2055), [type-keyed enumeration](../../test/inventory/regenerate_snapshot_inventory.py#L2073-L2099), [committed handle decisions](../../test/inventory/snapshot_inventory.txt#L662-L680).
+Evidence: [triage emission](../../test/inventory/regenerate_snapshot_inventory.py#L2288-L2332), [type-keyed enumeration](../../test/inventory/regenerate_snapshot_inventory.py#L2350-L2376), [committed handle decisions](../../test/inventory/snapshot_inventory.txt#L701-L719).
 
 ## Serializer manifest contract
 
@@ -123,7 +127,7 @@ The generator requires `--solver-dir`; `--inventory` overrides the default file 
 
 Drift is evaluated first when both conditions hold. Open counts are read from generated summaries, and a missing required counter is treated as an open decision rather than silently as empty. Writing a regenerated artifact by itself is not acceptance: non-check mode writes and returns success without requiring triage closure.
 
-Evidence: [verdict constants and open-axis parsing](../../test/inventory/regenerate_snapshot_inventory.py#L2102-L2159), [CLI and verdict implementation](../../test/inventory/regenerate_snapshot_inventory.py#L2162-L2386).
+Evidence: [verdict constants and open-axis parsing](../../test/inventory/regenerate_snapshot_inventory.py#L2381-L2436), [CLI and verdict implementation](../../test/inventory/regenerate_snapshot_inventory.py#L2439-L2449), [check and write paths](../../test/inventory/regenerate_snapshot_inventory.py#L2599-L2663).
 
 ## Test tiers and guard-of-the-guard
 

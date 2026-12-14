@@ -5,7 +5,7 @@ description: Prepare a cfg and compatible grid/forcing inputs using the actual p
 tags: [configuration, inputs, rasters, forcing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-12T06:18:14.124Z
+    at: 2026-12-14T05:48:26.725Z
 sources:
   - id: openwiki-source-aa1ee9798c4a664b9278054e
     resource: repo://doc/configuration_reference.rst
@@ -45,7 +45,9 @@ sources:
     resource: repo://test/paraboloid.cfg
   - id: openwiki-source-441d62ebd8201cfbd330c293
     resource: repo://test/substep_source_check.py
-generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
+  - id: openwiki-source-f7ab6cb71d4d132453b63fe8
+    resource: repo://test/test_review_f2_stock_ponding.py
+generated: { by: "omp", at: "2026-12-14T05:48:26.725Z" }
 ---
 
 # Preparing configuration, rasters, and forcing
@@ -82,7 +84,7 @@ This is not an INI, YAML, or general quoted-string parser:
 
 Selected real defaults include `checkpoint_id=0`, `it_count=0`, `it_print=10000`, empty optional paths, `input_folder=input`, `output_folder=output`, and observation print interval falling back to the raster print interval. Empty/missing `input_option` becomes `SEQ` for legacy cfgs. SWMM-specific keys are parsed only in a coupled build; snapshot policy and DEM-rim booleans default off, while `swmm_coupling_nodes` defaults empty. Use [SWMM coupling](../integrations/swmm-coupling.md) for that separate input contract.
 
-Evidence: [parser and defaults](../../src/config_utils.h#L308-L373), [typed cfg population](../../src/config_utils.h#L574-L703), [untrimmed split](../../src/string_utils.h#L197-L213).
+Evidence: [missing-key defaults](../../src/config_utils.h#L356-L372), [typed cfg population](../../src/config_utils.h#L605-L704), [legacy distribution default](../../src/config_utils.h#L732-L738), [untrimmed split](../../src/string_utils.h#L197-L213).
 
 ## Paths: input filenames are not relative to the cfg
 
@@ -150,7 +152,7 @@ Evidence: [conversion](../../src/triton.h#L700-L708), [zone table construction](
 
 `time_series_flag` enables parsing `observation_loc_file` using the same x,y reader. Observation cells use the same coordinate formulas and row-strip ownership mapping as sources; `print_observation` controls their output interval. A critical validation difference: the shown out-of-bounds observation branch prints an error but does **not** exit there, unlike the source branch. Check observation locations before launching rather than treating the message as a guaranteed clean refusal.
 
-Evidence: [observation parse gate](../../src/config_utils.h#L659-L664), [observation mapping](../../src/triton.h#L1537-L1598), [interval default](../../src/config_utils.h#L643-L647).
+Evidence: [observation parse gate](../../src/config_utils.h#L713-L718), [observation mapping](../../src/triton.h#L1537-L1598), [interval default](../../src/config_utils.h#L697-L701).
 
 ## Global edges and explicit external boundaries
 
@@ -181,20 +183,23 @@ Omit `inp_filename` for a surface-only run, even in a SWMM-enabled build. A supp
 | `swmm_coupling_interval`, `swmm_coupling_lag` | Defaults `1`, `0`. Parsed integer interval must be at least `1`; lag must be `0` or `1`. The interval counts TRITON steps per SWMM step, lag `1` defers new depths by one TRITON step, and print and run boundaries drain pending work. |
 | `swmm_substep` | Default `0`; parsed integer must be `0` or `1`. At `1`, SWMM may subdivide the time span handed to it according to its routing step limit. It does not change the TRITON surface step or the number of surface steps collected by `swmm_coupling_interval`. The [substep fixture](../../test/coupled_case_substep/swmm/hydraulics.inp) sets `ROUTING_STEP 0.25` and `VARIABLE_STEP 0.75` to exercise subdivision. Keep the flag unchanged on either resume route. |
 | `swmm_book_surface_flood` | Default `0`; parsed integer must be `0` or `1`. At `1`, SWMM accounts for coupled sewer-to-surface exchange as flooding rather than external outflow. This is a reporting/accounting option, not a change to the exchanged flow. |
+| `swmm_stock_ponding` | Default `0` retains the fork's permissive ponding rule. At `1`, dynamic-wave routing uses stock SWMM's eligibility rule: ponding requires `ALLOW_PONDING` and positive ponded area for the node. Parsed integer must be `0` or `1`. Unlike flood booking, this option can change depths and overflow. |
 | `swmm_diag_steps`, `swmm_diag_node_path3_per_step`, `swmm_diag_links` | Off by default. The first two are numeric toggles for SWMM step/interval capture and per-step node capture respectively. For link flow use `ALL` or a nonempty list of distinct valid link names; lists preserve file order. |
+| `swmm_diag_substeps`, `swmm_diag_substep_nodes` | Default `0` and empty. Capture accepts parsed integer `0` or `1`; `1` requires `swmm_substep=1`. Leave the node selector empty for substep records only. Use `ALL` for all non-outfall nodes or a nonempty list file of distinct non-outfall node names, in file order, for the additional node stream. A nonempty selector requires capture on. |
+| `swmm_diag_node_volume` | Default `0`. Any nonzero parsed integer enables volume-closure and throughput records summed per print interval for all non-outfall nodes in SWMM node-index order, with no node selector or substep prerequisite. |
 | `diag_domain_balance`, `diag_wet_cells`, `diag_dt_limiter` | Off by default, available with or without SWMM coupling. A nonzero value enables its capture; the timestep-limiter stream has no records for fixed timesteps. |
 
-In a SWMM-enabled build, startup validates interval and lag first, then sub-stepping, then surface-flood booking, before checking for `inp_filename` and opening SWMM. The validators check the converted integers, not the original text (`atoi` is not strict token validation); use literal `0` or `1` for the switches. With a model, initialization applies both switches after installing the coupling-node slots and before any step or restore.
+In a SWMM-enabled build, startup validates interval and lag, then sub-stepping, surface-flood booking, stock ponding, and finally the substep capture flag and its dependencies, all before checking `inp_filename`. These checks operate on converted integers (`atoi` is not strict token validation); use literal `0` or `1` for the binary switches. With a model, initialization applies the substep, flood-booking, and stock-ponding switches after installing the coupling-node slots and before any step or restore. Rank zero declares SWMM captures and resolves their name lists only after coupled model initialization and before clean start or resume.
 
 See [SWMM coupling](../integrations/swmm-coupling.md) for the exchange mechanism and [outputs and diagnostics](outputs-and-diagnostics.md) for artifact names and formats. Preserve model inputs, name ordering, and enabled streams when [resuming a checkpoint](checkpoint-and-resume.md).
 
-Evidence: [coupled and capture defaults](../../src/config_utils.h#L623-L647), [startup validation order](../../src/triton.h#L504-L563), [accepted values](../../src/swmm_triton.h#L768-L791), [model declaration and coordinates](../../src/swmm_triton.h#L1916-L1963), [zero-node refusal and switch installation](../../src/swmm_triton.h#L2372-L2410), [link capture selection](../../src/swmm_triton.h#L2705-L2728).
+Evidence: [coupled and capture defaults](../../src/config_utils.h#L656-L684), [startup validation and capture declaration](../../src/triton.h#L504-L619), [accepted values](../../src/swmm_triton.h#L768-L813), [switch installation](../../src/swmm_triton.h#L2623-L2636), [stock ponding oracle](../../test/test_review_f2_stock_ponding.py#L9-L21), [link capture selection](../../src/swmm_triton.h#L1275-L1301), [substep node selection](../../src/swmm_triton.h#L3053-L3106), [interval node volume](../../src/swmm_triton.h#L1143-L1158).
 
 ## Timing and verification boundary
 
 Simulation control uses seconds after input conversion. `sim_duration` is the ending simulation time, not an extra duration added to `sim_start_time`; checkpoint restarts retain that distinction. `time_increment_fixed`, `time_step`, `courant`, and `hextra` affect the solver and wet/dry path; see [shallow-water numerics](../concepts/shallow-water-numerics.md). Output naming, selected fields, and print intervals are covered by [outputs and diagnostics](outputs-and-diagnostics.md).
 
-Evidence: [time keys](../../src/config_utils.h#L643-L647), [time initialization](../../src/triton.h#L450-L459), [forcing conversion](../../src/triton.h#L840-L865), [run-loop condition](../../src/triton.h#L2450-L2468).
+Evidence: [time keys](../../src/config_utils.h#L697-L701), [time initialization](../../src/triton.h#L450-L459), [forcing conversion](../../src/triton.h#L840-L865), [run-loop condition](../../src/triton.h#L2506-L2514).
 
 No cfg execution or raster-payload validation was performed during page generation. Large sample rasters and excluded `*.out` files were not opened. Source readers establish the behavior described here; documentation recommendations do not imply startup checks absent from those readers.
 

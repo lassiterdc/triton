@@ -5,8 +5,10 @@ description: Compare matched baseline and candidate builds for hydraulic neutral
 tags: [testing, diagnostics, neutrality, swmm, mpi]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-12T06:18:14.124Z
+    at: 2026-12-14T05:48:26.725Z
 sources:
+  - id: openwiki-source-96962a0a57da6539dc104ebc
+    resource: repo://test/coupled_case_driven_outfall/swmm/hydraulics.inp
   - id: openwiki-source-af9f40867bb6be2ed0afa556
     resource: repo://test/coupled_case_substep/swmm/hydraulics.inp
   - id: openwiki-source-47ce21353e1f2c4629fd35a5
@@ -15,7 +17,9 @@ sources:
     resource: repo://test/diagnostics_neutrality_suite.sh
   - id: openwiki-source-6e9b08714fd32f7ba56cec6f
     resource: repo://test/neutrality_compare.py
-generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
+  - id: openwiki-source-ee76cd5b04a58226b5c21ad5
+    resource: repo://test/test_review_1a2_driven_outfall.py
+generated: { by: "omp", at: "2026-12-14T05:48:26.725Z" }
 ---
 
 # Diagnostics neutrality and differential verification
@@ -46,5 +50,11 @@ For N13–N15, cross-rank-count byte comparisons of the changed hydraulics are i
 
 - **N16 — SWMM sub-stepping:** The CPU single-rank arms use the fixed coupled case with `test/coupled_case_substep/swmm/hydraulics.inp` overlaid (`ROUTING_STEP 0.25`, `VARIABLE_STEP 0.75`), so SWMM can need more than one routing step per TRITON step. The disabled arm must match the baseline byte for byte under the coupled comparator. With `swmm_substep=1`, the oracle instead requires an SWM3 exchange header with flags 1, complete DSP2 records with at least one multi-substep record, and a SWMM clock within tolerance of every TRITON step stamp. The positive `.out` period count must stay unchanged; the report's Average Time Step must be below the mean TRITON step. The comparator must reject a no-op setter and a loop that advances by the full SWMM step limit on each substep.
 - **N17 — surface-flood booking:** Runs on/off pairs on one CPU rank: the base case with sub-stepping off and the N16 variant with it on. For each pair, `H`, `QX`, `QY`, `MH`, the exchange file, and SWMM `.out` timestamps and node/link series must be byte-identical. The report's Continuity Error must parse in both arms but need not match. The on-arm Flooding Loss must agree at printed precision with both the summed negative exchange volume ($\sum_{q<0}-q\,dt$) and the Node Flooding Summary total for J1 and J3. The oracle rejects insufficient exchange volume or an off arm already accounting for the exchange. The base-case negative control books the exchange as External Outflow instead and must fail.
+
+## Driven-outfall exchange and continuity bounds
+
+- **N18 — driven outfalls with sub-stepping:** On one CPU rank, drive O1 and O2 with the outfall variant (`ROUTING_STEP 0.25`, `VARIABLE_STEP 0.75`). For each outfall, `driven-check` compares the signed link volumes summed from `swmm_substep_diag.bin` with the signed **requested** exchange $\sum q_\mathrm{out}\,dt$ from `outfall_stage.bin`. It reports the difference between requested and applied backflow as a cap deficit, not a failure: available surface water can limit what TRITON applies. The oracle requires more sub-step records than exchange records and at least one outfall with 0.1 m³ of gross link volume so a vacuous run cannot pass.
+- **N18 — cross-stream agreement and controls:** With `swmm_diag_substep_nodes=ALL`, the run-wide net path-3 sum in ft³ must agree across the sub-step capture, `swmm_step_diag.bin`, and `swmm_substep_node_p3.bin`. The exchange and path-3 comparisons use a `1e-9` relative tolerance with a `1e-12` gross-volume allowance for cancellation. Turning off sub-step capture while keeping sub-stepping on must leave the coupled hydraulic outputs byte-identical. A mutant using only the final sub-step's link rate must fail the exchange oracle; enabling sub-step capture without sub-stepping must be refused at startup.
+- **N18 and N19 — paired continuity:** Both checks parse the printed Flow Routing Continuity Error and require $|\mathrm{err}_{on}|\le\max(0.5,2|\mathrm{err}_{off}|)$ in percent. Missing or unparseable values fail. N19 applies the same bound to the N16 variant without driven outfalls, so the bound is tested independently of that exchange. These fixtures and synthetic comparator rejection tests do not validate cluster inputs: surcharge and ponding on larger models can exercise residuals the small fixtures do not.
 
 Related: [SWMM coupling](../integrations/swmm-coupling.md), [regression and resume](regression-and-resume.md), [checkpoint and resume](../workflows/checkpoint-and-resume.md), [outputs and diagnostics](../workflows/outputs-and-diagnostics.md).

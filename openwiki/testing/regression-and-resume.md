@@ -5,7 +5,7 @@ description: Build gates, fixture ordering, focused CTest entrypoints, and stand
 tags: [testing, ctest, swmm, restart]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-12T06:18:14.124Z
+    at: 2026-12-14T05:48:26.725Z
 sources:
   - id: openwiki-source-8a69e9dd86720528c61788e4
     resource: repo://cmake/util.cmake
@@ -19,6 +19,8 @@ sources:
     resource: repo://test/diagnostics_neutrality_suite.sh
   - id: openwiki-source-83cd1e3fd74a62467366891d
     resource: repo://test/inventory/CMakeLists.txt
+  - id: openwiki-source-1adc494107ee6d8144c823dd
+    resource: repo://test/openloop/CMakeLists.txt
   - id: openwiki-source-87beb579fac0ea88353a3e5e
     resource: repo://test/review_1a1_substep.py
   - id: openwiki-source-e986da68a11185a1505484bb
@@ -31,6 +33,10 @@ sources:
     resource: repo://test/snapshot/test_state_snapshot.cpp
   - id: openwiki-source-441d62ebd8201cfbd330c293
     resource: repo://test/substep_source_check.py
+  - id: openwiki-source-b77c4c1d9caf3490a270d766
+    resource: repo://test/test_review_f3_openloop.py
+  - id: openwiki-source-7854ec20a28418076ba4d440
+    resource: repo://test/test_review_f5_openloop_capture.py
   - id: openwiki-source-c0c9e3840da0f06d67f05b32
     resource: repo://test/test_swmm_guard_predicate_closure.py
   - id: openwiki-source-067d862a7f99c83abd27847f
@@ -45,7 +51,7 @@ sources:
     resource: repo://test/unit/test_quality_resume.py
   - id: openwiki-source-56d2799c89ed33060f1c34bf
     resource: repo://test/unit/test_zero_node_refusal.py
-generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
+generated: { by: "omp", at: "2026-12-14T05:48:26.725Z" }
 ---
 
 # Regression, coupling, and resume verification
@@ -138,6 +144,8 @@ The substep and booking review scripts are standalone, not CTest entries:
 
 - `python3 test/substep_source_check.py .` checks source predicates for the routing guard and legacy off path, step division and final clock landing, capture guards, and file-format selection. It first checks that deliberately broken source text trips the predicates. No build is required.
 - `python3 test/review_1a1_substep.py` and `python3 test/review_1b1_booking.py` build small SWMM-only drivers with GCC and use Git for the baseline engine. They exercise exchanges, reporting, and deliberately changed engine builds without MPI, Kokkos, or a TRITON executable. The booking reviewer also feeds synthetic outputs to the N17 comparator; those checks distinguish an allowed change in printed Continuity Error from missing fields, incorrect booking, and altered node output.
+
+With `BUILD_TESTS=ON` and `TRITON_ENABLE_SWMM`, the test tree also builds `openloop_driver`. That target links `swmm5` and `m`, not the TRITON host, MPI, or Kokkos. Its two review scripts are **not** CTest entries: run `python3 test/test_review_f3_openloop.py` for the recorded series and input-isolation oracle, and `python3 test/test_review_f5_openloop_capture.py` for step and node-volume capture parity and rejection controls. They build against the fork's SWMM library using `cc` and CMake and use synthetic recorder harnesses, not outputs from a coupled TRITON run. See [SWMM open-loop and calibration](swmm-open-loop-and-calibration.md).
 
 ## Standalone coupled-resume suite
 
