@@ -169,6 +169,14 @@ namespace ConfigUtils
 		int
 		swmm_diag_steps;
 
+		/**< Pre-exchange depth capture: 1 writes exchange_hold.bin (per TRITON step, per
+		*   coupling node: the cell depth before the exchange, the node depth the exchange
+		*   used and the outflow scale). 1 needs swmm_coupling_interval 1, swmm_coupling_lag
+		*   0 and a clean start (checkpoint_id 0); the run stops at startup otherwise.
+		*   0 (absent key) writes no file. Additive. */
+		int
+		swmm_diag_exchange_hold;
+
 		/**< T1c: 1 also writes swmm_node_path3_step.bin, the per-step per-node
 		*   path-3 volume (about 9 KB per step on a 1,100-node model). Independent of
 		*   swmm_diag_steps. 0 (absent key) writes no file. Additive. */
@@ -672,6 +680,7 @@ namespace ConfigUtils
 		arglist.swmm_book_surface_flood = atoi((argsd("swmm_book_surface_flood", argmap, "0")).c_str());
 		arglist.swmm_stock_ponding = atoi((argsd("swmm_stock_ponding", argmap, "0")).c_str());
 		arglist.swmm_diag_steps = atoi((argsd("swmm_diag_steps", argmap, "0")).c_str());
+		arglist.swmm_diag_exchange_hold = atoi((argsd("swmm_diag_exchange_hold", argmap, "0")).c_str());
 		arglist.swmm_diag_node_path3_per_step = atoi((argsd("swmm_diag_node_path3_per_step", argmap, "0")).c_str());
 		arglist.swmm_diag_links = argsd("swmm_diag_links", argmap, "");
 		arglist.swmm_diag_substeps = atoi((argsd("swmm_diag_substeps", argmap, "0")).c_str());
