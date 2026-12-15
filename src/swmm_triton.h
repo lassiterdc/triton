@@ -3257,6 +3257,13 @@ namespace SWMM_triton
 		const int n = swmm_getNonOutfallNodeCount();
 		if (n <= 0)
 			diag_log::fatal("swmm_diag_node_volume=1 but the SWMM model lists no non-outfall node to capture");
+		// The node list beside the bin, written on every process start like swmm_node_diag.nodes:
+		// its bytes are a function of the model alone, so a resume leaves them equal.
+		const std::vector<std::string> names = swmm_object_names(swmm_NODE, true);
+		if ((int)names.size() != n)
+			diag_log::fatal("the SWMM model lists " + std::to_string(names.size())
+			                + " non-outfall nodes but the capture getter counts " + std::to_string(n));
+		write_diag_sidecar(capture_dir_ + "swmm_node_volume.nodes", format_name_list(names));
 		cf_node_volume_.declare_binary(capture_dir_ + "swmm_node_volume.bin", diag_log::MAGIC_SWMM_NODE_VOLUME, n,
 		                               diag_log::fixed_record_reader(node_volume_record_bytes(n)));
 		diag_files.push_back(&cf_node_volume_);
