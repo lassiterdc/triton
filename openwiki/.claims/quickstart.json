@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e9349dfd73da67fa135751e4e5cc3e29e18178c32d5d5ac6b48a904a0d391a0c",
+  "pageVersion": "sha256:605e68b0741c1c3073f714e4f0f598f11514d8ea82be2d3dd570d643b8d76573",
   "claims": [
     {
       "id": "claim_19c00e434af84aaf99acbfb1fc18584c",
@@ -103,7 +103,7 @@
       "statement": "output_folder defaults to output; output dispatch writes selected ASCII/binary companions, ghost-ring side files, checkpoint cfg and working-directory cid, with observation, log and performance artifacts owned by separate writers.",
       "evidence": [
         {
-          "resource": "repo://src/config_utils.h#L703-L704",
+          "resource": "repo://src/config_utils.h#L712-L713",
           "version": "repo-lines-v1:sha256:48b5edb14e2857767c19b3214e0ca74dcebc4572e54a8570b062f73a38d426a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzdmNzYyOTg1OWNkOTUwYzg5ZjU0YmNhNTQ3NWFmYTA4NDEyYWY1ZDM2ZTYwMGU5ZTdlYmIzODJmMDBiMGUxZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdmMzdkNDBmYWYyYmU2ZTVhZTJiMWM0YjBkZmY5ZTQ2NGFmYWIyNDNmMDM3NmI4YzVkNGU2NjIwYjFkMDc2NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGZkNDZjZmI3MDc3NWUwYzM5ZmE5MjA2YzkyOGNkZDc4ODMyZDU2M2QzOTIwYjc2ODY4YTc5MjE1YTEyZTkxZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjFhYTYyZGNiNmI1MTU3OWE5MDQyNzExMThhN2NiN2EzZjVmMzJjMjljY2E0OGE2YjRjOTU1MWY2NDAxZDRmNyJ9"
         },
         {
@@ -141,11 +141,11 @@
           "version": "repo-lines-v1:sha256:9be5db0b6b83603f2aa81c01ae8aa16ce3ad0d0a386b104b5da23393c27ebc86:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhOGVjMzE3YjQzNmUwOTEwOGQxYjI3MDYwYWNlOWQ1NjU0OWM3NjgyNWQxMTQ0YjVlMzI5ZWJhOWEzNjZkMjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhYWE1MjlkNWRjOGM1ZTllNjgxZGJmMDI1ODBlNmYwYTI2M2Y1OTY5ZmFhY2UyZWJkZWFjMTE0Y2U3NzllNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkNWM1OTg2M2VmZTc3MDMzM2NiYmY5MjUxNTRmOTQ4ZjhhODBlZDVjYTFkNzljYTQ4MWQwYjAyMzk3YWJkZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE1MTRjZDY1ZDgxY2YzNzhiM2E3NDAwZjNhZTk3OGMyZTRmMzU4YTE4NjI0YmRmOTIzN2M0NzIwZTNiYTliYmUifQ"
         },
         {
-          "resource": "repo://src/triton.h#L2415-L2420",
+          "resource": "repo://src/triton.h#L2464-L2469",
           "version": "repo-lines-v1:sha256:2a97ee8c60290c60ee1449a12716cbb9ac25ada556fb766449d660ba3a693aaf:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmJhOTA1Y2Y0MmM2MmY5MzkxMzIyYjVmMmQ3ODczNzI2MGM1NjUyNDE4N2NiYzcyNzQyM2RlMDZjZGY5YzEyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTFkZDA3Y2JjZDMzNjI4MDVlNDBiMzhmYzZlZjI4NmMzMmYzYmZiY2E4YzQwMjFiMzBiYTY3M2NhMTAyYjk2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2M1YjllNDQ5YjVhZGM2MDQzNTY2ZjljY2RlNDE4ZjBlOWVkZTliNWQ5OWVmNjg2Y2I5MDFhMGZlNzUzMDM0NiJ9"
         },
         {
-          "resource": "repo://src/triton.h#L2533-L2539",
+          "resource": "repo://src/triton.h#L2582-L2588",
           "version": "repo-lines-v1:sha256:d78e083b2d7a95ba47b24aa997af4825bed0470c69fb3554b4c5153c0e2b1a22:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjVlMjIwOGVlNWMyZmNmNGQ0OTZmM2FkOWIwNTg1ZjNmY2U0ZDBkOGRkNGE5ZjQxMDI1MDU3YTViZmUzZTY2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdjZGE4MmRhNjA2MjM4ZTA1ZTYyMzk5NTY5YzVlZTAzOTkzNDE5NjQ4YWU1ZDQzYTJiZjhjZDYzNDdmODI2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjlmYzg2N2E4OWM3NDAzMjI5MDFlYjdiYmM3ZDU1ZmUxZTFiNTFlZjIwOGU1Yjg1MGYyZGM5NzUzNWY2MTEwYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjNjODQ0ZjFmZGE4MDgwNThmZmQ0YmVjOTdlODcxM2RjODMyOTIyYjRmNjdlMGI3YjdmOGFmNjM5ZDNiOTBlZSJ9"
         }
       ]
@@ -271,7 +271,7 @@
       "statement": "The swmm_substep and swmm_book_surface_flood options are disabled by default.",
       "evidence": [
         {
-          "resource": "repo://src/config_utils.h#L669-L673",
+          "resource": "repo://src/config_utils.h#L677-L681",
           "version": "repo-lines-v1:sha256:8d2b58f1d29d5d13383e25d4f75928cc66a3c9e294f2bfb46fe3cb6a3f8a1f0e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmI0ZTY4NGI4NzNkZDYwNGI3OGM4OTQ5ZmE4NDk5NjgyZDM5ZDdiZmE0MDZhNmYxZDc0MGY4M2RiYTVlN2M0YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDAwMzVkOGEzNGJjZTI1NzA5Mzc4ZmM0YWZkOTk5ODc1MTRkOTAyMDYzNjcyMjY1MzcwNTVlY2U0MmNiZjAyMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFiYThlYjNkMjNlMmIwNzliOTViODEyYjNjYThiNzQ0NWJmNTZlOTQ2YjdlNjA5NmI0NjljZWYwMjVmZGU2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTQxMWVmZjk3ZjU2YjY4MWZkNjQ0ZDM0ODIyNDEzNDY3NjI3OWEzZDM4NTlkMDBlOTQ5MTYzNzE0ZTk3ZDA1YiJ9"
         }
       ]
@@ -281,7 +281,7 @@
       "statement": "Stock ponding is opt-in: swmm_stock_ponding=1 selects stock eligibility instead of the fork default.",
       "evidence": [
         {
-          "resource": "repo://src/config_utils.h#L673-L673",
+          "resource": "repo://src/config_utils.h#L681-L681",
           "version": "repo-lines-v1:sha256:d0035d8a34bce25709378fc4afd99987514d90206367226537055ece42cbf021:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDAwMzVkOGEzNGJjZTI1NzA5Mzc4ZmM0YWZkOTk5ODc1MTRkOTAyMDYzNjcyMjY1MzcwNTVlY2U0MmNiZjAyMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDAwMzVkOGEzNGJjZTI1NzA5Mzc4ZmM0YWZkOTk5ODc1MTRkOTAyMDYzNjcyMjY1MzcwNTVlY2U0MmNiZjAyMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjU4YmY1ODY1MDI5ZWQ1NGI1Njc0OTNkY2VhM2M1NTkyNDY5MDZhOThhNDk4ZWNlNDk3ZWIyMmY2N2Y5ZWQ1YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTQxMWVmZjk3ZjU2YjY4MWZkNjQ0ZDM0ODIyNDEzNDY3NjI3OWEzZDM4NTlkMDBlOTQ5MTYzNzE0ZTk3ZDA1YiJ9"
         },
         {
@@ -317,8 +317,8 @@
           "version": "repo-lines-v1:sha256:6cac5058f415cf89d02d13aa53e8fbb4e2ddd74561dbd7aee131c0b5760e0d1e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGEzNzE0ZWE3MWY4ODI5OGQ0ZmIwN2QxNjZjYmVkNGRiMGYyZmViNzdlM2VhMDNhNmY4MjRhYTQ5N2NhYzVhNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU4MGM2MjMxNjhlYTZjMGE3ODlkM2JlMDAwODUyYTU2OWRmNTE5OGVlYjM2NTBjZjViMmE3NWU4NjNmMjE3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjI5YjU0ZWQzY2JmZDdhMDY3ZmRiZTMxZmI2Nzc5MmYyYjI0MTNmNGUxZTNhYmUzNWQxYmRhY2U1MWZmYWUyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmUwNWFkZmMwZGE3ZTExMjQ2Zjc3NmM5ZWFmZWQ1OGMwZTgxNmFlMTZlNmY5ZmUyYjYyMzIwODZlMDgzN2JkOCJ9"
         },
         {
-          "resource": "repo://test/CMakeLists.txt#L93-L99",
-          "version": "repo-lines-v1:sha256:5b7b131c2b1a3784cccfd31b33a7b5d5e9d4deb2dbd6be1f4c777ddcb4bb3d37:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzNkNWE5OWU3OGVkMjI5ZDRhODYwNmUwMmUyNWI0MzhmNGM0OGU0ZDM5Y2VjZTUxMzY1NWQ1MjFkZTkxY2ZiOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU4MGM2MjMxNjhlYTZjMGE3ODlkM2JlMDAwODUyYTU2OWRmNTE5OGVlYjM2NTBjZjViMmE3NWU4NjNmMjE3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGViOTYyN2U1NjdhODAwZmU0ZDNjODI3MWZkMmFjYjkzZDIwMTNmODU4M2NkNDgxNmQwYTlhZTAzODQ2NmUyNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjRlNWNlMTQ4MzliNzQ5M2NmZTJmNTJhOTM4ZWY5ZmQ0ZmIyODAyYjY1ODZjZGFmMjc0YjA5ZDI1OTIyNmZlYSJ9"
+          "resource": "repo://test/CMakeLists.txt#L93-L110",
+          "version": "repo-lines-v1:sha256:081cd68c3e37e7c496b6b7bfdd4ebc1fc8f4a548902eb00ffb216202cbf8fdb1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzZDVhOTllNzhlZDIyOWQ0YTg2MDZlMDJlMjViNDM4ZjRjNDhlNGQzOWNlY2U1MTM2NTVkNTIxZGU5MWNmYjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODBjNjIzMTY4ZWE2YzBhNzg5ZDNiZTAwMDg1MmE1NjlkZjUxOThlZWIzNjUwY2Y1YjJhNzVlODYzZjIxNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlYjk2MjdlNTY3YTgwMGZlNGQzYzgyNzFmZDJhY2I5M2QyMDEzZjg1ODNjZDQ4MTZkMGE5YWUwMzg0NjZlMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0ZTVjZTE0ODM5Yjc0OTNjZmUyZjUyYTkzOGVmOWZkNGZiMjgwMmI2NTg2Y2RhZjI3NGIwOWQyNTkyMjZmZWEifQ"
         },
         {
           "resource": "repo://test/openloop/CMakeLists.txt#L1-L11",
@@ -359,10 +359,46 @@
           "version": "repo-lines-v1:sha256:de97e7f7d581c52b4fd75f257c8a466796f2fead85570fac8eb88c6197df6ab7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4ZjhiMDNkYWYyNDA3NWE4MTIyYzJmYzllMWJhNTk2YWIzMGM5ODgxZjgxZGJjZjQ2MjVjNWUzZDIxMDRiNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwOWJhOWFkMDk2MjIxYTdmMWNmZWE2ZTg4NTc2OGQ3ZWFiYzJhM2U2NDIzYTEyNzYyMzFkY2ExZGE3YmZmNTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBjNDdiYjlkYjQ1ZGZhOTAwM2UzM2QxNTFiMDQ5NmU1YjM1NDcyZWU3MjkwMDg0ZjIwYjg1M2I4MDE5OGRiYjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNkYWM0OGU2YTJkNTY0MzE1YWY1MmI4ZGNkYTQ0NDlmM2FiMjZhOTIzNTM1NTBhNTZlYjFmYTg2NGY0NDk2ZWEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_052e4ee8e0464711bc2a88f482dea938",
+      "statement": "EXCHANGE-HOLD-CAPTURE is registered by the top-level test build when both BUILD_TESTS and TRITON_ENABLE_SWMM are on. It runs the coupled host on a generated fixture at one and two ranks, rather than replaying inputs in the standalone SWMM driver.",
+      "evidence": [
+        {
+          "resource": "repo://CMakeLists.txt#L102-L107",
+          "version": "repo-lines-v1:sha256:6cac5058f415cf89d02d13aa53e8fbb4e2ddd74561dbd7aee131c0b5760e0d1e:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGEzNzE0ZWE3MWY4ODI5OGQ0ZmIwN2QxNjZjYmVkNGRiMGYyZmViNzdlM2VhMDNhNmY4MjRhYTQ5N2NhYzVhNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTU4MGM2MjMxNjhlYTZjMGE3ODlkM2JlMDAwODUyYTU2OWRmNTE5OGVlYjM2NTBjZjViMmE3NWU4NjNmMjE3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjI5YjU0ZWQzY2JmZDdhMDY3ZmRiZTMxZmI2Nzc5MmYyYjI0MTNmNGUxZTNhYmUzNWQxYmRhY2U1MWZmYWUyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmUwNWFkZmMwZGE3ZTExMjQ2Zjc3NmM5ZWFmZWQ1OGMwZTgxNmFlMTZlNmY5ZmUyYjYyMzIwODZlMDgzN2JkOCJ9"
+        },
+        {
+          "resource": "repo://test/CMakeLists.txt#L95-L110",
+          "version": "repo-lines-v1:sha256:e1e4a88c4029c32cc655cc7afe4a34dd924b4639ab1c1ca817fc560bcef57793:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyNWMwMTAwMzk2NjdlZDQ3MDdmOWUxNjM4OWYzMTZiMmVkYThmOGJjYWMwZmM3ZDgxNTIxNzI3YTY1NjA4ZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODBjNjIzMTY4ZWE2YzBhNzg5ZDNiZTAwMDg1MmE1NjlkZjUxOThlZWIzNjUwY2Y1YjJhNzVlODYzZjIxNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjZGIwYWY4MmIyZDU0YTQ0ZWNhMmExMjY4NjRjODNiYWU5Y2EyOTlmNGRjMjVkM2JhNmM0NjFjN2VhODcxOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0ZTVjZTE0ODM5Yjc0OTNjZmUyZjUyYTkzOGVmOWZkNGZiMjgwMmI2NTg2Y2RhZjI3NGIwOWQyNTkyMjZmZWEifQ"
+        },
+        {
+          "resource": "repo://test/exchange_hold_capture_suite.sh#L2-L25",
+          "version": "repo-lines-v1:sha256:60291b00e4e12d7a11a644374bfedee4d2a96ae30dc983c63745d07f262138dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhZTc2MjlmOWEzMWU5ZTg5ZDZiNWFhZjY4YTQ5ZDQ0Y2ZjMWNjMjIyMDhmYmUzM2UxMjkzNjE2ODBiMmQ4ZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxYWZkYTM4Nzk3ZTVmYjU4NmEyYTg3YzliNzVlZjg5ODNmNjg5NmQ1YmNiMTg3ODQzYzZhMTllMDRkMmUxMDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmODIxNjEyNDdkYzg0N2I1ODdlMmM3YmIyMGMxMmMwNTBhM2Q0Zjk2MDUwMGVjMDc4YWY2YzI3NzJhNzZkMjkifQ"
+        },
+        {
+          "resource": "repo://test/exchange_hold_capture_suite.sh#L213-L220",
+          "version": "repo-lines-v1:sha256:61ccb6dac56b9fb10c052468564dc0f01dc4c1683da74a6431ff88f5b355bcb3:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDIwOTE5YTcwZmRlNTY4MjhiOTYyZDMyZDA2MzIyMWU5OTg0NGRjZjVkNDBmMjVlOTA1MmM1MzgyYjZjY2YxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjgwZGY2ZGE5YzEwYWI5NTBlNTYyMzdhYzNmYTlkYzI3MDMzZjE0OWU3YjA1YmNhZTM3NzVhMGQwZjUwMmVjNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzA4NDc5NGE4ZWY5MTYyZmYzNjViODQ3NjhkMjY0MDI4ODQ1NTMyODFmNWEwNThjYmRmNDhhODFjZTgxZGU4NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjg4MzQ2YjI2ZjU1NzlhM2Q3MjZjMmE2Y2E0MTdkYWExOThmODRlNWNjMGQ5ZmNkM2ZjNjY1ZWJkMDIxMWJlNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_aa910b120e434455b3c2ea1407f343c4",
+      "statement": "The standalone build_openloop.sh builds the driver and fork library without the TRITON host, refuses a dirty source tree, and writes openloop_build_receipt.json with the Git commit and SHA-256 hashes of the driver and libswmm5.",
+      "evidence": [
+        {
+          "resource": "repo://test/openloop/build_openloop.sh#L2-L17",
+          "version": "repo-lines-v1:sha256:0827a6bad081b8d2fc66c385f69e974d266632e66bfa279c6a10ea7a706608ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiNzdlY2JhZmZjZWRlYzkwM2U3OTcwOTk1Njg4YTQ0OGQ0OGNmZmZkOGMxODUzOGZlNGMxYWI4MGFlOWU2MTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1MjMxM2E3ZWVlZjk0YmI0MDI0NGNiNjA3MDhjOTIyYTM0MTA5NDM0OWZkZTZkYTJhNGZkNzdmZjZiNjFhYWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0Y2YzODRhNjAxZDExN2U2Yjc3MmY5NTI3ZjI3MWEwNDA5Yzc3ZjdmODdkZTg3OTJmZmU3MjY3YjNhNmViNzQifQ"
+        },
+        {
+          "resource": "repo://test/openloop/build_openloop.sh#L25-L70",
+          "version": "repo-lines-v1:sha256:f1c68468ff74e8ed4b94aaf05460d5f2e259d10ec15f34d7321ebc52f5ef12e9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkMWYyMjc2Njc2ODNmZGYyMWM4M2UzZTEzY2QxNWNlMDE5ZmRkYzFhMGVkNmZiMDMyOWQ2ZWQ4OGNiNTVmNDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3YzhiMDUyM2IxZjgyZWY2NGUyN2U3YWE2NGUxNGM0NzQwNzNjZmZiNTgwOGM4YjJlNTgzZjc5ODVhZTY2NjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0MjdhZWRmOThkZmEyZjc1Y2RjZTdlNmNiOTVkYzdjZTNkNjhmMjE5NmMzYzRjMDJjYTFiNzFlMGE3MTBiMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwNzAyNzRlNzUwNzE1N2VmOThlOTY5MDY1MzhkOWM1NDcxOGZkYTVhMDA0YjQwY2JmMGRjYTZjZGNiNmVhMjQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T05:48:26.725Z"
+    "at": "2026-12-16T06:14:01.826Z"
   }
 }

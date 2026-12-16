@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a7ce168dd785169b403a67f9196b867eae83bef98ef83a4b8517e8a7dee4a165",
+  "pageVersion": "sha256:a2d470542ab702ba59f00141fdb1f271ff510a50d31f5d4883ab7c897620fbd3",
   "claims": [
     {
       "id": "claim_c9001eabc4a549f2be4f403809c779ea",
@@ -119,10 +119,70 @@
           "version": "repo-lines-v1:sha256:26a47a01bad55d1444fde9c132c9738a8c8fea3c57d997ea06ab6f92445a74a4:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGNiMTM5YWQ1MDc0MjBmODUzYjkwNjcyMDRlYWEzZWM3ZTI2Zjk1OGM4M2EzMjA2NmE4YjYwNzQ2MDJjOWU3MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTVmZmZiYTliNTc3NDMwZWUyYmQxMzI3ODQzNDM3M2YyOGVhYmE4NzIxMzgwZjZjZWQ2NjFlY2YyZTY3MTUwNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDUyZjBkMjlmYmUwZGRiNGJiNzMyY2E0NWY5MmE5ZmRjMzU0MDA3NGViZDBhMjQ3ZDE3YjI0NmU2NDZkNzY2NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWZiOWVjMmJiODRmZWYwYmQzMjk3Yjc3NTdhMmQ1YThhNjQwOTBiNzk4N2E2MmI5NGE3NTJmMzJjMzcyNjE1MiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_3cc36ab9b4064e5fb97232cd2f32f406",
+      "statement": "The standalone open-loop build compiles the fork's SWMM in Release mode under the chosen output directory and links openloop_driver against it without MPI or a TRITON host build.",
+      "evidence": [
+        {
+          "resource": "repo://test/openloop/build_openloop.sh#L14-L17",
+          "version": "repo-lines-v1:sha256:5129541399b47efc897002da7d31a066c91b69b0482162c0799dd4f345835393:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTVkOGY3M2NlZTFlNjQyZDkyN2RiYzdkMzNhNjQzZWE3MDA5ZTllZWZjNzQ3ZGUwMDU1NmUxYTg0OTY0YWJhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjUyMzEzYTdlZWVmOTRiYjQwMjQ0Y2I2MDcwOGM5MjJhMzQxMDk0MzQ5ZmRlNmRhMmE0ZmQ3N2ZmNmI2MWFhZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWEzOWEyNTc1ZWM0MjU4OWE0YTZmM2FkOTZkZjJjZDI4OWE2OGNmNzllNDA0YjlmNTAyN2IyMDlhNTE1MTgyMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDRjZjM4NGE2MDFkMTE3ZTZiNzcyZjk1MjdmMjcxYTA0MDljNzdmN2Y4N2RlODc5MmZmZTcyNjdiM2E2ZWI3NCJ9"
+        },
+        {
+          "resource": "repo://test/openloop/build_openloop.sh#L25-L59",
+          "version": "repo-lines-v1:sha256:a75e9104696dbc6e62341a14e03c36deeaf4a5254c40bf41420c9bef3aab3aca:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkMWYyMjc2Njc2ODNmZGYyMWM4M2UzZTEzY2QxNWNlMDE5ZmRkYzFhMGVkNmZiMDMyOWQ2ZWQ4OGNiNTVmNDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3YjJmYTAzNzBmZGVhYjY2ZTAxNWM5OGU2YWUyMjcxOTljZTE0ZThlZTI3ODIxN2M4YTkyYzU0OWZiZDQ1ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0MjdhZWRmOThkZmEyZjc1Y2RjZTdlNmNiOTVkYzdjZTNkNjhmMjE5NmMzYzRjMDJjYTFiNzFlMGE3MTBiMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkYzJlZDA2MWY2ZGYxZjE2OWJlOTBlMjU5MDU3YjFjNzVkNGVlZWNkMDZjYTBmZTE0MmUyMmZmNTUzZmJhYTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d79e5bee717149bf9d2932667065c2a3",
+      "statement": "The standalone build removes a stale receipt before checking the checkout, refuses a dirty tree or a detected HEAD change during the build, and writes a successful receipt with the commit and SHA-256 hashes of the driver and linked libswmm5.",
+      "evidence": [
+        {
+          "resource": "repo://test/openloop/build_openloop.sh#L25-L42",
+          "version": "repo-lines-v1:sha256:39504382fd0ba79c10e37cbecee375e0102bef09c7c77aee5949c0fac62df988:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkMWYyMjc2Njc2ODNmZGYyMWM4M2UzZTEzY2QxNWNlMDE5ZmRkYzFhMGVkNmZiMDMyOWQ2ZWQ4OGNiNTVmNDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExNDVlNjU4NjQxOTM0M2VlMTA0MThjNTY5NDUwMmUyZjk1NmM5ZTRhMDExMzY5NGFiYTZmOTE3OWEwM2VhMmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0MjdhZWRmOThkZmEyZjc1Y2RjZTdlNmNiOTVkYzdjZTNkNjhmMjE5NmMzYzRjMDJjYTFiNzFlMGE3MTBiMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyYTg4YjA5MGFmMDQ1NjM4ZjFkMDRlMzI1ZmQ3ZGY0OWY1ZWZiNmI1MmVkY2U5YjcxOWMxM2I3OTQ1MmZiYzMifQ"
+        },
+        {
+          "resource": "repo://test/openloop/build_openloop.sh#L57-L71",
+          "version": "repo-lines-v1:sha256:8a7e09069ab5bd4c52ba1c43af2cc64be7a7efb3e6712949486ca1adf8284340:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2MGNiOTk3OTA4NTFhNmZjNzMwNWY1ZDUyMmIxZjJlOTE5MjRiMzgyZDA2OWE5NTEyZjFlMTFmMDM4ZDYzNmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwNzAyNzRlNzUwNzE1N2VmOThlOTY5MDY1MzhkOWM1NDcxOGZkYTVhMDA0YjQwY2JmMGRjYTZjZGNiNmVhMjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxY2UxYWExMTY5NWQ5YjUxNTcwZGExNWYyMzlkNzBkMmY1Y2FkNThhNzg1MGQyYThkYTljZWQ1ODYxZDQ4MzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://test/test_review_f6_exchange_hold.py#L356-L380",
+          "version": "repo-lines-v1:sha256:649b8de2e4ab7cf3ce339a03de2f1ddf0d9a01bcef086739f779db151f978171:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiZTMyODY1MmQ4NjIwYzg2NmNiZDI2YjdjZGQ2YzIwZGM3YmI2ZjA1NTQ1MGViODE0YWUxYmQ3OWU4OTVlYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1NzY2OWU5NjliZWE3ZjZlNDZlZjg0ZmQ4MTM0YjE4MjQyNzMxNzdmODkyMTE5NzEwNDY0MjhmYjUwYjRlMmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxYzZhYTQ0MTcwOTM4MGM2YjJiZjdlOTFlYzMzZTEzMjYzZThlMjI1Yzc0Y2M4MDU3YzRjMzk3ODk5MjBiMmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjYmI1Zjc2MGU3Zjg4ZDkzY2EzZDg4YjA1MWIxODlkNWE4NDdjYjFlMjY4YjU5MDI0NDUwN2RkYTE3MTQ5OWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_15b1bef7524d4beab8340b8cabac8267",
+      "statement": "The node-volume sidecar review compares the count of nonblank names to the binary header's item count, exercises missing and short sidecars, and only checks coupled-produced files if TRITON_CAPTURE_DIR is supplied.",
+      "evidence": [
+        {
+          "resource": "repo://test/test_review_f5_node_volume_sidecar.py#L36-L93",
+          "version": "repo-lines-v1:sha256:f53179a9f8ed1079195936897067f54b0fe01b5d0dcd82b91ea7e8d3733d2af3:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljOWM5YWQxODg3ZmYxOWI5MTcyMDExN2YzYTFkYWMwZGUwZjJmMTRhMDNiNzI2YmMwNmE2NGM4ODQ4NzEyN2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjNjBhNmQwZDBmYmM4YzZmYmNjMjAzNDA4OWIyYTc3ZDFiOWZiMzFlOTI2MjJiN2I0MGM4Mzc4MjBhNjc2OWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3MDZkNGE4NjE4MTllMzdjY2UwYWY3ZDZkZWFlNDQxZWFkNjgwZDM2YWQxYWE2NjVjYWJjMzc0MzU2YjBmMWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1ef39bbc180d494ba1b972330290b7ff",
+      "statement": "The open-loop driver's imposed exchange and stage inputs do not measure surface-side exchange inputs or effects; the separate coupled hold-capture suite checks pre-exchange depth, shared-cell limiting and applied driven backflow.",
+      "evidence": [
+        {
+          "resource": "repo://test/exchange_hold_capture_suite.sh#L346-L448",
+          "version": "repo-lines-v1:sha256:dd4c4a92f1930f85c31f617db00aeef1608733037547b445a02aa01f2646e798:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlZDNhM2E0MDA2YzZhYTExOTIwNGY5MmJhZWFjOGMwYzk3NGUxY2NmNWE5OWRiMTFmOWMyM2M1ODI2M2U5Y2Q3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI4NDJlNDRhM2Y1NjU0ZjE3MzI5ZWVkMmRkY2UyNTQ1NWQ4NzczM2VlMjZjNTk4YmVhNDFmM2JjNjY4ZGUyYmIwIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIxMDZjZDNjZGZjZWMzZmNkMjQ0YmY1OTQ0NzgzMDAwOTA5NDA3ZDgzYTY2ZTU3ZDk4YmNkYjBjNTg0ODZiMmZlIn0"
+        },
+        {
+          "resource": "repo://test/exchange_hold_capture_suite.sh#L4-L17",
+          "version": "repo-lines-v1:sha256:714f8ecc2ff26c77d073c8ec6f2c59e07127b7fb914ad9735c7a06e52ff39494:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkMDdlMmIzZDJmZjA5MWU2OTEyOGQ3ZGI4Yjg3NDE3MTM3MjczMjlmMTVmMmE1ZDM1YmJhZTFkNTUxM2MyM2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlMmMxYjAyZDliZWI1Y2RmNGRkZDRmNGExNmU5YTMxYWI4ZDhhNjkwYTM4ZTFjODUzZTE4NTYwOGU4NmM3NzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0MjIyYjMyODU1ZjQxOTU1M2E1YmQzNzNhMjc1YWE1YzgzYjExNGI5YjBiM2JlZTYyOTlhNWMyMDVjNGI1ZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNkYzFkMmU4YWUyZmEwYzBiZDM5MjU4MzdjNzUyMzM3MjA0MTFhOGYwOGI0MjA4NzlkNWRkMWY2ZWIyNWZkN2MifQ"
+        },
+        {
+          "resource": "repo://test/openloop/openloop_driver.c#L24-L60",
+          "version": "repo-lines-v1:sha256:efd8007d40977643a6c4237ddb489d12b26d872147e8613e2cb1197f5cac7d1c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiYTBkOGMxOWE3MWZhOWM1MjdlNDFiMThlNmEyYjIwOTFlNmJkOTgxMzI3ZDdjOGYyY2ZmNWUwMWZhY2QxMDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjZWZmZDY2NjQ2ZmRmZTQzYjM3M2Y2ZWU4NGE1OWE5NGE0NGNjZmU3NGRmZDljNTI0NzM3NjcyMWVkYzZlMmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkMTRiNTk3M2MwZDM1MWI1ZGUxOTY3YjkzZmY0NGVmOTkxYmU2MjAzMDI1YjM3MjU0ZmNiZjBiNGIxNTJkMWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4NDA5ZTBjMTBkZDU4YzYyNzkwODYyOTI1MGM1YjdlNGIzNmUxOTBiODgwMGU2NTJkNDI5YmZlZjE4Yjg4YjIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T05:48:26.725Z"
+    "at": "2026-12-16T06:14:01.826Z"
   }
 }

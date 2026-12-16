@@ -5,7 +5,7 @@ description: Build gates, fixture ordering, focused CTest entrypoints, and stand
 tags: [testing, ctest, swmm, restart]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T05:48:26.725Z
+    at: 2026-12-16T06:14:01.826Z
 sources:
   - id: openwiki-source-8a69e9dd86720528c61788e4
     resource: repo://cmake/util.cmake
@@ -17,6 +17,8 @@ sources:
     resource: repo://test/coupled_resume_suite.sh
   - id: openwiki-source-a10179da0c454e427bfbac09
     resource: repo://test/diagnostics_neutrality_suite.sh
+  - id: openwiki-source-058de92abed64f71f18b7b08
+    resource: repo://test/exchange_hold_capture_suite.sh
   - id: openwiki-source-83cd1e3fd74a62467366891d
     resource: repo://test/inventory/CMakeLists.txt
   - id: openwiki-source-1adc494107ee6d8144c823dd
@@ -35,8 +37,12 @@ sources:
     resource: repo://test/substep_source_check.py
   - id: openwiki-source-b77c4c1d9caf3490a270d766
     resource: repo://test/test_review_f3_openloop.py
+  - id: openwiki-source-8b647cf483ffaf98ad58033c
+    resource: repo://test/test_review_f5_node_volume_sidecar.py
   - id: openwiki-source-7854ec20a28418076ba4d440
     resource: repo://test/test_review_f5_openloop_capture.py
+  - id: openwiki-source-515a55153a80fb0cc7210f0e
+    resource: repo://test/test_review_f6_exchange_hold.py
   - id: openwiki-source-c0c9e3840da0f06d67f05b32
     resource: repo://test/test_swmm_guard_predicate_closure.py
   - id: openwiki-source-067d862a7f99c83abd27847f
@@ -51,7 +57,7 @@ sources:
     resource: repo://test/unit/test_quality_resume.py
   - id: openwiki-source-56d2799c89ed33060f1c34bf
     resource: repo://test/unit/test_zero_node_refusal.py
-generated: { by: "omp", at: "2026-12-14T05:48:26.725Z" }
+generated: { by: "omp", at: "2026-12-16T06:14:01.826Z" }
 ---
 
 # Regression, coupling, and resume verification
@@ -66,7 +72,7 @@ Within that test tree:
 |---|---|
 | Non-ensemble build | PARABOLOID, CIRCULAR-DAMBREAK, ALLATOONA simulations and their `BIT4BIT-*` comparator jobs. |
 | `ENSEMBLE_BUILD` | `ENSEMBLE_PARABOLOID` instead of the ordinary simulation/comparator branch. |
-| `TRITON_ENABLE_SWMM` | Coupled unit targets and snapshot targets, linked with Kokkos and `swmm5`. Snapshot targets explicitly require MPI CXX. |
+| `TRITON_ENABLE_SWMM` | Coupled unit and snapshot targets linked with Kokkos and `swmm5`; snapshot targets explicitly require MPI CXX. Also builds `openloop_driver` and registers the `EXCHANGE-HOLD-CAPTURE` integration test. |
 | Coupled build with `BACKEND=SERIAL` | `UNIT-ZERO-NODE-REFUSAL` and `UNIT-QUALITY-RESUME`, which launch the actual solver. |
 | Every enabled test build | Inventory subtree and `SOURCE-SWMM-RETURN-CODES`; Python-dependent inventory registrations include source closure checks. |
 
@@ -118,6 +124,10 @@ CTest gives this SERIAL-only integration node a 120-second timeout. This is stro
 
 Evidence: [comparison and runtime checks](../../test/unit/test_quality_resume.py#L186-L363), [registration](../../test/unit/CMakeLists.txt#L284-L295).
 
+## Pre-exchange depth capture integration
+
+`./triton_ctest.sh -R '^EXCHANGE-HOLD-CAPTURE$'` runs the built coupled TRITON executable on a generated fixture at one and two ranks. The suite needs Bash, Python 3, and a working two-rank launcher (`MPI_LAUNCH`, default `mpirun --oversubscribe -np 2`); CTest supplies a dedicated build-tree work directory, which the suite replaces. Unlike the SERIAL-only tests above, its registration has no backend filter within the SWMM-enabled test tree. See [the hold-capture oracles](diagnostics-neutrality.md#pre-exchange-depth-capture-focused-local-check) for byte comparisons, exchange reconstruction, and startup controls.
+
 ## Snapshot serializer and refusal coverage
 
 The snapshot registry includes named properties for full-precision state round trips, routing fields, output-period counts, inventory/manifest agreement, payload length, and water-quality state. Compatibility tests corrupt only the magic or version, change the running model shape, and distinguish `SNAPSHOT_OK`, `SNAPSHOT_ABSENT`, and `SNAPSHOT_UNREADABLE`. The precision control checks that the probe value would actually change through float conversion and reads the stored width from a real saved file.
@@ -146,6 +156,9 @@ The substep and booking review scripts are standalone, not CTest entries:
 - `python3 test/review_1a1_substep.py` and `python3 test/review_1b1_booking.py` build small SWMM-only drivers with GCC and use Git for the baseline engine. They exercise exchanges, reporting, and deliberately changed engine builds without MPI, Kokkos, or a TRITON executable. The booking reviewer also feeds synthetic outputs to the N17 comparator; those checks distinguish an allowed change in printed Continuity Error from missing fields, incorrect booking, and altered node output.
 
 With `BUILD_TESTS=ON` and `TRITON_ENABLE_SWMM`, the test tree also builds `openloop_driver`. That target links `swmm5` and `m`, not the TRITON host, MPI, or Kokkos. Its two review scripts are **not** CTest entries: run `python3 test/test_review_f3_openloop.py` for the recorded series and input-isolation oracle, and `python3 test/test_review_f5_openloop_capture.py` for step and node-volume capture parity and rejection controls. They build against the fork's SWMM library using `cc` and CMake and use synthetic recorder harnesses, not outputs from a coupled TRITON run. See [SWMM open-loop and calibration](swmm-open-loop-and-calibration.md).
+
+- `python3 test/test_review_f5_node_volume_sidecar.py` builds and runs the open-loop driver (`cc` and CMake) and checks that `swmm_node_volume.nodes` has as many nonblank names as the binary header's item count. Missing and short lists are rejection controls. Set `TRITON_CAPTURE_DIR` to a real coupled capture directory to check that output too; when unset, the coupled-output leg is skipped, even if the script prints an overall pass.
+- `python3 test/test_review_f6_exchange_hold.py` uses `g++`, `cc`, CMake, Git, and tar, but no MPI, Kokkos, or TRITON host build. It runs the extracted exchange kernel in a small harness, checks the file layout and startup predicates from source, and builds the open-loop driver to check receipt hashes and dirty-tree refusal. Those source and harness checks do not replace the coupled CTest run.
 
 ## Standalone coupled-resume suite
 

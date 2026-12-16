@@ -5,7 +5,7 @@ description: Select and preserve a surface or coupled checkpoint, understand sna
 tags: [checkpoint, restart, swmm, operations]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T05:48:26.725Z
+    at: 2026-12-16T06:14:01.826Z
 sources:
   - id: openwiki-source-34648547d88511ebf4f3016d
     resource: repo://src/config_utils.h
@@ -19,11 +19,11 @@ sources:
     resource: repo://src/triton.h
   - id: openwiki-source-47ce21353e1f2c4629fd35a5
     resource: repo://test/coupled_resume_suite.sh
-  - id: openwiki-source-f7ab6cb71d4d132453b63fe8
-    resource: repo://test/test_review_f2_stock_ponding.py
+  - id: openwiki-source-058de92abed64f71f18b7b08
+    resource: repo://test/exchange_hold_capture_suite.sh
   - id: openwiki-source-d08c570a9c098cb2385720da
     resource: repo://test/unit/test_quality_resume.py
-generated: { by: "omp", at: "2026-12-14T05:48:26.725Z" }
+generated: { by: "omp", at: "2026-12-16T06:14:01.826Z" }
 ---
 
 # Checkpoint artifacts and coupled resume
@@ -51,7 +51,7 @@ Evidence: [configuration selection](../../src/triton.h#L784-L803), [saved cfg wr
 | `swmm/{model}_state_cp{id}.snapshot` when retained | Restores SWMM state directly, avoiding repeated SWMM stepping over the prefix. |
 | Existing SWMM binary output | Carries the pre-checkpoint output periods for snapshot-based output continuity. |
 | `outfall_stage.bin` at the output root when driven outfalls are active | Required on both routes; paired by record count with the exchange journal. The corresponding `.nodes` name sidecar is regenerated. |
-| Enabled SWMM and surface capture streams at the output root | Optional for hydraulics, but a resume that leaves a capture enabled requires its stream and compatible header for continuation. |
+| Enabled resume-positioned SWMM and surface capture streams at the output root | Optional for hydraulics, but a resume that leaves a capture enabled requires its stream and compatible header for continuation. This does not include `exchange_hold.bin`. |
 
 Raster emission is controlled by `print_option`: `h`, `u`, and `v` select H, QX, and QY. The checkpoint readers still load all three. Omitting a selected field can therefore leave a cfg that is not a complete restart set. `max_value_print_option` must match the preserved MH state. ASC and GDAL-enabled GTIFF output also emit binary companions for selected fields; those text/image products do not replace the binary checkpoint state.
 
@@ -73,11 +73,11 @@ Evidence: [partition restore](../../src/triton.h#L466-L477), [partition parser](
 
 The interval coupling path drains on print and run boundaries: it steps SWMM for pending exchange, clears the interval accumulator and applies the freshest depths without waiting out the normal lag. The checkpoint therefore does not need to serialize an in-flight interval or pending depth promotion.
 
-At a print boundary, rank zero writes the enabled SWMM path-3 and node-volume interval rows at the checkpoint time, and the surface interval rows are written before the checkpoint flushes. Rank zero flushes the exchange log and, if active, the paired driven-stage log. All open capture streams are also flushed before `out.write_output`, including in builds or runs without SWMM coupling. Journal append or flush failures and capture flush failures abort rather than publishing another cfg over a known incomplete stream.
+At a print boundary, rank zero writes the enabled SWMM path-3 and node-volume interval rows at the checkpoint time, and the surface interval rows are written before the checkpoint flushes. Rank zero flushes the exchange log, the active driven-stage companion, and `swmm/exchange_hold.bin` if open. The registered diagnostics also flush before `out.write_output`, independently of SWMM enablement. Journal append or flush failures and capture flush failures abort rather than publishing another cfg over a known incomplete stream.
 
 `out.write_output` writes selected rasters and each rank's ghost ring, then rank zero writes the saved cfg and current-directory `cid`. SWMM snapshot writing follows; it flushes SWMM binary output before saving so the restored output-period count refers to flushed output bytes. Snapshot save failure warns and lets the live simulation continue; surviving artifacts determine the next resume policy. These are stream flushes and ordered writes, not a transaction or documented `fsync` guarantee. A cfg alone proves neither snapshot publication nor a complete restart set.
 
-Evidence: [print/run drain](../../src/triton.h#L3068-L3091), [depth settling](../../src/triton.h#L3134-L3147), [checkpoint ordering](../../src/triton.h#L2571-L2646), [cfg publication](../../src/output.h#L704-L720), [exchange append and flush](../../src/swmm_triton.h#L2796-L2847), [stage append](../../src/swmm_triton.h#L3412-L3424), [snapshot writer](../../src/swmm_triton.h#L3850-L3899).
+Evidence: [checkpoint ordering](../../src/triton.h#L2620-L2696), [cfg publication](../../src/output.h#L704-L720), [exchange append and companion flushes](../../src/swmm_triton.h#L2857-L2921), [stage append](../../src/swmm_triton.h#L3544-L3556), [snapshot writer](../../src/swmm_triton.h#L3978-L4019).
 
 ## Coupled restore: snapshot first, exchange history always
 
@@ -93,11 +93,13 @@ Keep `swmm_stock_ponding` unchanged too. TRITON reapplies it from the cfg before
 
 When driven outfalls are active, both routes require compatible `outfall_stage.bin` and read one stage record per exchange record in the checkpoint prefix. A missing or incompatible stage journal or a short paired prefix refuses resume. Replay applies each recorded stage before the corresponding `swmm_step`; snapshot resume does not re-step. Both routes trim the stage file to the kept exchange count and use the final record's signed outfall discharge to restore the requested backflow rate held until SWMM steps again.
 
-Rank zero declares enabled SWMM captures before choosing clean start, snapshot restore, or replay. This includes `swmm_substep_diag.bin`, optional `swmm_substep_node_p3.bin`, and `swmm_node_volume.bin`; the corresponding node lists must retain their selection and order. The sub-step callback does not append during history replay because the capture stream remains closed until positioning. Both resume routes position all declared SWMM captures by timestamp after exchange validation; enabled surface captures are positioned independently of coupling and seed storage from the restored surface. A partial final record or row and records newer than the checkpoint are discarded before append. Missing streams, incompatible headers and positioning failures are fatal when enabled, but a valid stream ending before the checkpoint is not itself refused: some captures legitimately emit no record there.
+Rank zero declares enabled SWMM captures before choosing clean start, snapshot restore, or replay. This includes `swmm_substep_diag.bin`, optional `swmm_substep_node_p3.bin`, and `swmm_node_volume.bin` at the output root. Keep the same node selection and order. At declaration, `swmm_node_volume.nodes` is regenerated from the model's non-outfall names after checking that their count matches the binary record width. The sub-step callback does not append during history replay because the capture stream remains closed until positioning. Both resume routes position the declared SWMM capture streams by timestamp after exchange validation; surface captures are positioned independently of coupling and seed storage from the restored surface. A partial final record or row and records newer than the checkpoint are discarded before append. Missing streams, incompatible headers and positioning failures are fatal when enabled, but a valid stream ending before the checkpoint is not itself refused: some captures legitimately emit no record there.
+
+The hold capture is flushed at checkpoints but has no resume positioning path. For a coupled run using `swmm_diag_exchange_hold=1`, startup requires interval 1, lag 0, and a clean start. To resume a checkpoint with this diagnostic previously enabled, set the key to `0` in the saved cfg; the resumed leg will not extend the hold stream. This refusal does not apply to step diagnostics alone.
 
 After either successful route, rank zero reorders global node depths and every rank participates in `MPI_Scatterv`, including ranks owning no coupled node. This happens before device state construction. It prevents the first resumed exchange from using initialization's zero-depth sewer values. Whole-model restore guards use the global count, not rank zero's local count.
 
-Evidence: [ponding configuration](../../src/triton.h#L546-L556) and [engine setup](../../src/swmm_triton.h#L2632-L2648), [restore routing and depth scatter](../../src/triton.h#L590-L671), [exchange header](../../src/swmm_triton.h#L77-L172), [exchange/stage validation](../../src/swmm_triton.h#L3582-L3695), [journal positioning](../../src/swmm_triton.h#L3697-L3812), [capture declarations and replay guard](../../src/swmm_triton.h#L3053-L3147), [snapshot output recovery](../../src/swmm_triton.h#L4112-L4136), [capture positioning](../../src/diag_log.h#L229-L308) and [reopen/refusal](../../src/diag_log.h#L371-L388).
+Evidence: [ponding configuration](../../src/triton.h#L554-L564) and [engine setup](../../src/swmm_triton.h#L2680-L2684), [hold startup guard](../../src/triton.h#L579-L605), [restore routing and depth scatter](../../src/triton.h#L641-L711), [exchange header](../../src/swmm_triton.h#L77-L172), [exchange and stage prefix scan](../../src/swmm_triton.h#L3710-L3875), [journal positioning](../../src/swmm_triton.h#L3877-L3940), [sub-step replay guard](../../src/swmm_triton.h#L3230-L3244), [node-volume declaration](../../src/swmm_triton.h#L3254-L3275), [capture positioning](../../src/diag_log.h#L229-L308) and [reopen/refusal](../../src/diag_log.h#L371-L388).
 
 ## Snapshot decision table
 

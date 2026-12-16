@@ -5,7 +5,7 @@ description: Coupling-node selection, shared-cell exchange, SWMM routing and pon
 tags: [swmm, coupling, hydraulics, mpi, conservation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T05:48:26.725Z
+    at: 2026-12-16T06:14:01.826Z
 sources:
   - id: openwiki-source-d44494ef3e497fea81240ef8
     resource: repo://CMakeLists.txt
@@ -19,6 +19,8 @@ sources:
     resource: repo://src/triton.h
   - id: openwiki-source-47ce21353e1f2c4629fd35a5
     resource: repo://test/coupled_resume_suite.sh
+  - id: openwiki-source-058de92abed64f71f18b7b08
+    resource: repo://test/exchange_hold_capture_suite.sh
   - id: openwiki-source-e986da68a11185a1505484bb
     resource: repo://test/review_1b1_booking.py
   - id: openwiki-source-441d62ebd8201cfbd330c293
@@ -35,7 +37,7 @@ sources:
     resource: repo://test/unit/test_coupling_declaration.cpp
   - id: openwiki-source-56d2799c89ed33060f1c34bf
     resource: repo://test/unit/test_zero_node_refusal.py
-generated: { by: "omp", at: "2026-12-14T05:48:26.725Z" }
+generated: { by: "omp", at: "2026-12-16T06:14:01.826Z" }
 ---
 
 # Surface-sewer coupling contract
@@ -48,7 +50,7 @@ TRITON computes surface/sewer exchange on the ranks owning the coupled cells; ra
 
 A coupled binary with an empty `inp_filename` explicitly runs surface-only and warns on rank zero. In contrast, an `.inp` that resolves to **no coupling node** is rejected after SWMM input/start validation. It must not masquerade as a successful coupled run that never advances the sewer. The startup refusal names the declaration used and directs surface-only callers to omit `inp_filename`.
 
-Sources: [build switch/linking](../../CMakeLists.txt#L61-L98), [configuration fields](../../src/config_utils.h#L657-L673), [surface-only branch](../../src/triton.h#L571-L588), [engine startup and zero-node refusal](../../src/swmm_triton.h#L2510-L2617).
+Sources: [build switch/linking](../../CMakeLists.txt#L61-L98), [configuration fields](../../src/config_utils.h#L657-L681), [surface-only branch](../../src/triton.h#L606-L623), [engine startup and zero-node refusal](../../src/swmm_triton.h#L2562-L2572) and [coupling-node check](../../src/swmm_triton.h#L2648-L2664).
 
 ## Declaring the coupled node set
 
@@ -72,7 +74,7 @@ Rank zero resolves every selected name against the started engine and refuses un
 
 The adapter calls `routing_setCouplingNodes` with the validated engine index order before stepping, replaying, or restoring, and aborts if registration fails. It documents ordinary external FLOW at a declared node as additive, not a change to the declared set. The snapshot handoff uses `routing_exportInflowNodeDepths` to fill the same coupled slots. `routing.c` is absent from this checkout; these are adapter/API contracts, not a verification of the engine's injection or export implementation.
 
-Sources: [slot activation](../../src/swmm_triton.h#L2623-L2630), [FLOW disclosure](../../src/swmm_triton.h#L2662-L2671), [depth export handoff](../../src/swmm_triton.h#L4108-L4119).
+Sources: [slot activation](../../src/swmm_triton.h#L2671-L2678), [FLOW disclosure](../../src/swmm_triton.h#L2698-L2721), [depth export handoff](../../src/swmm_triton.h#L4236-L4243).
 
 ## Grid placement, units, and rims
 
@@ -86,7 +88,7 @@ Default exchange rim depth comes from the engine's full depth, so a crown-raised
 
 With no `swmm_manhole_table`, `manhole_diameter` and `manhole_loss` apply to every selected node. A table replaces both constants for all nodes: one whitespace-separated `node diameter_m loss` row per selected node, with case-insensitive names, no header, and only blank or semicolon-leading lines skipped. Diameter must be finite and positive; loss finite and nonnegative. Duplicate, unknown, and missing rows are refused rather than filled from constants. Diameters above the cell size warn in either mode. The values follow their nodes to the owning ranks.
 
-Sources: [coordinate parsing](../../src/swmm_triton.h#L1956-L2003), [grid ownership](../../src/swmm_triton.h#L2074-L2133), [cell-index formulas](../../src/swmm_triton.h#L3820-L3829), [unit and rim helpers](../../src/swmm_triton.h#L628-L657), [engine rim/invert retrieval](../../src/swmm_triton.h#L2312-L2343), [DEM rims and exemptions](../../src/triton.h#L648-L747), [table validation](../../src/swmm_triton.h#L409-L561), [geometry selection](../../src/swmm_triton.h#L2015-L2036).
+Sources: [coordinate lookup](../../src/swmm_triton.h#L2229-L2274), [grid ownership](../../src/swmm_triton.h#L2346-L2408), [cell-index formulas](../../src/swmm_triton.h#L4321-L4330), [unit and rim helpers](../../src/swmm_triton.h#L628-L654), [engine rim/invert retrieval](../../src/swmm_triton.h#L2585-L2615), [table validation](../../src/swmm_triton.h#L409-L561).
 
 ## Exchange law and shared-cell limits
 
@@ -102,7 +104,9 @@ Several nodes may occupy one surface cell. `build_coupled_cell_index` groups the
 
 A single-node cell takes the preserved single-node arithmetic path. Its tiny-depth clamp uses `EPS12` inside the `hextra` branch and books the exact removed cell volume. The several-node branch instead activates volume limiting only below zero; do not infer identical near-zero arithmetic between these paths.
 
-Sources: [flow cases, limiter and launch](../../src/swmm_triton.h#L3869-L3996), [cell grouping](../../src/swmm_triton.h#L666-L680).
+With `swmm_diag_exchange_hold=1`, the kernel also records the pre-exchange surface depth and the held SWMM depth it actually read. Shared-cell nodes report the common pre-exchange surface depth and limiter scale; the scale multiplies draining flows only. For a single-node cell the reported scale is `1`, even when its separate `EPS12` clamp changes the booked rate. These are diagnostic outputs, not inputs to `swmm_step` or changes to the hydraulic state. The [capture suite](../../test/exchange_hold_capture_suite.sh#L367-L409) recomputes booked flows from the captured depths and checks both branches.
+
+Sources: [flow cases, limiter and launch](../../src/swmm_triton.h#L4372-L4509), [cell grouping](../../src/swmm_triton.h#L666-L693), [capture and solve calls](../../src/triton.h#L3293-L3338).
 
 ## Gather, step, scatter, enforce
 
@@ -114,7 +118,7 @@ Lag `0` makes scattered depths available to the next surface step; lag `1` delay
 
 **Combination limits:** live collectives use `ENSIFY_COMM_WORLD`, but startup count/index gathers use `MPI_COMM_WORLD`. Dynamic repartition rebuilds generic arrays without rebuilding manhole ownership or coupling buffers; see [parallel execution](../architecture/parallel-execution.md).
 
-Sources: [configuration and interval bookkeeping](../../src/swmm_triton.h#L766-L905), [interval step path](../../src/triton.h#L2990-L3119), [default step path and halo ordering](../../src/triton.h#L3132-L3313), [startup communicator](../../src/swmm_triton.h#L2158-L2182), [repartition rebuild](../../src/triton.h#L3541-L3578).
+Sources: [configuration and interval bookkeeping](../../src/swmm_triton.h#L766-L905), [interval step path](../../src/triton.h#L3081-L3200), [default step path and halo ordering](../../src/triton.h#L3237-L3426), [startup communicator](../../src/swmm_triton.h#L2158-L2182).
 
 ## Engine routing substeps, flood accounting, and ponding
 
@@ -128,7 +132,7 @@ The engine-only booking review checks equal exported depths and `.out` node/link
 
 `swmm_stock_ponding` changes hydraulics, not just accounting. The fork default forces nodes to be eligible for ponding, allowing depth above the rim even without a configured ponded area. Setting `1` restores the stock eligibility rule: ponding requires `ALLOW_PONDING` and a positive ponded area at that node. The engine-only no-area fixture checks that depth can exceed the rim in the default mode, that stock mode caps it and reports overflow at the pulsed junction, and that explicitly setting zero matches the default. Keep the setting unchanged on resume; see [snapshot architecture](../architecture/swmm-state-snapshots.md).
 
-Sources: [defaults](../../src/config_utils.h#L669-L673), [validation](../../src/triton.h#L522-L556), [engine handoff](../../src/swmm_triton.h#L2623-L2636), [substep source check](../../test/substep_source_check.py#L45-L83), [booking review checks](../../test/review_1b1_booking.py#L238-L316), [ponding fixture](../../test/test_review_f2_stock_ponding.py#L9-L21), [ponding assertions](../../test/test_review_f2_stock_ponding.py#L165-L181).
+Sources: [defaults](../../src/config_utils.h#L679-L681), [validation](../../src/triton.h#L530-L564), [engine handoff](../../src/swmm_triton.h#L2671-L2684), [substep source check](../../test/substep_source_check.py#L45-L83), [booking review checks](../../test/review_1b1_booking.py#L238-L316), [ponding fixture](../../test/test_review_f2_stock_ponding.py#L9-L21), [ponding assertions](../../test/test_review_f2_stock_ponding.py#L165-L181).
 
 ## Driven fixed-stage outfalls
 
@@ -148,7 +152,7 @@ Before `swmm_open`, rank zero rejects input/report/output names exceeding `MAXFN
 
 Startup calls additionally close SWMM to flush its report and echo actual `ERROR {digits}` lines; per-line input errors also include the rejected following input line. A report that cannot be read produces an explicit diagnostic. Step failures do not close mid-routing through this startup-only path. Normal finalization closes exchange history, ends SWMM, writes its report, and closes it on rank zero.
 
-Sources: [path and startup checks](../../src/swmm_triton.h#L2266-L2299), [checked interval step](../../src/triton.h#L3072-L3079), [checked default step](../../src/triton.h#L3215-L3225), [abort behavior and finalization](../../src/swmm_triton.h#L2470-L2502).
+Sources: [path and startup checks](../../src/swmm_triton.h#L2532-L2572), [checked interval step](../../src/triton.h#L3165-L3171), [checked default step](../../src/triton.h#L3333-L3339), [abort behavior and finalization](../../src/swmm_triton.h#L2749-L2788).
 
 ## Tests and older README restrictions
 

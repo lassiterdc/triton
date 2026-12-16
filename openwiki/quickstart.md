@@ -5,7 +5,7 @@ description: Build and launch the surface-model sample, find its outputs, and ch
 tags: [quickstart, navigation, build, simulation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T05:48:26.725Z
+    at: 2026-12-16T06:14:01.826Z
 sources:
   - id: openwiki-source-ed77bc20b48d193bace3dde6
     resource: repo://.gitmodules
@@ -35,6 +35,10 @@ sources:
     resource: repo://test/CMakeLists.txt
   - id: openwiki-source-a10179da0c454e427bfbac09
     resource: repo://test/diagnostics_neutrality_suite.sh
+  - id: openwiki-source-058de92abed64f71f18b7b08
+    resource: repo://test/exchange_hold_capture_suite.sh
+  - id: openwiki-source-8abeb234843fc26ccaf10aa6
+    resource: repo://test/openloop/build_openloop.sh
   - id: openwiki-source-1adc494107ee6d8144c823dd
     resource: repo://test/openloop/CMakeLists.txt
   - id: openwiki-source-bdbd350f7b09dfbcb292e92a
@@ -47,7 +51,7 @@ sources:
     resource: repo://test/test_review_f3_openloop.py
   - id: openwiki-source-7854ec20a28418076ba4d440
     resource: repo://test/test_review_f5_openloop_capture.py
-generated: { by: "omp", at: "2026-12-14T05:48:26.725Z" }
+generated: { by: "omp", at: "2026-12-16T06:14:01.826Z" }
 ---
 
 # Quickstart and task routing
@@ -115,11 +119,15 @@ The comparator's required CTest fixtures schedule clean output, its simulation a
 
 The `BIT4BIT` name is not a guarantee of bitwise equality; consult [Regression, coupling, and resume verification](testing/regression-and-resume.md) for oracle limits, empty-output hazards, coupled-only tests and external benchmark requirements. No tests are claimed to have passed by this guide.
 
+To verify the pre-exchange depth capture on the actual coupled host, build with both `BUILD_TESTS=ON` and `TRITON_ENABLE_SWMM=ON`, then run `./triton_ctest.sh --output-on-failure -R '^EXCHANGE-HOLD-CAPTURE$'` from that build directory. This test runs a generated fixture at one and two ranks. See [regression prerequisites](testing/regression-and-resume.md) for the MPI launcher and [pre-exchange depth records](workflows/outputs-and-diagnostics.md#pre-exchange-depth-records) for the file format.
+
 For coupled differential checks, use the separate [diagnostics neutrality suite](testing/diagnostics-neutrality.md#provision-comparable-runs) in a provisioned cluster allocation. Pass both `--baseline-sha` and `--test-sha`; the suite uses the same Kokkos source tree for both revisions. To focus on routing substeps and surface-flood booking, select `--cases N16,N17 --no-gpu` and use the [case-specific verification guide](testing/diagnostics-neutrality.md#sub-stepping-and-surface-flood-booking).
 
 For driven-outfall substep exchange and routing continuity, select `--cases N18,N19 --no-gpu` with the same two SHA arguments. N18 checks requested exchange against summed substep link volumes and compares path-3 captures; N19 checks the substep continuity bound on the variant without driven outfalls. See [Driven-outfall exchange and continuity bounds](testing/diagnostics-neutrality.md#driven-outfall-exchange-and-continuity-bounds).
 
 Use [SWMM-only verification](testing/swmm-open-loop-and-calibration.md) to isolate engine behavior: replay fixed exchange/stage histories with `openloop_driver`, check the fork's node-volume and ponding behavior, or qualify a separately built stock calibration engine. The top-level CMake project exposes `openloop_driver` in a SWMM-enabled test build, but the driver links to `swmm5` directly and the standalone F3/F5 reviews build it without MPI, Kokkos or the TRITON host. None of these tools is required for the surface smoke test.
+
+For a standalone fork build with provenance, run `bash test/openloop/build_openloop.sh /abs/path/to/build` from a clean checkout, with the destination outside the tree or Git-ignored. The script builds the engine and driver without a TRITON host build, refuses a dirty tree, and writes `openloop_build_receipt.json` with the commit and both binary SHA-256 hashes. See [Build the fork-linked driver and record provenance](testing/swmm-open-loop-and-calibration.md#build-the-fork-linked-driver-and-record-provenance).
 
 ## Choose the next task
 
@@ -135,11 +143,11 @@ Use [SWMM-only verification](testing/swmm-open-loop-and-calibration.md) to isola
 | Launch multiple members in one MPI job | [Ensemble execution with Ensify](workflows/ensemble-runs.md) |
 | Declare coupled junctions or understand shared-cell exchange | [Surface-sewer coupling contract](integrations/swmm-coupling.md) |
 | Choose `swmm_coupling_interval` and `swmm_coupling_lag`; understand when they drain | [Gather, step, scatter, enforce](integrations/swmm-coupling.md#gather-step-scatter-enforce) |
-<!-- openwiki: broken internal link [integrations/swmm-coupling.md#engine-routing-substeps-and-flood-accounting] heading anchor "engine-routing-substeps-and-flood-accounting" does not exist in "integrations/swmm-coupling.md". Fix the href or restore the target, then delete this comment. -->
-| Enable `swmm_substep` or `swmm_book_surface_flood` (both default off) | [Engine routing substeps and flood accounting](integrations/swmm-coupling.md#engine-routing-substeps-and-flood-accounting) |
+| Enable `swmm_substep` or `swmm_book_surface_flood` (both default off) | [Engine routing substeps, flood accounting, and ponding](integrations/swmm-coupling.md#engine-routing-substeps-flood-accounting-and-ponding) |
 | Select stock ponding instead of the fork default (`swmm_stock_ponding=1`, default `0`) | [Coupled model and optional captures](workflows/configuration-and-inputs.md#coupled-model-and-optional-captures) |
 | Decode DSP1/DSP2 or interpret booked flooding in the SWMM report | [Optional diagnostic captures](workflows/outputs-and-diagnostics.md#optional-diagnostic-captures) and [SWMM report and replay artifacts](workflows/outputs-and-diagnostics.md#swmm-report-and-replay-artifacts) |
 | Decode DSS1 substeps, DSN1 node path-3 sums or DNV1 node-volume intervals | [Substep and node-volume records](workflows/outputs-and-diagnostics.md#substep-and-node-volume-records) |
+| Verify or decode the clean-start `EHC1` exchange-hold capture | [Regression, coupling, and resume verification](testing/regression-and-resume.md) and [Pre-exchange depth records](workflows/outputs-and-diagnostics.md#pre-exchange-depth-records) |
 | Set per-node manhole parameters or use DEM rims with node exemptions | [Grid placement, units, and rims](integrations/swmm-coupling.md#grid-placement-units-and-rims) |
 | Configure driven fixed-stage outfalls and interpret backflow | [Driven fixed-stage outfalls](integrations/swmm-coupling.md#driven-fixed-stage-outfalls) |
 | Preserve a checkpoint and choose coupled snapshot/replay recovery | [Checkpoint artifacts and coupled resume](workflows/checkpoint-and-resume.md) |
@@ -165,4 +173,5 @@ Use [SWMM-only verification](testing/swmm-open-loop-and-calibration.md) to isola
 - `src/config_utils.h:703-704`, `src/main.cpp:66-104`, `src/output.h:524-719`, `src/triton.h:2200-2403`: default output, runtime lifecycle and artifact scheduling.
 - `test/diagnostics_neutrality_suite.sh:28-67,112-132,1425-1449,1469-1494,1496-1560`: differential suite invocation, shared Kokkos tree, and focused case selection.
 - `src/config_utils.h:669-679`, `test/coupled_resume_suite.sh:401-434`: coupling option defaults and substep resume coverage.
-- `CMakeLists.txt:102-106`, `test/CMakeLists.txt:93-99`, `test/openloop/CMakeLists.txt`, `test/stock_capture/README.md:9-24`: the open-loop target and separate stock calibration builds.
+- `CMakeLists.txt:102-107`, `test/CMakeLists.txt:93-110`, `test/exchange_hold_capture_suite.sh:213-237`: coupled CTest and open-loop target registration, and one- and two-rank exchange-hold checks.
+- `test/openloop/CMakeLists.txt:1-11`, `test/openloop/build_openloop.sh:20-70`, `test/stock_capture/README.md:9-24`: direct SWMM linkage, the standalone receipt build, and the separate stock calibration builds.

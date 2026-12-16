@@ -5,8 +5,10 @@ description: Compare matched baseline and candidate builds for hydraulic neutral
 tags: [testing, diagnostics, neutrality, swmm, mpi]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T05:48:26.725Z
+    at: 2026-12-16T06:14:01.826Z
 sources:
+  - id: openwiki-source-4b8e7dce368774e92d99ea30
+    resource: repo://test/CMakeLists.txt
   - id: openwiki-source-96962a0a57da6539dc104ebc
     resource: repo://test/coupled_case_driven_outfall/swmm/hydraulics.inp
   - id: openwiki-source-af9f40867bb6be2ed0afa556
@@ -15,11 +17,13 @@ sources:
     resource: repo://test/coupled_resume_suite.sh
   - id: openwiki-source-a10179da0c454e427bfbac09
     resource: repo://test/diagnostics_neutrality_suite.sh
+  - id: openwiki-source-058de92abed64f71f18b7b08
+    resource: repo://test/exchange_hold_capture_suite.sh
   - id: openwiki-source-6e9b08714fd32f7ba56cec6f
     resource: repo://test/neutrality_compare.py
   - id: openwiki-source-ee76cd5b04a58226b5c21ad5
     resource: repo://test/test_review_1a2_driven_outfall.py
-generated: { by: "omp", at: "2026-12-14T05:48:26.725Z" }
+generated: { by: "omp", at: "2026-12-16T06:14:01.826Z" }
 ---
 
 # Diagnostics neutrality and differential verification
@@ -56,5 +60,13 @@ For N13–N15, cross-rank-count byte comparisons of the changed hydraulics are i
 - **N18 — driven outfalls with sub-stepping:** On one CPU rank, drive O1 and O2 with the outfall variant (`ROUTING_STEP 0.25`, `VARIABLE_STEP 0.75`). For each outfall, `driven-check` compares the signed link volumes summed from `swmm_substep_diag.bin` with the signed **requested** exchange $\sum q_\mathrm{out}\,dt$ from `outfall_stage.bin`. It reports the difference between requested and applied backflow as a cap deficit, not a failure: available surface water can limit what TRITON applies. The oracle requires more sub-step records than exchange records and at least one outfall with 0.1 m³ of gross link volume so a vacuous run cannot pass.
 - **N18 — cross-stream agreement and controls:** With `swmm_diag_substep_nodes=ALL`, the run-wide net path-3 sum in ft³ must agree across the sub-step capture, `swmm_step_diag.bin`, and `swmm_substep_node_p3.bin`. The exchange and path-3 comparisons use a `1e-9` relative tolerance with a `1e-12` gross-volume allowance for cancellation. Turning off sub-step capture while keeping sub-stepping on must leave the coupled hydraulic outputs byte-identical. A mutant using only the final sub-step's link rate must fail the exchange oracle; enabling sub-step capture without sub-stepping must be refused at startup.
 - **N18 and N19 — paired continuity:** Both checks parse the printed Flow Routing Continuity Error and require $|\mathrm{err}_{on}|\le\max(0.5,2|\mathrm{err}_{off}|)$ in percent. Missing or unparseable values fail. N19 applies the same bound to the N16 variant without driven outfalls, so the bound is tested independently of that exchange. These fixtures and synthetic comparator rejection tests do not validate cluster inputs: surcharge and ponding on larger models can exercise residuals the small fixtures do not.
+
+## Pre-exchange depth capture: focused local check
+
+`EXCHANGE-HOLD-CAPTURE` is a separate CTest route, not an N-series case. In a build configured with `BUILD_TESTS=ON` and `TRITON_ENABLE_SWMM=ON`, select it with `ctest --test-dir <build> -R '^EXCHANGE-HOLD-CAPTURE$' --output-on-failure`. It runs one executable on a generated fixture with still ponds, distinct node parameters, two nodes sharing a cell, and a driven outfall. The one-rank off/on pair checks absence/presence of `exchange_hold.bin` and byte equality of the raster tree, SWMM `.out`, exchange replay, and nonempty outfall-stage capture.
+
+- **Record ordering and exchange law:** Check complete records, coupling-node-file order, and matching record counts and timesteps against exchange replay. First-record depths must match the seeded ponds within tolerance, with zero SWMM node depth. Recompute each lone node's exchange using its captured surface and SWMM depths and configured diameter and loss; require scale 1 and nonzero exchange in at least half the lone-node samples. For the shared cell, require the same pre-exchange depth for both nodes, recompute the common limiter and its effect on withdrawals, and require at least one step with scale below 1.
+- **MPI ownership and driven backflow:** The two-rank layout places no coupling node on rank 0; its hold capture must still match the one-rank capture byte for byte. Reconstruct applied driven backflow from the captured outfall depth and requested exchange, compare it to `outfall_stage.bin`, and integrate it by print interval against the signed `outfall_backflow_m3` ledger. The fixture must actually remove water from the surface at the outfall.
+- **Startup controls:** Capture must be refused with interval 2, lag 1, or resume from checkpoint 1. Each refusal needs a nonzero exit, a diagnostic naming `exchange_hold.bin` and the conflicting key, no hold file, and no completion marker. As a positive control, `swmm_diag_steps=1` without hold capture must complete at interval 2 without writing a hold file.
 
 Related: [SWMM coupling](../integrations/swmm-coupling.md), [regression and resume](regression-and-resume.md), [checkpoint and resume](../workflows/checkpoint-and-resume.md), [outputs and diagnostics](../workflows/outputs-and-diagnostics.md).

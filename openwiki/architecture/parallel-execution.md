@@ -5,7 +5,7 @@ description: How TRITON distributes raster rows, stages device state, exchanges 
 tags: [mpi, parallelism, gpu, decomposition]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T05:48:26.725Z
+    at: 2026-12-16T06:14:01.826Z
 sources:
   - id: openwiki-source-99a4d4e1b6f34174c1134d7f
     resource: repo://src/constants.h
@@ -25,7 +25,7 @@ sources:
     resource: repo://test/substep_source_check.py
   - id: openwiki-source-c0c9e3840da0f06d67f05b32
     resource: repo://test/test_swmm_guard_predicate_closure.py
-generated: { by: "omp", at: "2026-12-14T05:48:26.725Z" }
+generated: { by: "omp", at: "2026-12-16T06:14:01.826Z" }
 ---
 
 # MPI decomposition and device execution
@@ -56,13 +56,17 @@ For multiple ranks, `halo_copy_from_gpu` packs boundary values. With `gpu_direct
 
 `MpiUtils::exchange` uses nonblocking sends/receives followed by waits, first towards the next rank and then towards the previous rank. Edge ranks omit nonexistent neighbors. `USE_HALO` interprets the compact bundle differently from full-matrix exchange.
 
-Sources: [step loop](../../src/triton.h#L2476-L2510), [global timestep](../../src/triton.h#L2781-L2818), [halo schedule](../../src/triton.h#L3274-L3313), [neighbor communication](../../src/mpi_utils.h#L125-L185).
+Sources: [step loop](../../src/triton.h#L2476-L2510), [global timestep](../../src/triton.h#L2781-L2818), [halo schedule](../../src/triton.h#L3388-L3426), [neighbor communication](../../src/mpi_utils.h#L125-L185).
 
 ## Coupled participation: global versus local guards
 
 Both SWMM step paths use the global coupled-node count. Every rank in `ENSIFY_COMM_WORLD` enters the adapter's exchange gather and depth scatter for each coupled `swmm_step` call, including ranks with no local manholes. Only manhole device transfers and the exchange kernel require a positive local count: zero-node ranks have no corresponding pointer-table entries. The default path uses model-owned exchange and depth vectors directly; interval mode uses its own mean-flow and staged-depth buffers.
 
-In interval mode, all ranks accumulate the same step count and elapsed time, including those with no exchange values. They therefore agree when the interval is due or must drain at a print boundary or the end of the run. Rank zero reorders the gathered flows, logs the step, advances SWMM, and prepares redistributed depths. With `swmm_substep=1`, internal routing substeps stay within that rank-zero call; they add no coupling collectives. Checkpoint flush and snapshot operations on rank zero likewise use the global count.
+In interval mode, all ranks accumulate the same step count and elapsed time, including those with no exchange values. They therefore agree when the interval is due or must drain at a print boundary or the end of the run. Rank zero reorders the gathered flows, logs the step, advances SWMM, and prepares redistributed depths. With `swmm_substep=1`, internal routing substeps stay within that rank-zero call: the hydraulic exchange still has one flow gather and one depth scatter. Checkpoint flush and snapshot operations on rank zero likewise use the global count.
+
+On the default path, `swmm_diag_exchange_hold=1` adds three diagnostic gathers before the solve: pre-exchange surface depth, the SWMM node depth used by the kernel, and the outflow scale. Only ranks with local manholes allocate and copy the capture's device arrays. All ranks enter the three gathers with the same counts and displacements as the flow gather, including zero-node ranks with a send count of zero. Rank zero logs the capture before calling `swmm_step`.
+
+Sources: [local allocation](../../src/triton.h#L825-L879), [capture transfers, gathers and logging](../../src/triton.h#L3259-L3338). The [capture suite](../../test/exchange_hold_capture_suite.sh#L9-L25) includes a two-rank fixture where rank zero owns no manholes.
 
 With driven outfalls, the owners sample surface stage before manhole exchange. For each adapter call all ranks reduce the stages to rank zero after the flow gather and before the solve. A broadcast after the depth scatter distributes requested backflow; owners apply the held rate before wet/dry on every surface step, including steps without a SWMM solve.
 
@@ -72,7 +76,7 @@ SWMM diagnostics have three distinct write points. With substep capture enabled,
 
 `ENSIFY_COMM_WORLD` is the ensemble member communicator in ensemble builds and `MPI_COMM_WORLD` otherwise. The per-step collectives described here use the member communicator. Do not assume every startup call does: the initial dry-step minimum and SWMM ownership setup still use `MPI_COMM_WORLD`.
 
-Sources: [interval schedule](../../src/triton.h#L2990-L3119), [default coupling](../../src/triton.h#L3132-L3260), [driven stage and backflow collectives](../../src/triton.h#L3423-L3473), [diagnostic collectives](../../src/diagnostics.h#L539-L649), [checkpoint guards](../../src/triton.h#L2566-L2607), [communicator macro](../../src/Ensify.h#L116-L120), [initial timestep](../../src/triton.h#L2718-L2742), [ownership setup](../../src/swmm_triton.h#L2158-L2182), [engine substep source check](../../test/substep_source_check.py#L45-L83).
+Sources: [interval schedule](../../src/triton.h#L3080-L3196), [default coupling](../../src/triton.h#L3237-L3364), [diagnostic collectives](../../src/diagnostics.h#L539-L649), [communicator macro](../../src/Ensify.h#L116-L120), [initial timestep](../../src/triton.h#L2718-L2742), [ownership setup](../../src/swmm_triton.h#L2158-L2182), [engine substep source check](../../test/substep_source_check.py#L45-L83).
 
 Diagnostic timing: [rank-zero capture setup](../../src/triton.h#L599-L615), [callback registration and write guard](../../src/swmm_triton.h#L3103-L3123), [interval exchange and step capture](../../src/triton.h#L3107-L3162), [default exchange and step capture](../../src/triton.h#L3249-L3303), [print-boundary writes and flush](../../src/triton.h#L2571-L2629).
 

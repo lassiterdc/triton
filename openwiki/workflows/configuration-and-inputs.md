@@ -5,7 +5,7 @@ description: Prepare a cfg and compatible grid/forcing inputs using the actual p
 tags: [configuration, inputs, rasters, forcing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T05:48:26.725Z
+    at: 2026-12-16T06:14:01.826Z
 sources:
   - id: openwiki-source-aa1ee9798c4a664b9278054e
     resource: repo://doc/configuration_reference.rst
@@ -39,6 +39,8 @@ sources:
     resource: repo://test/coupled_resume_suite.sh
   - id: openwiki-source-a10179da0c454e427bfbac09
     resource: repo://test/diagnostics_neutrality_suite.sh
+  - id: openwiki-source-058de92abed64f71f18b7b08
+    resource: repo://test/exchange_hold_capture_suite.sh
   - id: openwiki-source-6e9b08714fd32f7ba56cec6f
     resource: repo://test/neutrality_compare.py
   - id: openwiki-source-bdbd350f7b09dfbcb292e92a
@@ -47,7 +49,7 @@ sources:
     resource: repo://test/substep_source_check.py
   - id: openwiki-source-f7ab6cb71d4d132453b63fe8
     resource: repo://test/test_review_f2_stock_ponding.py
-generated: { by: "omp", at: "2026-12-14T05:48:26.725Z" }
+generated: { by: "omp", at: "2026-12-16T06:14:01.826Z" }
 ---
 
 # Preparing configuration, rasters, and forcing
@@ -84,7 +86,7 @@ This is not an INI, YAML, or general quoted-string parser:
 
 Selected real defaults include `checkpoint_id=0`, `it_count=0`, `it_print=10000`, empty optional paths, `input_folder=input`, `output_folder=output`, and observation print interval falling back to the raster print interval. Empty/missing `input_option` becomes `SEQ` for legacy cfgs. SWMM-specific keys are parsed only in a coupled build; snapshot policy and DEM-rim booleans default off, while `swmm_coupling_nodes` defaults empty. Use [SWMM coupling](../integrations/swmm-coupling.md) for that separate input contract.
 
-Evidence: [missing-key defaults](../../src/config_utils.h#L356-L372), [typed cfg population](../../src/config_utils.h#L605-L704), [legacy distribution default](../../src/config_utils.h#L732-L738), [untrimmed split](../../src/string_utils.h#L197-L213).
+Evidence: [missing-key defaults](../../src/config_utils.h#L364-L380), [typed cfg population](../../src/config_utils.h#L613-L693), [legacy distribution default](../../src/config_utils.h#L740-L743), [untrimmed split](../../src/string_utils.h#L197-L213).
 
 ## Paths: input filenames are not relative to the cfg
 
@@ -185,15 +187,18 @@ Omit `inp_filename` for a surface-only run, even in a SWMM-enabled build. A supp
 | `swmm_book_surface_flood` | Default `0`; parsed integer must be `0` or `1`. At `1`, SWMM accounts for coupled sewer-to-surface exchange as flooding rather than external outflow. This is a reporting/accounting option, not a change to the exchanged flow. |
 | `swmm_stock_ponding` | Default `0` retains the fork's permissive ponding rule. At `1`, dynamic-wave routing uses stock SWMM's eligibility rule: ponding requires `ALLOW_PONDING` and positive ponded area for the node. Parsed integer must be `0` or `1`. Unlike flood booking, this option can change depths and overflow. |
 | `swmm_diag_steps`, `swmm_diag_node_path3_per_step`, `swmm_diag_links` | Off by default. The first two are numeric toggles for SWMM step/interval capture and per-step node capture respectively. For link flow use `ALL` or a nonempty list of distinct valid link names; lists preserve file order. |
+| `swmm_diag_exchange_hold` | Default `0`. Only a parsed value of `1` with a supplied SWMM model enables the pre-exchange depth capture. It requires `swmm_coupling_interval=1`, `swmm_coupling_lag=0`, and a clean start (no positive `checkpoint_id`). It does not require `swmm_diag_steps`. |
 | `swmm_diag_substeps`, `swmm_diag_substep_nodes` | Default `0` and empty. Capture accepts parsed integer `0` or `1`; `1` requires `swmm_substep=1`. Leave the node selector empty for substep records only. Use `ALL` for all non-outfall nodes or a nonempty list file of distinct non-outfall node names, in file order, for the additional node stream. A nonempty selector requires capture on. |
 | `swmm_diag_node_volume` | Default `0`. Any nonzero parsed integer enables volume-closure and throughput records summed per print interval for all non-outfall nodes in SWMM node-index order, with no node selector or substep prerequisite. |
 | `diag_domain_balance`, `diag_wet_cells`, `diag_dt_limiter` | Off by default, available with or without SWMM coupling. A nonzero value enables its capture; the timestep-limiter stream has no records for fixed timesteps. |
 
-In a SWMM-enabled build, startup validates interval and lag, then sub-stepping, surface-flood booking, stock ponding, and finally the substep capture flag and its dependencies, all before checking `inp_filename`. These checks operate on converted integers (`atoi` is not strict token validation); use literal `0` or `1` for the binary switches. With a model, initialization applies the substep, flood-booking, and stock-ponding switches after installing the coupling-node slots and before any step or restore. Rank zero declares SWMM captures and resolves their name lists only after coupled model initialization and before clean start or resume.
+In a SWMM-enabled build, startup validates interval and lag, then sub-stepping, surface-flood booking, stock ponding, and the substep capture flag and its dependencies, all before checking `inp_filename`. These checks operate on converted integers (`atoi` is not strict token validation); use literal `0` or `1` for the binary switches. With a model and exchange-hold capture enabled, startup aborts before model initialization on the first incompatible setting (interval, lag, then checkpoint), naming the key and the remedy. The hold file has one record per TRITON step, cannot be paired with interval-mean exchange records or lagged depths, and is not positioned on resume. Ordinary `swmm_diag_steps` capture does not impose these restrictions.
+
+With a model, initialization applies the substep, flood-booking, and stock-ponding switches after installing the coupling-node slots and before any step or restore. Rank zero declares step, substep, and node-volume captures after coupled model initialization and before clean start or resume; it resolves link and substep-node name lists at declaration.
 
 See [SWMM coupling](../integrations/swmm-coupling.md) for the exchange mechanism and [outputs and diagnostics](outputs-and-diagnostics.md) for artifact names and formats. Preserve model inputs, name ordering, and enabled streams when [resuming a checkpoint](checkpoint-and-resume.md).
 
-Evidence: [coupled and capture defaults](../../src/config_utils.h#L656-L684), [startup validation and capture declaration](../../src/triton.h#L504-L619), [accepted values](../../src/swmm_triton.h#L768-L813), [switch installation](../../src/swmm_triton.h#L2623-L2636), [stock ponding oracle](../../test/test_review_f2_stock_ponding.py#L9-L21), [link capture selection](../../src/swmm_triton.h#L1275-L1301), [substep node selection](../../src/swmm_triton.h#L3053-L3106), [interval node volume](../../src/swmm_triton.h#L1143-L1158).
+Evidence: [coupled and capture defaults](../../src/config_utils.h#L664-L693), [startup validation](../../src/triton.h#L504-L604), [capture declaration](../../src/triton.h#L606-L655), [accepted values](../../src/swmm_triton.h#L768-L813), [switch installation](../../src/swmm_triton.h#L2671-L2684), [stock ponding oracle](../../test/test_review_f2_stock_ponding.py#L9-L21), [link capture selection](../../src/swmm_triton.h#L1275-L1301), [substep node selection](../../src/swmm_triton.h#L3174-L3215), [interval node volume](../../src/swmm_triton.h#L1143-L1158), [exchange-hold refusal and diagnostics-only cases](../../test/exchange_hold_capture_suite.sh#L467-L481).
 
 ## Timing and verification boundary
 

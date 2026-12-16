@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:790afa6c04ba0d87f9d9b1999962a4e3f6e0e9def700b97331f9622e432335d7",
+  "pageVersion": "sha256:92d70edf415e23dc0ffe79bc4679054d225de2b999fb1974690816e167badf26",
   "claims": [
     {
       "id": "claim_d59cf966ef97428db2b6c4763f1549da",
@@ -153,7 +153,7 @@
       "statement": "The generator and committed inventory explicitly classify Outfall.fixedStage as live but excluded: the configured value is read from the model, while the driven value is applied per step and the TRITON replay path reapplies stages from a separate log.",
       "evidence": [
         {
-          "resource": "repo://src/swmm_triton.h#L3655-L3660",
+          "resource": "repo://src/swmm_triton.h#L3783-L3788",
           "version": "repo-lines-v1:sha256:9fdb72455dd992bd556d24102a714d2144eb89f0599662114c32e9da858b666a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGFkOTYzNDQ0NGUyM2M3NWM1OTM3ZWI3MWM5MjczNDA3NjFiN2M2ZDg2ZWFhMjY4ZTI3YTU5NTkwMzkzYzk2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDFiZjVhM2VlODY2ODRkMjc5MjFjOTdjM2Q4N2IzNDg0Mjg3YWI4YjFmNjcwZWU2YzAxMDBmMWY5N2I3YWY3NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmMxZDU0ZWNiMThlZmIzYzA4YzNjZWZjNzhmOTVlMjM1ZjNhZGQ1OGVmNGRhYzM0NTUzMGMzMDVkNmQ1MGUxYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWU3OTI0YmQyOGU0Y2FlZmIxZTA1NTQzNDdlNzNkY2YxZTU1YzI2N2JlZjI1NzJiODI0NDkxYzUwYjA4YzRhOCJ9"
         },
         {
@@ -229,7 +229,7 @@
       "statement": "Criterion P excludes AllowPonding as model input and StockPonding as TRITON configuration reapplied before replay or restore; the triage calls for preserving the starting stock-ponding setting.",
       "evidence": [
         {
-          "resource": "repo://src/swmm_triton.h#L2632-L2636",
+          "resource": "repo://src/swmm_triton.h#L2680-L2684",
           "version": "repo-lines-v1:sha256:667d82f6daf7da123eebdeedec5c61c052ced976286e8970bbc5d1aa58ad2263:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWZkMmU4ZmVhY2MyYzEwOTBkNGM1NzM5YTVkYzAyNDFiMWRiMDBkMTZiY2ViYWVlMjhiMWI1NGU3M2NhZmY5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWI2MzE2MWMxMTQyZmYzZTExYmZmYWZjY2EyMThiZWQ2NGVlNGE0OGIwNmEwOGJjZjExN2M3NWJlM2Q5MzJiNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTczMDEyNzY5NDllMTAyMWZkNjcwOTdlMGJhY2JjYmIzZWRjNTFiMzQ5NDNmNDI1MTM1Zjg1NjBlNjhiOTUzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTU3OGRlOTEyOWQ0Yzk4NGMwZmUzZWZkMzM1Mzc5YTNhZTQ5NjU0YzkyYWEyYjkzYjZlOGY5ZTE0ZWU1ZTIxMSJ9"
         },
         {
@@ -247,8 +247,16 @@
       "statement": "The SubCap and VolCap triage separates capture enablement rebuilt from configuration from trial-local and step-local scratch; VolCap sums and branch counts are reset for each new step and exposed via capture getters.",
       "evidence": [
         {
-          "resource": "repo://src/swmm_triton.h#L3133-L3162",
-          "version": "repo-lines-v1:sha256:4a819613900c6f120a87ee5359d70f82223b3c2433ab596f168134cfd5ef5aa1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkMTJkYjczOGEwNzE1MzQ3MmU3NDM5NjI2Y2ViYmYwNmYwY2RlOWE3NzA0ZTA4MDdmOWI1ZDZkZjgwOWRmYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzZDE0YWIwYWE1MWYxMzBmMWU3NmUyMGJhMjBlNGQ3MzdkYjA2MjZlNTY2ZjhiNTBhOGIwYzk0MGExNjk3OTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk0ZDQ4N2Y3OGUyNmEyNjc2M2VlMTk5NTU4YWRkMGYxNGFmY2E0ZGIzZmM1YWEwNjMyYjg3OTk1ODM2NGY2ZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwN2E2OGZlY2FhYjFlMzA0ZmU4MDZjYzBlZDFhNDAxYTg1YjVkNjljNzkwM2IxNzAzMjg5YTJlYjI4ZGEzZjYifQ"
+          "resource": "repo://src/swmm_triton.h#L3223-L3227",
+          "version": "repo-lines-v1:sha256:1e7739dca30c557e7017b963b92472a2a278b5ab4c1c65e5659dbd82d7f5e3cd:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ViNzAyNTc1OTNkYTA2ZjY4MmEzZGRkYTU0YTlkMjYwZDRmYzUxNGY2NDUyMzdmNWNhNzRiMDhmOGRhNjFhNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTNkMTRhYjBhYTUxZjEzMGYxZTc2ZTIwYmEyMGU0ZDczN2RiMDYyNmU1NjZmOGI1MGE4YjBjOTQwYTE2OTc5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGIzYmM4M2I3Y2JhOGQyZGNlMTVmNzY5NzdhZTI1ZTNkM2IzOWRhZDFkNzkzNjdiMWU5OWE5MThiNjQ4YzIzZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTM2MGJhOWVjMGM1ZmEwZDBkNTAwMTc4Njg0MzIxZmEwMmJjYTg1NWNkZjYyOGY2ZGRhMjBmNzgyODc4ODJiNSJ9"
+        },
+        {
+          "resource": "repo://src/swmm_triton.h#L3254-L3290",
+          "version": "repo-lines-v1:sha256:0ef197056df466d5ce82b775a039b0b3d6eaa86c98b0b03c1541b582563b1f27:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkMTJkYjczOGEwNzE1MzQ3MmU3NDM5NjI2Y2ViYmYwNmYwY2RlOWE3NzA0ZTA4MDdmOWI1ZDZkZjgwOWRmYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzZDE0YWIwYWE1MWYxMzBmMWU3NmUyMGJhMjBlNGQ3MzdkYjA2MjZlNTY2ZjhiNTBhOGIwYzk0MGExNjk3OTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk0ZDQ4N2Y3OGUyNmEyNjc2M2VlMTk5NTU4YWRkMGYxNGFmY2E0ZGIzZmM1YWEwNjMyYjg3OTk1ODM2NGY2ZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwN2E2OGZlY2FhYjFlMzA0ZmU4MDZjYzBlZDFhNDAxYTg1YjVkNjljNzkwM2IxNzAzMjg5YTJlYjI4ZGEzZjYifQ"
+        },
+        {
+          "resource": "repo://src/triton.h#L641-L664",
+          "version": "repo-lines-v1:sha256:e73efaeadcb8a1d43f0c231cfe6ce95bb08e31e53c67800cf47496ac126c563b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0MjdiNTMyYTYyNzRmMjI5NzY3MjA1ZWY3MzdkMWE4ZTQ2YjhmNGRhMWM3YzFhNzU3ZTQ4NGM1OGJmMjk5ZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmZDhlOThlMGFhYzMwZmE2NDk5OWQ3OTkxOTE4NTMxYTIzODY5OTAzNTEwYzU1MDcyNDFiNTMyMTgyYjRjZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxYTQ0ZjYyNzZhODc3M2M4OTRmNDM4NGU5N2I3YzRjOWU5YTNhNDUyNmFkOGU0NmJkN2ZhMWU5NTliZjUyZjMifQ"
         },
         {
           "resource": "repo://test/inventory/regenerate_snapshot_inventory.py#L1157-L1309",
@@ -265,22 +273,46 @@
       "statement": "TRITON registers driven-outfall links when sub-stepping is enabled and uses their integrated step volumes for exchange independently of optional sub-step capture.",
       "evidence": [
         {
-          "resource": "repo://src/swmm_triton.h#L2638-L2648",
+          "resource": "repo://src/swmm_triton.h#L2686-L2696",
           "version": "repo-lines-v1:sha256:8c9f8391091fae4c50e8eced67be963f19aacd196b5db9dc039cbfec781e247c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2MTc5ODU5ZjQyMjU1YTI3MDMxZmIzMzk5YmZhZjZkM2I4MDg3MTVhMDljYWM3MTMwODc2NTFmNDc5MThlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiYzQ3ZmNkZmUzNmJlMmQ0NTNjNWZlYTk1ZDY4MGZhMGMzY2Q5NThjZjA3NDM2Njk0YjEyOTgyMGRmMTgwOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljMDBiNmI1M2QxYWVhYmY1YWZkMzY3MjQwZTc1NWJiYzMyODRiMjUyMmY2ZTFjYmFjY2NkODMxNDE3NTg1MWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2ZDBjZjJjNWFmODgzODljMGMwNmI3MDFlYWM3Njc1MTI4NzhhYmQ0NjFiZGNlOTJlOGViNmYyOTRiNTg2NWYifQ"
         },
         {
-          "resource": "repo://src/swmm_triton.h#L3103-L3122",
+          "resource": "repo://src/swmm_triton.h#L3224-L3243",
           "version": "repo-lines-v1:sha256:a666587eec7f5aa937e251fb9715bb54a349148d7c7fd40d824267e2b9620cf9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMzYxNTk2YzhhNDQ2YmZiZTdjYWM1ZWU5ZDVkNDkyNWZmOTBmYWFiYmU4MjgxMjM4ODI3MjA4ZDFmN2EzYTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkM2ZjNmY0YzU2MDdlNzQzNTNkYzgzOGE4ZjE1ZTBhYmU0ODZiNWVjYmUxMDc1ZmFmMDliZThmZGVkNzM4NGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYWZkNmE2MDUwMzJlZjdjMmUxNzE3Y2I0YTQ4YzlhMmU2OWEzMGNhMzI0ODYzNDMwMTg1ZGU3NjBhMzI1NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmMzNmOTcxMWRjMGQyN2Q5MTY1ZGJjM2YwN2U3OTlhYWY2ZDY0NmRmMDNmMzg0ZmU2OGJjZWUwYTUyMWNmYmEifQ"
         },
         {
-          "resource": "repo://src/swmm_triton.h#L3382-L3400",
+          "resource": "repo://src/swmm_triton.h#L3510-L3528",
           "version": "repo-lines-v1:sha256:e1cdb7f3927675174493ff0713a582b8426d552b8fdc3ae1d5a3b7aa72e03070:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0MmVjM2NhOTA4ZGEyODIyMjU4OWMxNDY0MjY3NDZkODM0MWE2NmVkYTVjOGRmN2M0YjNjNzM4M2NmODMxYWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwYzNiNTE0ZWM2ZWFlMDM4N2ZmN2M5NzFlMTQxZGRhOWEzYWZkNmNiYjRiNTU0OWNiNGY3ZjdiMTNiZDM4N2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1Njk3NWMzMTczNDIxMzk3NjljZTE5Zjk3NmNlY2M3NTY5MzU4NGQyYzM2YTJkZWNlOWNlMjVhMGZkNzQxNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3NWRiNTRiYmZjMGIxZDZmNmVhYWU3OTQ3NmU4YWM2ZWMxZTA3MGNkM2RlZTMxNWFlOTNlYmQ3NjMzZTM5OWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4ffabcc14b99411ab7b202e020bbcdd6",
+      "statement": "Rank 0 regenerates swmm_node_volume.nodes from validated non-outfall names at capture declaration; it is metadata for a separately managed binary stream, not serialized engine state or a resume position.",
+      "evidence": [
+        {
+          "resource": "repo://src/swmm_triton.h#L3254-L3275",
+          "version": "repo-lines-v1:sha256:74694ad9abb793d044bf02ae0600de0696870b5176220b5782fc9e9c103deab4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkMTJkYjczOGEwNzE1MzQ3MmU3NDM5NjI2Y2ViYmYwNmYwY2RlOWE3NzA0ZTA4MDdmOWI1ZDZkZjgwOWRmYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzZDE0YWIwYWE1MWYxMzBmMWU3NmUyMGJhMjBlNGQ3MzdkYjA2MjZlNTY2ZjhiNTBhOGIwYzk0MGExNjk3OTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk0ZDQ4N2Y3OGUyNmEyNjc2M2VlMTk5NTU4YWRkMGYxNGFmY2E0ZGIzZmM1YWEwNjMyYjg3OTk1ODM2NGY2ZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlNjgyM2JiNzkzN2MwZWIxYmUwMDQ4MzQ3YzQ1MGNlZGE1NTU1MGE2YTljMzI2YjQwYzVjOTFlNDFiZDIyN2IifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b6144204ab034dcd9fce75adff41ed98",
+      "statement": "The TRITON-side exchange_hold.bin is a clean-start per-step diagnostic, not a snapshot field or resume-positioned stream; coupled startup refuses it on resume, at an interval other than 1 or with nonzero lag.",
+      "evidence": [
+        {
+          "resource": "repo://src/swmm_triton.h#L2931-L2981",
+          "version": "repo-lines-v1:sha256:35b8b01544aed1cc0e8a89cf2bce03df50bda1672ec136197e46e41ca38fe70b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1MzMzYWU1YjkyNzQ2OTE5YjYwZjM5MjE2MzA3YTVhMDA3M2RjYzc3NzJiMGVmOTQ3ODUzZjJjOTBmOWIxYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4NTdiZGNjNTI4YzJhNTA3N2MxNDJiMTVmMWE1YThiODljYzI2OWU0OTViOWM2NWM3MjhhYTZkYzQ3Y2E4MzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ4OGIyOTk0MjJiYWFhYTJkMDI1MmE1OWQzMjcyZTFmM2RhMmFmNTc1MDRhNTJhZDI4YTNjMTM3ZWMxN2NmOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU3NDA1NDkxNGRhZWM0MWY0ZTQ5YTQ2NTU5YjI1ZjFmNTUxOTFmNjYyMzY0NzQ0YmYxMTI5MmRjMDc3YzZjZWYifQ"
+        },
+        {
+          "resource": "repo://src/triton.h#L579-L605",
+          "version": "repo-lines-v1:sha256:c44cbf292de0790e3e60b6e9b17373d0b98f11ae25cb3fa91e1659c231ba0451:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhMGQzYmRhOWJmODc4YjBiOWVlODI4OGFmOGM4YTVlMjkyOWVlOThmODFkNWVlY2JiOTQyNjM5ODA1MTg0MzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0YjlhMGIxNmI5OTEwYmFhNWQwYTRkY2FmZjhhNjBjNDI5NjMzYmYyYWUzY2JhY2M4MjAyOTA3NTgwZDEwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzMDQ5NWQxZjEwYzc2NjNmNzNiZjRhNmE2NGE3YzQ0ZmI3ZTA5NzYwODM5MDcwYjFmNDExMDczNzQ2OWZmMWMifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T05:48:26.725Z"
+    "at": "2026-12-16T06:14:01.826Z"
   }
 }

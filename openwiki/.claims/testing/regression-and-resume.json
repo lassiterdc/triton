@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ffddae3c5bad388329fbd6a523ad34701a6f40a9059717b8ad81f90004517844",
+  "pageVersion": "sha256:41e2f256814f357d49c09927681b97f35b089dce31bfd38b8f14f94a9e123402",
   "claims": [
     {
       "id": "claim_d46759721c2c400ebd8338cb41b5e90f",
@@ -15,8 +15,8 @@
           "version": "repo-lines-v1:sha256:bec2d64c8fd6e3f1c9950395ded8c0e6fde9a724ef11e039958e60e3ec4f1e9c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0Y2I5YTdmNGMwODJlMDhmMjQ4MTU5MzM5ZWQ2MjdkN2EzNjg4MGFkNjIzOGQ4M2Q3OGFkMTM1NGFjNWM4MjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZTNmMjU4NmU0MmUyYzE3Mzg0ODU3MGIyZmRlODgzNmMyMDgxMDliMGUyOTQ2ODJiZWE2NjIzZDlmN2YyZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3MzJjZjZlYmNmMzNmZmIyZjMwZWRjMDFjZTcxZjIxMjM0MDcyOGJjZDk4MjNjNDQwNzcwZjQzOWM1NmNkYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxZTgwMjVkZjRiOWM2YTNkYTE5ZGYyOTRkZDcwOGY1NDFjZDQ1ZjRjODFkOTUzZmQyNjI1MDc0ZWNhNWMwOWQifQ"
         },
         {
-          "resource": "repo://test/CMakeLists.txt#L14-L99",
-          "version": "repo-lines-v1:sha256:7500c7fef2ccf07bb2eaa198a4fcc5143c5afa6c55d7cef8ff1350b0d72ee159:eyJzZWxlY3RlZExpbmVDb3VudCI6ODYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyYWQ2OThhMDAyZjk0Y2UwODIwMzU5ZjJjMjdiYTI1ZTUzOGUzNzU5ZDczMDUzYmY2MGU1ZWNmYjAxYTk5NmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODBjNjIzMTY4ZWE2YzBhNzg5ZDNiZTAwMDg1MmE1NjlkZjUxOThlZWIzNjUwY2Y1YjJhNzVlODYzZjIxNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjNzc3ZWVjZWE2ODgyMDA4YzA4Mjk0MmM5NWUwYmYzZTYwM2Q3NzRjYTcxZmNhZWFhY2RhYTdmMzVhNzA0NDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0ZTVjZTE0ODM5Yjc0OTNjZmUyZjUyYTkzOGVmOWZkNGZiMjgwMmI2NTg2Y2RhZjI3NGIwOWQyNTkyMjZmZWEifQ"
+          "resource": "repo://test/CMakeLists.txt#L14-L110",
+          "version": "repo-lines-v1:sha256:d3299e63efa4fd2bd63cd141640748e177d0d79be787be2a9ae3aac791a76a15:eyJzZWxlY3RlZExpbmVDb3VudCI6OTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyYWQ2OThhMDAyZjk0Y2UwODIwMzU5ZjJjMjdiYTI1ZTUzOGUzNzU5ZDczMDUzYmY2MGU1ZWNmYjAxYTk5NmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODBjNjIzMTY4ZWE2YzBhNzg5ZDNiZTAwMDg1MmE1NjlkZjUxOThlZWIzNjUwY2Y1YjJhNzVlODYzZjIxNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjNzc3ZWVjZWE2ODgyMDA4YzA4Mjk0MmM5NWUwYmYzZTYwM2Q3NzRjYTcxZmNhZWFhY2RhYTdmMzVhNzA0NDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0ZTVjZTE0ODM5Yjc0OTNjZmUyZjUyYTkzOGVmOWZkNGZiMjgwMmI2NTg2Y2RhZjI3NGIwOWQyNTkyMjZmZWEifQ"
         },
         {
           "resource": "repo://test/snapshot/CMakeLists.txt#L7-L19",
@@ -237,8 +237,8 @@
       "statement": "The SWMM-enabled test tree builds openloop_driver against swmm5 and the math library, but its exchange and capture review scripts run independently of CTest with synthetic recorder harnesses rather than a coupled TRITON executable.",
       "evidence": [
         {
-          "resource": "repo://test/CMakeLists.txt#L93-L110",
-          "version": "repo-lines-v1:sha256:73f9f474c78e634f43c5ccd1838f04045cf11fef66ec17592769b9cc36b75f37:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzZDVhOTllNzhlZDIyOWQ0YTg2MDZlMDJlMjViNDM4ZjRjNDhlNGQzOWNlY2U1MTM2NTVkNTIxZGU5MWNmYjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlYjk2MjdlNTY3YTgwMGZlNGQzYzgyNzFmZDJhY2I5M2QyMDEzZjg1ODNjZDQ4MTZkMGE5YWUwMzg0NjZlMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIifQ"
+          "resource": "repo://test/CMakeLists.txt#L93-L98",
+          "version": "repo-lines-v1:sha256:236e222b88f9efdf7d3e488bc4cd8123b1a578f638216589a57074556f4353ae:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzNkNWE5OWU3OGVkMjI5ZDRhODYwNmUwMmUyNWI0MzhmNGM0OGU0ZDM5Y2VjZTUxMzY1NWQ1MjFkZTkxY2ZiOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmFiM2E0YTJmZTY2MWI4MTM5OWU5YzA1YzFhMDg1MjZiYzUxODNjNGEzMTdiYmY3NDIzOWY1MTkyOWNmNTAzZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGViOTYyN2U1NjdhODAwZmU0ZDNjODI3MWZkMmFjYjkzZDIwMTNmODU4M2NkNDgxNmQwYTlhZTAzODQ2NmUyNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2RlZjdlNTlkYzhiMjc3YzZlNzI3NjczNzEzN2VkOTBkMTQzYWVmN2MzNmVjZDI5NzM4OWU1NzYzOThkNWFmNyJ9"
         },
         {
           "resource": "repo://test/openloop/CMakeLists.txt#L1-L11",
@@ -253,10 +253,56 @@
           "version": "repo-lines-v1:sha256:32f0501e684aa60b4bf0fa615a9223910f499bb2e86bd23986efdfd11ddde695:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2ZDNhZDgxY2FjNTRmODJhMTFmMDIwOGRiN2Q2ZmU0N2EyOGYwN2NmMjQ4MDc5NWQ0OWRlZGI3MjE2OTEwOTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzNmU5ZjJiNDVmODBiNzVmYjk5ZWUxZmJlNWQxZTZiM2ViNjFlODRkMGFmZGQ3ZThkMzdjYjYyODAwNTlkZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2ODJjYmRiNGM4YjA3NTE4YmY0ODZjNTg5OTBmYzM5MTc4M2FhMjBhOTE2YmZiMjdhZDIxMWViMWQ1YzM2NDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0MDE1MTNjODU0N2NiODZhMjc4NTA2NDllODc0OGQxMWU3YjYwZmUwYjQwMGMzMGQ5NDEwOTU1MzNjOGMxZGUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_890372141ee5449cb094ca8b2855c3a2",
+      "statement": "EXCHANGE-HOLD-CAPTURE is registered for SWMM-enabled test builds without a SERIAL-backend filter, and runs the built coupled executable at one and two ranks in a dedicated work directory that it replaces.",
+      "evidence": [
+        {
+          "resource": "repo://test/CMakeLists.txt",
+          "version": "repo-file-v1:sha256:7e7265ff21e66c255d1894abee5062b03b98f393074cebd393ccfbcd7c5534d0"
+        },
+        {
+          "resource": "repo://test/exchange_hold_capture_suite.sh#L213-L218",
+          "version": "repo-lines-v1:sha256:253d2a1798babd54dd0a79f799bf64d655f42a86a6c1c57612c26dd93c23f111:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDIwOTE5YTcwZmRlNTY4MjhiOTYyZDMyZDA2MzIyMWU5OTg0NGRjZjVkNDBmMjVlOTA1MmM1MzgyYjZjY2YxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDdlY2M3MDU1ZjAxYTNlODViNjEwYjA2MTU5ZjllZWQ1YTVlOGE1ZmQ1YjE4OWVlYzEwZWVlNWZmODE5MjA4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzA4NDc5NGE4ZWY5MTYyZmYzNjViODQ3NjhkMjY0MDI4ODQ1NTMyODFmNWEwNThjYmRmNDhhODFjZTgxZGU4NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTU1MzI2NDgxMjVkZTE4ZmU0YWQ5YjhjMWNmOTE0MzNkZTcxOTdjMjFhMThiY2VmYjExMDJiMTAyMjk1Y2MyNSJ9"
+        },
+        {
+          "resource": "repo://test/exchange_hold_capture_suite.sh#L30-L56",
+          "version": "repo-lines-v1:sha256:4053e85a4f8b9b438ded51e841041c31def46c7edb2e1cf6a99726e0cb48f1d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4Mjg4Zjc5NjEwYTNhYjRhODRlNmZmODA1OWE4MzUzYWI5Mjk2YzJiY2JmNjk1MWQ0MjkzNjZmOWY2YWIwNzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyMDBlY2I3NzdkN2M0ZWM1OTZkMDhmN2MxYzRlNzhhOTAzYjA1YTU5MWQ4M2JkODA0NjRkYWY5YWIyZjRiNGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRhM2Y2YjU1ZGQ5OTU0NTQ1NTQzNDVmZTgyZDUyMjUxZGMwOTk1ZDA1NzJmNWQ1N2U3MjczMTY2YzU0ZDg2OGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3MTRlNDc3OTRmNDM0YTMxYmVmNmJmNDQ2M2E2MDE5MGQxOTRmMzE2NDg5YTgzOGEzNTYyM2QxNzJiOWE5NGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2386ce1b780445068a5153c7dbc46590",
+      "statement": "The standalone node-volume sidecar review checks open-loop output and rejection controls for missing or short name lists; it skips validating actual coupled output unless TRITON_CAPTURE_DIR is set.",
+      "evidence": [
+        {
+          "resource": "repo://test/test_review_f5_node_volume_sidecar.py#L32-L93",
+          "version": "repo-lines-v1:sha256:59df8b55795d319033ff0a067c2e77b44769f4a620ee5b38aec017c9f33006e0:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4ODhiYjkzZGY0Y2QwNzJiZGFkZjY2M2Q2NjIwYTg3ZDY3YjFhMjk1YTcwNjcyMDA2NmI4MTMxNmQwYmI2MGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1ZTIzNWI2ZmIzYWIwOWExMGQwZjg4YjFkMTYwYjBhYWUwZTFiMWU5MjI0ZGIwOTY4OGU4ZTMyMzc2MzViMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3MDZkNGE4NjE4MTllMzdjY2UwYWY3ZDZkZWFlNDQxZWFkNjgwZDM2YWQxYWE2NjVjYWJjMzc0MzU2YjBmMWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b5baaebaf5f24072a8410c4b3122d0bc",
+      "statement": "The standalone F6 review runs an extracted exchange-kernel harness, source-checks the capture contract and startup guards, and checks the open-loop build receipt and dirty-tree refusal without running a coupled TRITON executable.",
+      "evidence": [
+        {
+          "resource": "repo://test/test_review_f6_exchange_hold.py#L2-L33",
+          "version": "repo-lines-v1:sha256:275e04e8537eb1b95f7577ce777961dc83ec8d75a2339b4a1af92bc945256e3b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0ZDg3OWJkZTFjMTc5ZGU5YzkxOGE1MzU4ZTQ3YmY4Nzg1MWE2ZGI2ZGFlOTkzN2ZmYjFjYmMwYmM1YzQ0ZWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzMDNlY2RkNGE0ZDEwZjE5YzczZmQ0MmZkMTI0MzdmZDMzNTRhODI2ODE2MDVkYTUyNTVhOTdhMzkwNjhkYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2ODJjYmRiNGM4YjA3NTE4YmY0ODZjNTg5OTBmYzM5MTc4M2FhMjBhOTE2YmZiMjdhZDIxMWViMWQ1YzM2NDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1MDJlYjI4OWU4NmEyZjY4ZDE1OGJkZDUzYmE2ZDZjNTVjNjNmNzA4NTRmMmM5MTg1MmUzYzY2YmJlOTBiY2QifQ"
+        },
+        {
+          "resource": "repo://test/test_review_f6_exchange_hold.py#L281-L316",
+          "version": "repo-lines-v1:sha256:ce31fc8a00b97cd6ed6584d7c78a56d1a066ee01a0cbbce7d64102b39b4948d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjYzQ1ZjA4ZWE5Yzk5NmE4OGQyZGEzMzdlY2YwNmQ2MWU4YjAxNDc0Njk3OGI4MjY5OTM4OGYyMGEzYzc4NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhNWM0Y2EwZmJjOWQ2NzQxNjMzOGY1YmZhM2IzMDkxMGNkY2VkMTg4ZTExMmZhNGViYTdmMzAxZTYxOGVjYjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlODE3OTExYzUxM2RiZjA4YWQxMjA2ZjY4MjRhNjViMjNlZWE0YmEyZTlkNGYzYzg2MDI5ZjNjOTM5YjkyMGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhYzM5ZDU1YjFjNDA5YWVlN2MzMThhZThmZWU0ZjEyOWVlODM1OWViMjczNjU3NWJlYmI4MDcxN2E1Mzk2OWQifQ"
+        },
+        {
+          "resource": "repo://test/test_review_f6_exchange_hold.py#L343-L380",
+          "version": "repo-lines-v1:sha256:f1c32f3b1e1557e97e8f2d63175672fa8e72ac2df7b0bd7631416fafa548afff:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjNWNkNjJkNTE4MzQ1MGZlZDk2YzkzYWFlYTU0OTIxNjQwZTMyYjU4MTFmMmFmNDcyNjZiZDcwN2M1ZTc3MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1NzY2OWU5NjliZWE3ZjZlNDZlZjg0ZmQ4MTM0YjE4MjQyNzMxNzdmODkyMTE5NzEwNDY0MjhmYjUwYjRlMmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1ZDYxNGRiMGI5OTgwZDA0ZWIwOTA0N2ZhMTZkNzUxOWFjZjE1ZGY3MDc3OGRhZWIzYjdkYjJkMTFmODFmMTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjYmI1Zjc2MGU3Zjg4ZDkzY2EzZDg4YjA1MWIxODlkNWE4NDdjYjFlMjY4YjU5MDI0NDUwN2RkYTE3MTQ5OWQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T05:48:26.725Z"
+    "at": "2026-12-16T06:14:01.826Z"
   }
 }

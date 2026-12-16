@@ -5,7 +5,7 @@ description: End-to-end control flow from MPI and Kokkos startup through model i
 tags: [architecture, lifecycle, simulation, state]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T05:48:26.725Z
+    at: 2026-12-16T06:14:01.826Z
 sources:
   - id: openwiki-source-d44494ef3e497fea81240ef8
     resource: repo://CMakeLists.txt
@@ -17,7 +17,7 @@ sources:
     resource: repo://src/swmm_triton.h
   - id: openwiki-source-5e2a25d978c214969fec8491
     resource: repo://src/triton.h
-generated: { by: "omp", at: "2026-12-14T05:48:26.725Z" }
+generated: { by: "omp", at: "2026-12-16T06:14:01.826Z" }
 ---
 
 # Simulation ownership and lifecycle
@@ -38,7 +38,7 @@ The model stores typed configuration arguments and original configuration text a
 
 Host pointer tables alias matrix-owned H/QX/QY/Manning/DEM/MAXH arrays as well as separately allocated auxiliary arrays. Device pointer tables hold separately allocated execution-space storage. The destructor deletes host auxiliaries, not matrix-owned data, and frees entries from the device tables. This distinction matters when changing the buffer layout: table membership alone does not imply that host storage is independently owned.
 
-Sources: [model interface and ownership](../../src/triton.h#L37-L164), [host table](../../src/triton.h#L2133-L2173), [destruction](../../src/triton.h#L2333-L2380).
+Sources: [model interface and ownership](../../src/triton.h#L37-L164), [host table](../../src/triton.h#L2210-L2258), [destruction](../../src/triton.h#L2410-L2459).
 
 ## Initialization dependency chain
 
@@ -47,11 +47,12 @@ Sources: [model interface and ownership](../../src/triton.h#L37-L164), [host tab
 3. Read DEM geometry, then load sequential rasters when selected. Establish the static partition or restore saved dynamic partition dimensions.
 4. Map sources, observations, and external boundaries to the partition. Distribute sequential input or read parallel input, then prepare runoff arrays.
 5. In a coupled build, validate the coupling interval, lag, `swmm_substep`, `swmm_book_surface_flood`, `swmm_stock_ponding`, and substep capture settings even without `inp_filename`. Start SWMM only when `inp_filename` is nonempty; otherwise rank zero warns and the run continues surface-only. The adapter installs coupling-node slots before applying the substep, booking, and ponding settings, all before any live step, replay, or snapshot restore. On coupled resume, rank zero restores or replays SWMM according to the restart policy, and all ranks participate in scattering the restored node depths.
+   Pre-exchange depth capture (`swmm_diag_exchange_hold=1`) has a separate check gated on a nonempty `inp_filename`: it requires interval 1, lag 0, and no positive checkpoint ID. Validation precedes SWMM startup. After ownership is established, every rank prepares its capture buffers if there are globally coupled nodes; on a clean start rank zero opens `exchange_hold.bin` alongside the exchange history.
 6. Allocate host auxiliaries, construct pointer tables, and create/copy device arrays. Optional DEM-derived node rims are checked collectively before the per-rank SWMM buffers are appended and copied.
 
 The geometry and partition therefore precede both spatial input mapping and coupling ownership; the host DEM precedes DEM-derived rim calculation. Resume state must reach the coupling buffers before the first post-resume exchange.
 
-Sources: [initialization order](../../src/triton.h#L451-L493), [flag validation and engine start](../../src/triton.h#L495-L588), [engine setup](../../src/swmm_triton.h#L2623-L2648), [restore and depth scatter](../../src/triton.h#L599-L671), [rim checks and coupling buffers](../../src/triton.h#L734-L833).
+Sources: [initialization order](../../src/triton.h#L451-L501), [flag validation and engine start](../../src/triton.h#L503-L628), [engine setup](../../src/swmm_triton.h#L2671-L2684), [restore and depth scatter](../../src/triton.h#L643-L710), [capture open](../../src/swmm_triton.h#L2805-L2835).
 
 ## Simulation setup and timestep loop
 
@@ -81,9 +82,11 @@ Source: [fallback reduction](../../src/triton.h#L2760-L2786).
 
 At a raster output boundary the model copies H/QX/QY and requested maximum depth to host and synchronizes. It writes enabled SWMM node path-3 and node-volume interval records and surface diagnostic rows before flushing exchange history and open capture files. A failed capture flush aborts before the new checkpoint configuration is written. `out.write_output` dispatches raster output, writes the ghost ring, and on rank zero writes checkpoint configuration plus `cid`. Rank zero then requests the SWMM snapshot for a coupled run. This is an ordered sequence of artifacts, not one atomic transaction.
 
+`exchange_hold.bin` is not closed with the registered diagnostic files: rank zero flushes it through `flush_exchange_log` before checkpoint publication, and closes it with the exchange history during SWMM finalization. Model destruction later releases the rank-local capture device arrays.
+
 Performance reporting follows synchronization. Dynamic multi-rank runs save the active partition and may then rebalance at the configured checkpoint cadence; the final simulation time does not trigger a new partition. Restart protocols and their refusal/fallback rules are described separately.
 
-Sources: [checkpoint and rebalance sequence](../../src/triton.h#L2557-L2682), [capture failure policy](../../src/diag_log.h#L23-L28), [output publication tail](../../src/output.h#L706-L719).
+Sources: [checkpoint and rebalance sequence](../../src/triton.h#L2620-L2733), [exchange capture flush and close](../../src/swmm_triton.h#L2880-L2928), [capture failure policy](../../src/diag_log.h#L23-L28), [output publication tail](../../src/output.h#L706-L719).
 
 ## Shutdown and failure boundaries
 
@@ -91,7 +94,7 @@ After the loop, enabled observations receive a final sample. Captures write pend
 
 The driver subsequently records simulation timing and destroys the model before shutting down Kokkos/MPI. There is no enclosing recovery loop in `main`; initialization failures do not become a partially successful simulation. A rejected coupled snapshot restore explicitly uses `MPI_Abort` from the rank-zero path so peers do not hang at the next collective.
 
-Sources: [normal shutdown order](../../src/triton.h#L2687-L2754), [SWMM finalizer](../../src/swmm_triton.h#L2732-L2740), [restore abort](../../src/triton.h#L631-L639), [driver lifetime](../../src/main.cpp#L87-L104).
+Sources: [normal shutdown order](../../src/triton.h#L2737-L2806), [SWMM finalizer](../../src/swmm_triton.h#L2780-L2788), [restore abort](../../src/triton.h#L671-L679), [driver lifetime](../../src/main.cpp#L87-L104).
 
 ## Continue by responsibility
 

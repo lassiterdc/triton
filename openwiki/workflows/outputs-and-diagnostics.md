@@ -5,7 +5,7 @@ description: Trace TRITON raster and observation writers, resumable diagnostic c
 tags: [outputs, diagnostics, rasters, timing, checkpoints]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T05:48:26.725Z
+    at: 2026-12-16T06:14:01.826Z
 sources:
   - id: openwiki-source-99a4d4e1b6f34174c1134d7f
     resource: repo://src/constants.h
@@ -37,9 +37,7 @@ sources:
     resource: repo://test/test_neutrality_perf_diff.py
   - id: openwiki-source-1a96a0f8d6f29ed85c23ad2d
     resource: repo://test/test_review_f1_node_volume.py
-  - id: openwiki-source-7854ec20a28418076ba4d440
-    resource: repo://test/test_review_f5_openloop_capture.py
-generated: { by: "omp", at: "2026-12-14T05:48:26.725Z" }
+generated: { by: "omp", at: "2026-12-16T06:14:01.826Z" }
 ---
 
 # Output artifacts and runtime diagnostics
@@ -110,7 +108,7 @@ The run header records hostname, Linux CPU model when available, Kokkos-selected
 
 ## Optional diagnostic captures
 
-Captures are off by default and write to the output root. Surface captures work in all builds: ranks collect local data, and member rank zero writes the files. With coupled nodes, rank zero has three SWMM capture cadences: a callback within each solved routing substep, reads after each completed adapter call to `swmm_step`, and interval sums written at print time. With batched coupling the after-call readers do not run on surface steps that do not call SWMM.
+Captures are off by default. Surface captures work in all builds: ranks collect local data, and member rank zero writes the files to the output root. With coupled nodes, rank zero also writes SWMM captures from a callback within each solved routing substep, from reads after each completed adapter call to `swmm_step`, and from interval sums at print time. With batched coupling the after-call readers do not run on surface steps that do not call SWMM. The separate exchange-hold stream records inputs to the exchange on each unbatched surface step.
 
 | Configuration | Files and cadence |
 |---|---|
@@ -118,13 +116,14 @@ Captures are off by default and write to the output root. Surface captures work 
 | `diag_domain_balance=1` | `edge_flux.bin` buffers one record per TRITON step and writes at the print boundary: end time and W/E/S/N flows in m³/s. `domain_balance.csv` reports interval volumes in m³, positive into the domain; residual is storage change minus net inputs. With driven outfalls, signed backflow enters that sum; the unserved deficit is reported separately. |
 | `diag_wet_cells=1` | `wet_cells.csv`, one row per rank per print interval: print ID, end time, rank, mean sampled wet count and count at print. Wet means interior depth greater than `hextra`. |
 | `swmm_diag_steps=1` | `swmm_step_diag.bin`, one record per completed SWMM call, with the layout below. `swmm_node_path3.bin` writes per-node positive and negative path-3 volume sums (ft³) and nonconvergence counts at print time. |
+| `swmm_diag_exchange_hold=1` | `swmm/exchange_hold.bin` (`EHC1`), one record per TRITON step. Clean-start only, with coupling interval `1` and lag `0`. |
 | `swmm_diag_node_path3_per_step=1` | `swmm_node_path3_step.bin`, end time, SWMM call duration and signed per-node path-3 volume (ft³) at each completed call. Independent of `swmm_diag_steps`. |
 | `swmm_diag_links=ALL` or a one-name-per-line list | `swmm_link_flow_diag.bin`, end time followed by flows in cfs, signed by link direction, at each completed SWMM call. `ALL` uses engine link order; a list uses its requested order. |
 | `swmm_diag_substeps=1` with `swmm_substep=1` | `swmm_substep_diag.bin` (`DSS1`), one record per solved routing substep, stamped with the end of that substep on the SWMM routing clock. |
 | `swmm_diag_substep_nodes=ALL` or a one-name-per-line list, with substep capture enabled | `swmm_substep_node_p3.bin` (`DSN1`), one record per completed SWMM call, aggregating the selected non-outfall nodes' path-3 volumes across its substeps. |
 | `swmm_diag_node_volume=1` | `swmm_node_volume.bin` (`DNV1`), volume terms and branch counts summed over each print interval for every non-outfall node. No substep prerequisite. |
 
-Binary captures start with four little-endian int32 fields (`magic`, version `1`, value width `8`, item count). Times and floating values are float64 regardless of model precision; the leading end time is the resume stamp. CSV headers start with `%`. `swmm_node_diag.nodes` maps non-outfall ordinals in engine order for the `swmm_diag_steps` and `swmm_diag_node_path3_per_step` artifacts; `swmm_link_flow_diag.links` maps columns to selected link names. Use the sidecars from the same run.
+Binary captures managed by `diag_log::capture_file` start with four little-endian int32 fields (`magic`, version `1`, value width `8`, item count). Times and floating values are float64 regardless of model precision; the leading end time is the resume stamp. `EHC1` has its own header and no resume support. CSV headers start with `%`. `swmm_node_diag.nodes` maps non-outfall ordinals in engine order for the `swmm_diag_steps` and `swmm_diag_node_path3_per_step` artifacts; `swmm_link_flow_diag.links` maps columns to selected link names. Use the sidecars from the same run.
 
 `swmm_step_diag.bin` has a variable record length. Choose the prefix from the header **magic**, not the version (both use version `1` and item count `0`):
 
@@ -145,11 +144,19 @@ In these layouts `n` is the item count in the header. Fields are in file order, 
 | `DSN1` | `8 + 24*n` | `f64 end_time_s` on the triggering surface clock, then `f64[3*n]` in node-major triples: normal, surcharged, flooded path-3 volumes in ft³, grouped by each substep's final depth-update branch. `swmm_substep_node_p3.nodes` gives column order: SWMM index order for `ALL`, list order otherwise. |
 | `DNV1` | `8 + 52*n` | `f64 t_end`, then five `f64[n]` columns in ft³ (`dv`, `dvol`, `dlink`, `vin`, `vout`), then three `i32[n]` branch-count columns (normal, surcharged, flooded). Each column uses non-outfall SWMM node-index order. |
 
-`DNV1` stores net inflow volume (`dv`), node storage change (`dvol`), link-attributed storage change (`dlink`), and gross inflow/outflow volumes (`vin`, `vout`). `dv - dvol - dlink` is the local closure quantity, not a tolerance assertion. The coupled writer does not create a dedicated `swmm_node_volume.nodes` sidecar: use the model's non-outfall index order, or `swmm_node_diag.nodes` if the same run wrote it. The [open-loop driver](../testing/swmm-open-loop-and-calibration.md) writes `swmm_node_volume.nodes` as well as `swmm_node_diag.nodes`, beside its SWMM `.out`. Pass `--print-interval` to group its volume terms by print interval; otherwise each replay record closes its own interval.
+`DNV1` stores net inflow volume (`dv`), node storage change (`dvol`), link-attributed storage change (`dlink`), and gross inflow/outflow volumes (`vin`, `vout`). `dv - dvol - dlink` is the local closure quantity, not a tolerance assertion. The coupled writer creates `swmm_node_volume.nodes` beside the binary, one non-outfall name per line in engine index order, even if `swmm_diag_steps` is off. The [open-loop driver](../testing/swmm-open-loop-and-calibration.md) writes `swmm_node_volume.nodes` as well as `swmm_node_diag.nodes`, beside its SWMM `.out`. Pass `--print-interval` to group its volume terms by print interval; otherwise each replay record closes its own interval.
+
+### Pre-exchange depth records
+
+`swmm/exchange_hold.bin` sits beside the exchange-replay journal but is diagnostic only: nothing in the solver or restart path consumes it. Rank zero opens it on a clean coupled start and appends a record beside each journal record, before the SWMM call. Startup rejects this capture for a coupling interval other than `1`, nonzero lag, or a positive checkpoint ID. These restrictions do not apply to `swmm_diag_steps` alone.
+
+- Header: five little-endian int32 fields `{magic=0x45484331 (EHC1), version=1, value_width=8, n_nodes, n_outfalls}`, followed by `int32[n_nodes]` global raster cell indices (`row * ncols + col`, zero-based without ghosts). Nodes sharing a cell have the same index.
+- Record: `f64 end_time_s, f64 dt_s, f64[n_nodes] hold_m, f64[n_nodes] new_depth_m, f64[n_nodes] scale, f64[n_outfalls] outfall_hold_m`. The stride is `8*(2 + 3*n_nodes + n_outfalls)` bytes. The stamp is `simtime + global_dt` on the TRITON clock; the samples are from **before** the exchange or stage application they describe.
+- Node arrays follow the exchange journal's coupling-slot order, not rank-gather order. `hold_m` is surface depth before the manhole exchange, `new_depth_m` is the SWMM node depth read by that exchange (not the result of the upcoming SWMM call), and `scale` is the shared-cell outflow multiplier, recorded as `1` for a lone node. The driven outfall array follows `outfall_stage.nodes` order and contains the surface depths used to form the imposed stages; it is empty without driven outfalls.
 
 ### Flush, resume and tail
 
-Clean start truncates the files. On resume, enabled captures must already exist with compatible headers; the writer keeps complete records through checkpoint time (with a 1 µs tolerance), strips later or partial records, then appends. The substep callback writes nothing during prefix replay because its file is not yet open. At a checkpoint, interval output precedes the capture flush, which precedes cfg publication. Failures to position, append or flush abort through MPI. At normal close, pending surface intervals and pending SWMM path-3 and node-volume intervals are emitted at final simulated time before captures close. A SWMM tail row requires a SWMM call since the last print. This does not write another raster or checkpoint.
+Clean start truncates enabled captures. For resumable captures, the enabled files must already exist with compatible headers; the writer keeps complete records through checkpoint time (with a 1 µs tolerance), strips later or partial records, then appends. `EHC1` instead flushes with the exchange journal at checkpoints and is never positioned on resume. The substep callback writes nothing during prefix replay because its file is not yet open. At a checkpoint, interval output precedes the regular capture flush, which precedes cfg publication. Failures to position, append or flush abort through MPI. At normal close, pending surface intervals and pending SWMM path-3 and node-volume intervals are emitted at final simulated time before captures close. A SWMM tail row requires a SWMM call since the last print. This does not write another raster or checkpoint.
 
 ### SWMM report and replay artifacts
 
@@ -177,14 +184,16 @@ The 17 columns, in file order, are `%Rank` followed by the 16 time fields below 
 | `SWMM_STEP` | Rank-zero remaps, exchange-history append and `swmm_step`; an upper bound on solver-only time |
 | `SWMM_OTHER` | Residual `SWMM - SWMM_XFER - SWMM_MPI - SWMM_STEP` |
 | `SWMM_SOLVE` | `swmm_step` call, including the inline `DSS1` callback when enabled, nested inside rank zero's `SWMM_STEP` |
-| `SWMM_LOG` | Exchange-replay append alone, also inside `SWMM_STEP`, not overlapping `SWMM_SOLVE` |
-| `DIAG` | Top-level capture work outside the solver call: reductions, after-call reads and writes, interval writes, flush and close; zero with all optional captures off |
+| `SWMM_LOG` | Exchange-replay append and optional exchange-hold append, inside `SWMM_STEP`, not overlapping `SWMM_SOLVE` |
+| `DIAG` | Top-level regular capture work outside the solver call: reductions, after-call reads and writes, interval writes, flush and close; does not include exchange-hold work inside the coupling brackets |
 | `Other` | Residual `Simulation - Compute - MPI - IO - Resize - SWMM - DIAG` |
 | `Simulation` | Simulation accumulator, including work not charged to a child category |
 | `Init` | Residual `Total - Simulation` |
 | `Total` | Accumulator started in the model constructor |
 
 `DIAG` substitutes for the surrounding `Compute` or `IO` bracket at host capture sites, or runs between timed categories. SWMM getters and after-call writes run after `SWMM` closes for the step. The `DSS1` callback writes inside `swmm_step`, so its cost stays in `SWMM_SOLVE` and consequently in `SWMM_STEP` and `SWMM`, not in `DIAG`. The exchange-replay flush and SWMM snapshot stay in `IO`. Do not add SWMM children to their parent again. `Average` is the arithmetic mean across ranks, not the critical path: read rank zero for `SWMM_STEP`, `SWMM_SOLVE` and `SWMM_LOG`, and inspect individual rows for capture skew. Residuals are calculated by subtraction, not independently measured or clamped.
+
+Exchange-hold device copies and rank gathers stay in `SWMM_XFER` and `SWMM_MPI`, respectively. The hold append stays in `SWMM_LOG`; its checkpoint flush follows the exchange journal in `IO`.
 
 Section G of the coupled resume suite checks the exact header, nonnegative `SWMM_OTHER`, child containment, a positive rank-zero solve control, and zero `DIAG` with captures off. Closure identities check the printed file within rounding tolerance; they cannot prove a bracket was placed correctly or that enabling captures leaves other timers unchanged. The [diagnostics neutrality checks](../testing/diagnostics-neutrality.md) compare capture-on rank rows against repeated capture-off runs; for `MPI`, the comparator allows extra wait up to the rank's `DIAG` gap from the busiest rank in addition to the baseline band.
 
@@ -199,5 +208,7 @@ Section G of the coupled resume suite checks the exact header, nonnegative `SWMM
 - `src/diag_log.h:59-101,168-215`, `src/diagnostics.h:356-387,558-663`, `src/output.h:2045-2130`, `src/swmm_triton.h:942-1227,2893-3169`: capture headers, schemas and writers.
 - `src/triton.h:603-619,3107-3122,3153-3162,3251-3268,3294-3303`, `test/neutrality_compare.py:461-470,710-744`: SWMM call sites, timer boundaries, and DSP2/DSS1/DSN1 readers.
 - `test/test_review_f1_node_volume.py:93-125`, `test/openloop/openloop_driver.c:125-175,253-283`, `test/test_review_f5_openloop_capture.py:365-393`: DNV1 decoding and the open-loop sidecars and cadence.
+- [`src/swmm_triton.h`](../../src/swmm_triton.h#L3254-L3275), [`test/test_review_f5_node_volume_sidecar.py`](../../test/test_review_f5_node_volume_sidecar.py#L36-L49): coupled DNV1 sidecar and name-count check.
+- [`src/swmm_triton.h`](../../src/swmm_triton.h#L2822-L2835), [`src/triton.h`](../../src/triton.h#L3293-L3338), [`test/test_review_f6_exchange_hold.py`](../../test/test_review_f6_exchange_hold.py#L281-L310): EHC1 header, gathering, append timing, and refusal checks.
 - `src/swmm_triton.h:71-100,156-171,2407-2410,2519-2575`, `test/neutrality_compare.py:589-666`, `test/review_1b1_booking.py:267-315`: replay format, booking handoff and report checks.
 - `src/triton.h:2966-3103`, `src/supertimer.h:269-300`, `test/coupled_resume_suite.sh:297-369`, `test/neutrality_compare.py:351-405`: timer scopes, printed accounting and capture-on/off comparison.

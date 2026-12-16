@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:875cec1b0222f8baa011dbfed10b78f2d7965193063d9089839928e51557bff1",
+  "pageVersion": "sha256:627a70dc262f0efff655c37b68fa8da7fca8695abc9d91814b1fa37b2fca4c96",
   "claims": [
     {
       "id": "claim_b21070e1a0424a78a571bcfbd0d8f8bc",
@@ -269,10 +269,66 @@
           "version": "repo-lines-v1:sha256:3991f678da5b8f8fd49a69bb78474da63743648db61ea5cf792aba7ac3e0a696:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5ZmM5NWMzY2M5YTFlOWE0MGJhZDE2N2U4N2UzNjMyNjQyNzdiYjY2N2FkYWFmYTc1MDMxN2Y1YWE0MWZmMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjMmZkNTlhMWQ1ZjY1ODYyYjE5ZDhhZTJkMDI2ZTY2NTRkOGJlYzYwOTJiMDllZjI3NDliOTVmMTE0MDJmMmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI5ZTEzNzk4ZGJjOTc2YjM2NDFjMTY4Y2JlYjVlYTRjMGViNzgyZWI5ZGQzN2IxOTEyMDUyNGU3MmJmOTYwY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxNDZkY2RjYTkyOGZiY2ZlODE1ZTkxN2Y3Y2FiMGFmOTIxNWIzM2Q1ZTEwYTg4M2M4MWY4MjY4OTVlZTZmMWUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_d3e075381f5e44989d7205b45e035538",
+      "statement": "EXCHANGE-HOLD-CAPTURE is a coupled-build CTest separate from the N-series matrix; its one-rank off/on pair checks hold-file gating and byte equality of the raster tree, SWMM output, exchange replay and nonempty outfall-stage capture.",
+      "evidence": [
+        {
+          "resource": "repo://test/CMakeLists.txt#L93-L110",
+          "version": "repo-lines-v1:sha256:081cd68c3e37e7c496b6b7bfdd4ebc1fc8f4a548902eb00ffb216202cbf8fdb1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzZDVhOTllNzhlZDIyOWQ0YTg2MDZlMDJlMjViNDM4ZjRjNDhlNGQzOWNlY2U1MTM2NTVkNTIxZGU5MWNmYjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODBjNjIzMTY4ZWE2YzBhNzg5ZDNiZTAwMDg1MmE1NjlkZjUxOThlZWIzNjUwY2Y1YjJhNzVlODYzZjIxNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlYjk2MjdlNTY3YTgwMGZlNGQzYzgyNzFmZDJhY2I5M2QyMDEzZjg1ODNjZDQ4MTZkMGE5YWUwMzg0NjZlMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0ZTVjZTE0ODM5Yjc0OTNjZmUyZjUyYTkzOGVmOWZkNGZiMjgwMmI2NTg2Y2RhZjI3NGIwOWQyNTkyMjZmZWEifQ"
+        },
+        {
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1564-L1573",
+          "version": "repo-lines-v1:sha256:698293ab565479247a1bab1a7122ca0538f3ba45b26f9823adadb30a8d56b87a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzMzRmMzVmNjliZGVjOWRjZGFmZTg3ZWI4OWI4NzVmOGQwYTJiOWQ3MWQ5NTIzMjdiY2E0YzljZjA4ZDEwZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2NDQzMTVmYWY1MjgyNjFlOWViN2Y0YWVjMWNjMGIyNDM2NDlmNDQ3Y2NkMmNhYzg2Y2NkMDkyMzZhZGVhMDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2NjcyZjBjODkxMzBlMDU2MzNlMmNiZDA5YjA4NjYwOTJkMDc4ZDVmZjU5ZTcyZjI2YjEwNTFlZDA0ODVhNTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2NjMxYWVjZTUyODI2Nzc4ZDgwMzY4YWEyMmI3M2E4ZDEyMGJhYTE3Y2EzNzc2YTUxMGU4Zjk3ZTExOGQwZmYifQ"
+        },
+        {
+          "resource": "repo://test/exchange_hold_capture_suite.sh#L233-L249",
+          "version": "repo-lines-v1:sha256:8a86949e43e271482c246f8702daea4287e2390d39a17830656262f246b06a3b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4NDM4ZjVjMDczYWFlZDM4OWRkODA4YzVlNGUzYTc0ZjVjOWZhOTliNzQyZTM5NDA1ODNhYzk4ODZlYTg3ZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwZGUzMDZiODYxMmFhOTc0NWVjNTAxNGVlNzUzYWZmOGRkODg5NmI1ZmNjZTZiMjhlMjZkY2MzYmJjZmZlZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiZDI5NzhkNzRiMDZiYTQ5YTczN2M0ZTIxNmIwZmM3ZDExYTYyYWIyZTM5NWRmYjljOWRlOTk2YTNmNDJhMzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3NTJjMjUwZGFmZDRjMmY4MDhlNTBiMTYwZWJjZWE0MTBhZDNjNjVhYjFkNjE5MmUwMTQwZjUzYmY1YTk5OTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6fbfee9a5a7948ad8ee86f1648c11148",
+      "statement": "The hold-capture oracle checks complete records, coupling-node-file order, alignment with exchange replay, initial pond depths and zero initial SWMM node depth; it reconstructs lone-node exchange and shared-cell limiting and requires nonzero exchange and a binding limiter.",
+      "evidence": [
+        {
+          "resource": "repo://test/exchange_hold_capture_suite.sh#L263-L399",
+          "version": "repo-lines-v1:sha256:2f5c08a515ffe098f400c0b54878a753a355adc92eb28c1033166e67d762d646:eyJzZWxlY3RlZExpbmVDb3VudCI6MTM3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmYzA3OGJjMWYxMTYwNWM0MDZiMGQ4ODNjOWRlZTI1YWIwMDE4MGNkYTgxMWM5YmY2Y2NiZDIwZTI2MWY2MmU0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJjZGUxYjcxMjMzY2UyYWY3MWU3NjljNzZkNjVhM2M1NWQ3YTNjMmRmNzcxM2ZmMTBjMjdhNGQ5ZjgwYjJhYWViIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiZTkyNGNjMzk2OWFlODI3YjNhYTBkMjcyNDI4MjczZmJlMGUwYWUzNTI5ODUwZTY5MzViNmQ2OTgyODgyZDdmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIzZDU1MzU3NTAyYjE4MDZlN2E4NTRiZWIxNjE5YjdlNzVjZDdlNmFlYmEwYThjMjg1ZDAzODMzNTQ0ZGU4ZDIxIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_9bf2645c9e0c4e43b0f0940d89ea4265",
+      "statement": "The hold-capture suite requires byte equality of one-rank and two-rank captures with no coupling node on rank 0 in the two-rank run, and reconciles recomputed applied outfall backflow with the stage capture and the signed per-print-interval ledger, requiring nonzero backflow.",
+      "evidence": [
+        {
+          "resource": "repo://test/exchange_hold_capture_suite.sh#L401-L454",
+          "version": "repo-lines-v1:sha256:a96b5da6f9bea27ba60468ff88b48d0b0f231595273ee60a1d7528d64e3f4b61:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0ZDZiZjEzOTY5NTU5MGIwOWM0OWU3NzA5MzFiNGNjNzIwMzRiYWFkNjUyZmFlZTBmNGMzMGMyYmE3ODY1ZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzZjZmNWJmZTMzMGFmZGM3ZTVjMzY2ODIyNDg1NjdhNmEwMzlhYTE0MDdjNTNiOTVkY2M1NGM2ODRlYThiYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwNzY2ZjJlZGY5OTc3NmJmZjU1MmE2OWIxNTAwYzQwM2Q5ZjBjOGM1Y2VmYjFhODk1MDU2ZGJkOGM0Y2E2MmYifQ"
+        },
+        {
+          "resource": "repo://test/exchange_hold_capture_suite.sh#L9-L17",
+          "version": "repo-lines-v1:sha256:75bc8bf2d6a8b460d9c8e8398656a28ea3fcb5660ec60b4ce076fec5872f367a:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDE3NmQ0YWNmNDEzM2RkYThhNmJmZjM2N2EyNDExMDVkNDk0NzlmNWMwZGM1MDJjN2I1N2NlZGVlZWE3MTBiMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGUyYzFiMDJkOWJlYjVjZGY0ZGRkNGY0YTE2ZTlhMzFhYjhkOGE2OTBhMzhlMWM4NTNlMTg1NjA4ZTg2Yzc3MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2M3MTRlODcyNjYwZTI3MDU5YzRiYzVjNzQyNzQzMDczNjRiNmI1MDA1Mzc5MWM3ODdkMWJlY2E1MmM4NTQzNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2RjMWQyZThhZTJmYTBjMGJkMzkyNTgzN2M3NTIzMzcyMDQxMWE4ZjA4YjQyMDg3OWQ1ZGQxZjZlYjI1ZmQ3YyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e85d6ab0e7b3491caa66f5e40f780afa",
+      "statement": "Hold-capture startup controls require failed starts for interval 2, lag 1 and checkpoint 1, naming the conflicting setting without a hold file or completion marker; step diagnostics alone must complete at interval 2 without a hold file.",
+      "evidence": [
+        {
+          "resource": "repo://test/exchange_hold_capture_suite.sh#L217-L231",
+          "version": "repo-lines-v1:sha256:043b34672b873adf45ae0ad714a2696a6eb2baba34d8b034f9c2e37b82ec653d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjMDUzNjJkMTM5NDhiMjEyZDNhMTBiZjRlYTU3ZDJhOGNjOTY4NjY5MTI3ZWI0Yjk3NGQzYzkyMWVkZGM5ZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NjlkMjM3Y2Q0MjBiOWQzOGI5ODFhMGE0ZjY3NzAxOTBhNGE4M2RjYTFmZTU2YzRmNWJhMWUyY2JjMGVmNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5YzY4Y2MyYTZjZjE3YzgwN2FhZTM0NTE4MWUwNjMwYjhlZDRlOGRkY2ZkYTM0MzY3ODM3MWNjMDY3OWZmMjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0MGU4NTY3MDk0ODk0OTQyZTAxNDNlZWFiZWZlNWM4YzYxMzBlMzllM2M1MzJiYzI4NjJkZWM0ZDFiZDg3NmQifQ"
+        },
+        {
+          "resource": "repo://test/exchange_hold_capture_suite.sh#L467-L481",
+          "version": "repo-lines-v1:sha256:cf5a5453a157b3ca550e30258c5b873734ea8e16193ef167c022d651eddf8b54:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5ZjdjYjFmMTcwMDM5MTljZDliYTUyYzNiOWQwNjFjMzM1ZGUwMDJlY2NiMjdmMmM4MDcyZmNhNDBhNzM4MTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwNjI3ODE4YWFjNWQzNDY3NDI0MGZjZGQyMGJjODNjMzNlOTUzYjIzMzdiNmZmNTNjODM0Zjg3NDg2NWY1ZmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiMDRjNTAwNDc0ZjU0YWI0MDQ3YTcwODk2MWE3NTA0YjE4NDBjN2RjOTdjNjQwZDdmMGQ4YzgxMDg0YmM5NWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxYWE3OTgyOGM3YzVlZWMzNDU4ZTA1YTUxNjQ2NDUxOWQzYTllYzZmNGEzZmNiYThkNjIyOTNmODBjZGY3YmUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T05:48:26.725Z"
+    "at": "2026-12-16T06:14:01.826Z"
   }
 }
