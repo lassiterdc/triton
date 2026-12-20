@@ -637,7 +637,7 @@ int dynwave_execute(double tStep)
             TraceCap.capSteps = cap;
         }
         h = TraceCap.steps + (size_t)TraceCap.nSteps * stride;
-        h[0] = (NewRoutingTime + 1000.0 * tStep) / 1000.0;
+        h[0] = NewRoutingTime / 1000.0;     // evaluateControlRules already advanced it by tStep
         h[1] = tStep;
         h[2] = (double)Steps;
         h[3] = 0.0;
@@ -1256,7 +1256,8 @@ void setNodeDepth(int i, double dt)
         Node[i].newVolume = node_getVolume(i, yNew);
         DiagPath3[i] = Node[i].newVolume - (Node[i].oldVolume + dV);      //TRITON
         dDrop = MAX(0.0, (Node[i].oldVolume + dV) - Node[i].newVolume);   //TRITON
-        if ( TestStoreDropBooked && isPonded && dDrop > 0.0 )             //TRITON
+        if ( TestStoreDropBooked && dDrop > 0.0 &&                        //TRITON
+             (isPonded || yOld > Node[i].fullDepth) )
         {
             Node[i].overflow = dDrop / dt;
             if ( Node[i].overflow < FUDGE ) Node[i].overflow = 0.0;
@@ -2202,8 +2203,10 @@ int dynwave_getConduitSnapshot(double* out, int capacity)                 //TRIT
 //  Purpose: per attributed conduit, node-major, the state now (ft3): v =
 //           Link.newVolume, h1 and h2 = the geometric half-volume at each end,
 //           ((a_end + aMid) / 2) * length / 2 * barrels, from the end areas and
-//           the mid area of the last solve. Before a conduit's first solve its
-//           areas are zero, as its Link.newVolume is.
+//           the mid area of the last solve. Before a conduit's first solve the
+//           areas are zero and v is reported as zero (SWMM's initLinks seeds
+//           Link.newVolume with the dry-bed area times the length, a residual
+//           the capture does not carry).
 //
 {
     int c;
@@ -2215,7 +2218,8 @@ int dynwave_getConduitSnapshot(double* out, int capacity)                 //TRIT
         int     k = Link[j].subIndex;
         double  half = link_getLength(j) / 2.0 * Conduit[k].barrels;
         const double* s = ConduitCap.sink + 3 * k;
-        out[3 * c] = Link[j].newVolume;
+        int     solved = (s[0] != 0.0 || s[1] != 0.0 || s[2] != 0.0);
+        out[3 * c] = solved ? Link[j].newVolume : 0.0;
         out[3 * c + 1] = ((s[0] + s[2]) / 2.0) * half;
         out[3 * c + 2] = ((s[1] + s[2]) / 2.0) * half;
     }

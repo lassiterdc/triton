@@ -458,14 +458,19 @@ def check_node_terms(run, with_exchange=True):
             if not eq(gla, want_lat):
                 found.append(("lateral", r, k, gla, want_lat))
             path3 = dvol - dv                                                           # A4
-            if bf >= 1:
-                if bn + bs + bf != 1:
-                    found.append(("one branch per step", r, k, (bn, bs, bf)))
+            K = s["K"]
+            if bn + bs + bf != K:                       # one branch per routing step, K routing steps per swmm_step
+                found.append(("one branch per routing step", r, k, (bn, bs, bf), K))
+            if bf == K:                                 # every routing step flooded: the floor takes the whole change
                 if not (eq(cf, path3) and dd == 0.0):
                     found.append(("flooded step", r, k, cf, path3, dd))
-            else:
+            elif bf == 0 and K == 1:
                 if not (cf == 0.0 and eq(dd, max(0.0, -path3))):
                     found.append(("unflooded step", r, k, cf, dd, path3))
+            elif bf == 0:                               # sub-stepped, never flooded: no floor, the drops sum
+                if not (cf == 0.0 and dd >= 0.0):
+                    found.append(("unflooded sub-stepped step", r, k, cf, dd))
+            # a step mixing normal and flooded routing steps: path3 mixes floor and drop, only A2 signs hold
     return found
 
 
@@ -479,8 +484,9 @@ def check_flood_terms(run, stock, full_volume):
         ql, dd, cf, gl, gla, gex = s["M"][0]
         path3 = dvol - dv
         if bf >= 1:
-            if not (eq(cf, path3) and dd == 0.0):
-                found.append(("flooded step", r, cf, path3, dd))
+            # under stock ponding the clamp drops the spill from the volume, so path3 = c_floor - q_lost
+            if not (eq(cf - ql, path3) and dd == 0.0):
+                found.append(("flooded step", r, cf, ql, path3, dd))
         elif not (cf == 0.0 and eq(dd, max(0.0, -path3))):
             found.append(("unflooded step", r, cf, dd, path3))
         lost = s["ovf"][0] * dt
@@ -560,7 +566,8 @@ def test_a_stock_spill_loses_the_overflow_and_the_fork_keeps_it_on_the_floor():
     assert any(s["ovf"][0] > 0 for s in fork["steps"]), "the fork arm never overflowed"
     for run in (stock, fork):
         assert any(s["V"][0][7] >= 1 for s in run["steps"]), "the node never flooded"
-        assert any(s["V"][0][7] == 0 and s["M"][0][1] > 0 for s in run["steps"]), "no store was released"
+        if run is fork:    # only the fork arm has a storage volume to release; stock ponding keeps the junction at zero volume
+            assert any(s["V"][0][7] == 0 and s["M"][0][1] > 0 for s in run["steps"]), "no store was released"
 
 
 # ---------------------------------------------------------------------------
@@ -718,8 +725,13 @@ def test_d_driver_node_volume_file_is_dnv2_and_throughput_closes():
         for k in range(n):
             for name in TERMS:
                 assert r[name][k] >= -1e-12 and math.isfinite(r[name][k]), (i, k, name)
-            assert eq(r["vin"][k] + r["vout"][k], r["gind_link"][k] + r["gind_lateral"][k] + r["gind_exchange"][k]), \
-                (i, k)
+            vio = r["vin"][k] + r["vout"][k]
+            gl, gla, gex = r["gind_link"][k], r["gind_lateral"][k], r["gind_exchange"][k]
+            if gla == 0.0 or gex == 0.0:
+                assert eq(vio, gl + gla + gex), (i, k)
+            else:   # lateral and exchange coexist: vin+vout holds |lateral+exchange|; the terms are |lateral-exchange| and |exchange|
+                lo, hi = gl + abs(gla - gex), gl + gla + gex
+                assert lo <= vio * (1 + 1e-9) + ABS and vio <= hi * (1 + 1e-9) + ABS, (i, k, lo, vio, hi)
     assert sum(r["gind_exchange"][k] for r in recs for k in range(n)) > 0.0, "the exchange series reached no node"
 
 

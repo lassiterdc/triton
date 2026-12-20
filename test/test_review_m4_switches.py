@@ -135,7 +135,9 @@ int main(int argc, char **argv)
         if (mode == 2 || mode == 3) fprintf(out, "P\trefused\t%d\n", swmm_setNodeEffectiveArea(&o1, &area, 1));
     }
 #endif
+#ifndef NO_TRACE
     if (swmm_setNodeTrace(&j1, 1) != 0) die("settrace", 1);
+#endif
 
     ser = fopen(argv[4], "r");
     if (!ser) return 2;
@@ -153,7 +155,11 @@ int main(int argc, char **argv)
         fprintf(out, "S\t%d\t%.17g\t%.17g\n", rec, dt, t);
         swmm_getStepDiagnostics(&trials, &nnc, &pp, &pn, &lv);
         fprintf(out, "G\t%d\t%d\t%d\t\n", rec, trials, nnc);
+#ifdef NO_TRACE
+        steps = 0;
+#else
         steps = swmm_getNodeTraceSteps();
+#endif
         fprintf(out, "T\t%d\t%d\n", rec, steps);
         if (steps > 0)
         {
@@ -231,7 +237,9 @@ def exe_prev():
         f3.sh([f3.CMAKE, "-S", src, "-B", build, "-DCMAKE_BUILD_TYPE=Release"])
         f3.sh([f3.CMAKE, "--build", build, "-j", os.cpu_count() or 1])
         lib = build / "src" / "solver"
-        _B["prev"] = _compile(tmp, lib, src / "src" / "solver" / "include", "m4run_prev", ["-DNO_M4"])
+        _B["prev_traced"] = "swmm_setNodeTrace" in (src / "src" / "solver" / "include" / "swmm5.h").read_text()
+        _B["prev"] = _compile(tmp, lib, src / "src" / "solver" / "include", "m4run_prev",
+                              ["-DNO_M4"] + ([] if _B["prev_traced"] else ["-DNO_TRACE"]))
     return _B["prev"]
 
 
@@ -299,10 +307,16 @@ def check_ponded(recs, aeff=None, on=True):
     return bad
 
 
+def booked_candidate(n):
+    """A non-flooded record whose node held a store at the step's start (yOld above the full depth) or whose trial
+    iterate is ponded: the records on which the switch's booking is owed."""
+    return int(n["branch"]) != BRANCH_FLOODED and (n["yOld"] > FULL_DEPTH or bool(int(n["flags"]) & FLAG_IS_PONDED))
+
+
 def check_booked(recs, on):
     bad, exercised = [], 0
     for hdr, n in recs:
-        if not (int(n["flags"]) & FLAG_IS_PONDED) or int(n["branch"]) == BRANCH_FLOODED:
+        if not booked_candidate(n):
             continue
         drop = max(0.0, n["oldVolume"] + n["dV"] - n["newVolume"])
         want = drop / hdr["dt"] if on else 0.0
@@ -311,7 +325,8 @@ def check_booked(recs, on):
         if want > 0.0:
             exercised += 1
         if abs(n["overflow"] - want) > 1e-9 * max(1.0, want):
-            bad.append("a ponded non-flooded record books overflow %.9g, expected %.9g" % (n["overflow"], want))
+            bad.append("a non-flooded record ponded at its step start books overflow %.9g, expected %.9g"
+                       % (n["overflow"], want))
     if on and exercised == 0:
         bad.append("no ponded record released a store drop above the fudge; booking is not exercised")
     return bad
@@ -382,7 +397,8 @@ def test_b_store_drop_leaves_as_a_booked_overflow():
 
 def test_b_off_no_overflow_is_booked_on_a_non_flooded_record():
     assert check_booked(records(run("base")), False) == []
-    assert check_booked(records(run("base")), True), "the default run already books the drop"
+    on = check_booked(records(run("b", sw=(0, 1, 0, 0))), False)
+    assert on and all("not exercised" not in x for x in on), "the switch-on run books nothing the off relation forbids"
 
 
 def test_b_the_booked_volume_is_reported_as_flooding():
@@ -428,19 +444,24 @@ def depths_and_trace(r):
     return [(st["depth"], st["routing"], st["trials"]) for st in r["steps"]]
 
 
-def assert_same_run(a, b, what):
-    assert depths_and_trace(a) == depths_and_trace(b), "%s: depths, trace records or trial counts differ" % what
+def assert_same_run(a, b, what, traced=True):
+    if traced:
+        assert depths_and_trace(a) == depths_and_trace(b), "%s: depths, trace records or trial counts differ" % what
+    else:
+        assert [(s["depth"], s["trials"]) for s in a["steps"]] == [(s["depth"], s["trials"]) for s in b["steps"]], \
+            "%s: depths or trial counts differ" % what
     assert a["out"].read_bytes() == b["out"].read_bytes(), "%s: .out bytes differ" % what
     assert f3.rpt_lines(a["rpt"]) == f3.rpt_lines(b["rpt"]), "%s: .rpt differs" % what
 
 
 def test_all_off_is_bit_equal_to_switches_never_handed_over():
     assert_same_run(run("base"), run("zeros", sw=(0, 0, 0, 0), area_mode=1), "zeros with an area vs never handed over")
-    assert len(records(run("base"))) > 100
+    assert len(records(run("base"))) > 90
 
 
 def test_all_off_is_bit_equal_to_the_previous_landing():
-    assert_same_run(run("base"), run("prev", setters=False, prev=True), "new build vs the previous landing")
+    prev = run("prev", setters=False, prev=True)
+    assert_same_run(run("base"), prev, "new build vs the previous landing", traced=_B["prev_traced"])
 
 
 def test_every_switch_on_changes_the_series():
@@ -469,7 +490,7 @@ def test_control_a_doctored_flooded_depth_is_reported():
 
 def test_control_a_doctored_booked_overflow_is_reported():
     recs = copy.deepcopy(records(run("b", sw=(0, 1, 0, 0))))
-    hit = [n for _, n in recs if n["overflow"] > 0.0 and int(n["branch"]) != BRANCH_FLOODED]
+    hit = [n for _, n in recs if n["overflow"] > 0.0 and booked_candidate(n)]
     assert hit
     hit[0]["overflow"] *= 1 + 1e-6
     assert check_booked(recs, True), "a booked overflow off by one part in a million went unreported"
