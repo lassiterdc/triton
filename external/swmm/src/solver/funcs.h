@@ -336,6 +336,14 @@ void    dynwave_getSubstepCounts(int* nSub, int* nNonConvSub);            //TRIT
 // setNodeDepth; 1 gives stock SWMM's canPond = AllowPonding && pondedArea > 0.
 void    dynwave_setStockPonding(int on);                                  //TRITON
 
+// M4 test switches (swmm_test_*), each default off and each changing one term of
+// setNodeDepth or getFloodedDepth; the effective-area call hands the engine A_eff =
+// pi d^2 / 4 (ft2) per coupling node, read only under the ponded-state switch.
+void    dynwave_setTestSwitches(int pondedConsistent, int storeDropBooked,
+                                int minSurfAreaOff, int relaxConverged);  //TRITON
+int     dynwave_setNodeEffectiveArea(const int* nodeIndex,
+                                     const double* areaFt2, int n);       //TRITON
+
 // Per-sub-step capture (swmm_diag_substeps=1, which needs swmm_substep=1). The setter
 // switches it; the take function hands swmm5.c the record of the sub-step that just ran
 // the solve (TRUE) or nothing (FALSE); the node getter reads the per-node, per-branch
@@ -351,6 +359,27 @@ int     dynwave_getSubstepNodeP3(double* out, int capacity);              //TRIT
 void    dynwave_setNodeVolumeCapture(int on);                             //TRITON
 int     dynwave_getNodeVolumeStep(double* out, int capacity);             //TRITON
 int     dynwave_getNodeVolumeBranches(int* out, int capacity);            //TRITON
+// DNV2: the six further per-node terms (6 values per non-outfall node), the flooding
+// outflow volume routing.c's removeOutflows books at a node, and the per-conduit
+// attribution capture (swmm_diag_conduit_attribution=1) with dwflow.c's end-area sink.
+void    dynwave_addNodeLostVolume(int j, double vol);                     //TRITON
+int     dynwave_getNodeVolumeTerms(double* out, int capacity);            //TRITON
+int     dynwave_setConduitAttribution(int on);                            //TRITON
+int     dynwave_getConduitCount(void);                                    //TRITON
+int     dynwave_getConduitLinks(int* out, int capacity);                  //TRITON
+int     dynwave_getConduitSnapshot(double* out, int capacity);            //TRITON
+int     dynwave_getConduitAttribution(double* out, int capacity);         //TRITON
+int     dynwave_getConduitSteps(void);                                    //TRITON
+void    dwflow_setEndAreaSink(double* sink);                              //TRITON
+
+// Per-node trace (swmm_diag_node_trace). The setter takes the traced SWMM node indices
+// (0 for none) and returns nonzero for a bad list; swmm5.c hands the step's exchange_q
+// to setNodeDepth through dynwave_setTraceExchange before every routing step; the
+// getters read the records, one per routing step, of the swmm_step that just returned.
+int     dynwave_setNodeTrace(const int* nodeIndex, int n);                //TRITON
+void    dynwave_setTraceExchange(const double* exchange);                 //TRITON
+int     dynwave_getNodeTraceSteps(void);                                  //TRITON
+int     dynwave_getNodeTrace(double* out, int capacity);                  //TRITON
 
 // Booking of the coupled surface exchange (swmm_book_surface_flood=1). The flag is
 // routing.c's; stats.c reads it, the coupling slot and the per-node flood rate.

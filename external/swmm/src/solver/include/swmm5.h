@@ -149,6 +149,10 @@ int    DLLEXPORT swmm_getNodeStepDiagnostics(double *path3, int capacity); //TRI
 int    DLLEXPORT swmm_getNonConvergedNodes(int *ordinals, int capacity);   //TRITON
 int    DLLEXPORT swmm_setCoupledSubstep(int on);                    //TRITON
 int    DLLEXPORT swmm_setStockPonding(int on);                      //TRITON
+int    DLLEXPORT swmm_setTestSwitches(int pondedConsistent, int storeDropBooked,
+                 int minSurfAreaOff, int relaxConverged);           //TRITON
+int    DLLEXPORT swmm_setNodeEffectiveArea(const int *nodeIndex,
+                 const double *areaM2, int n);                      //TRITON
 
 // --- lengthening report (TRITON). swmm_setLengtheningStep, called BEFORE swmm_open,
 //     replaces the input's LENGTHENING_STEP (sec) between reading and validating it; a
@@ -199,6 +203,46 @@ int    DLLEXPORT swmm_getSubstepNodeP3(double *out, int capacity);  //TRITON
 int    DLLEXPORT swmm_setNodeVolumeCapture(int on);                 //TRITON
 int    DLLEXPORT swmm_getNodeVolumeStep(double *out, int capacity); //TRITON
 int    DLLEXPORT swmm_getNodeVolumeBranches(int *out, int capacity); //TRITON
+
+// --- DNV2 node-volume terms and the per-conduit attribution capture (TRITON). The
+//     host calls swmm_setConduitAttribution after every swmm_open, before any step.
+//     swmm_getNodeVolumeTerms writes 6 values per non-outfall node, node-major, all
+//     ft3, of the swmm_step that just returned: q_lost, d_drop, c_floor, gind_link,
+//     gind_lateral, gind_exchange. swmm_getConduitCount and swmm_getConduitLinks give
+//     the attributed true conduits and their link indices in record order.
+//     swmm_getConduitSnapshot writes 3 values per conduit, ft3, of the state now:
+//     v (Link.newVolume), h1 and h2 (the geometric half-volume at each end).
+//     swmm_getConduitAttribution writes 3 values per conduit summed over the
+//     swmm_step that just returned: attrib_end1, attrib_end2, abs_q_dt (ft3);
+//     swmm_getConduitSteps is its routing-step count. Each getter returns the count
+//     written or -1 (nothing written).
+int    DLLEXPORT swmm_getNodeVolumeTerms(double *out, int capacity);     //TRITON
+int    DLLEXPORT swmm_setConduitAttribution(int on);                     //TRITON
+int    DLLEXPORT swmm_getConduitCount(void);                             //TRITON
+int    DLLEXPORT swmm_getConduitLinks(int *out, int capacity);           //TRITON
+int    DLLEXPORT swmm_getConduitSnapshot(double *out, int capacity);     //TRITON
+int    DLLEXPORT swmm_getConduitAttribution(double *out, int capacity);  //TRITON
+int    DLLEXPORT swmm_getConduitSteps(void);                             //TRITON
+
+// --- per-node trace (TRITON; cfg swmm_diag_node_trace). swmm_setNodeTrace takes the
+//     traced node indices (non-outfall, no repeats; n = 0 switches it off) after every
+//     swmm_open, before any step, and returns 0 or nonzero for a bad list. After a
+//     swmm_step, swmm_getNodeTraceSteps gives the number of routing steps it ran (one,
+//     or one per sub-step) and swmm_getNodeTrace writes that many records, each
+//     SWMM_NODE_TRACE_HEADER_VALUES + n * SWMM_NODE_TRACE_NODE_VALUES doubles:
+//     t_end (s, the engine's routing clock at the routing step's end), dt (s), trials,
+//     0; then per traced node in list order: branch (0 normal, 1 surcharged, 2 flooded),
+//     flags (bit0 canPond, bit1 isPonded, bit2 converged, bit3 clamp_ponded_drop, bit4
+//     clamp_crown, bit5 clamp_newly_ponded, bit6 clamp_zero, bit7 floor_created), then
+//     dV, oldVolume, newVolume, yOld, yLast, yNew_before_clamps, yNew, surfArea_S,
+//     newSurfArea, ownArea, overflow, q_lost, q_link_in, q_link_out, q_lateral,
+//     q_exchange_applied, d_link_volume, head_increment (volumes ft3, flows cfs,
+//     depths ft, areas ft2). The last trial's values. Capture only.
+#define SWMM_NODE_TRACE_HEADER_VALUES 4
+#define SWMM_NODE_TRACE_NODE_VALUES   20
+int    DLLEXPORT swmm_setNodeTrace(const int *nodeIndex, int n);    //TRITON
+int    DLLEXPORT swmm_getNodeTraceSteps(void);                      //TRITON
+int    DLLEXPORT swmm_getNodeTrace(double *out, int capacity);      //TRITON
 
 int    DLLEXPORT swmm_getMassBalErr(float *runoffErr, float *flowErr, float *qualErr);
 int    DLLEXPORT swmm_getVersion(void);

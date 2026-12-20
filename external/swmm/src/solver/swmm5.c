@@ -619,6 +619,9 @@ void execRoutingStep(double *exchange_q, double *swmm_newDepth, const double ste
     // --- if no runoff analysis, update climate state (for evaporation)
     else climate_setState(getDateTime(NewRoutingTime));
 
+    // --- the exchange this routing step is solved with, for the node trace
+    dynwave_setTraceExchange(exchange_q);                                //TRITON
+
     // --- route flows & pollutants through drainage system
     //     (while updating NewRoutingTime)
     if ( DoRouting )
@@ -857,6 +860,118 @@ int DLLEXPORT swmm_getNodeVolumeBranches(int *out, int capacity) //TRITON
 
 //=============================================================================
 
+int DLLEXPORT swmm_getNodeVolumeTerms(double *out, int capacity) //TRITON
+//
+//  Input:   out = caller buffer; capacity = its length (>= 6 per node)
+//  Output:  the count of non-outfall nodes written (6 values each), or -1
+//  Purpose: the six further per-node DNV2 terms (ft3) of the swmm_step that
+//           just returned; see dynwave_getNodeVolumeTerms.
+//
+{
+    if ( !IsOpenFlag || !IsStartedFlag ) return -1;
+    return dynwave_getNodeVolumeTerms(out, capacity);
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_setConduitAttribution(int on) //TRITON
+//
+//  Input:   on = 1 to capture the per-conduit attribution
+//           (swmm_diag_conduit_attribution)
+//  Output:  returns 0, or nonzero if memory ran out or no model is open
+//  Purpose: switches the per-conduit attribution capture. Called by the host
+//           after every swmm_open, before any step. Configuration.
+//
+{
+    if ( !IsOpenFlag ) return 1;
+    return dynwave_setConduitAttribution(on);
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_getConduitCount(void) //TRITON
+{
+    if ( !IsOpenFlag ) return -1;
+    return dynwave_getConduitCount();
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_getConduitLinks(int *out, int capacity) //TRITON
+{
+    if ( !IsOpenFlag ) return -1;
+    return dynwave_getConduitLinks(out, capacity);
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_getConduitSnapshot(double *out, int capacity) //TRITON
+{
+    if ( !IsOpenFlag || !IsStartedFlag ) return -1;
+    return dynwave_getConduitSnapshot(out, capacity);
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_getConduitAttribution(double *out, int capacity) //TRITON
+{
+    if ( !IsOpenFlag || !IsStartedFlag ) return -1;
+    return dynwave_getConduitAttribution(out, capacity);
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_getConduitSteps(void) //TRITON
+{
+    if ( !IsOpenFlag || !IsStartedFlag ) return -1;
+    return dynwave_getConduitSteps();
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_setNodeTrace(const int *nodeIndex, int n) //TRITON
+//
+//  Input:   nodeIndex = SWMM node indices to trace (non-outfall, no repeats);
+//           n = their count, 0 for no trace
+//  Output:  returns 0, 1 for a bad list, or an API error code
+//  Purpose: configures the per-node trace (swmm_diag_node_trace). Called by the
+//           host after every swmm_open, before any step. Configuration.
+//
+{
+    if ( !IsOpenFlag ) return ERR_API_NOT_OPEN;
+    return dynwave_setNodeTrace(nodeIndex, n);
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_getNodeTraceSteps(void) //TRITON
+//
+//  Input:   none
+//  Output:  the routing steps recorded by the swmm_step that just returned
+//           (0 if routing did not run), or -1 with no trace configured
+//
+{
+    if ( !IsOpenFlag || !IsStartedFlag ) return -1;
+    return dynwave_getNodeTraceSteps();
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_getNodeTrace(double *out, int capacity) //TRITON
+//
+//  Input:   out = caller buffer; capacity = its length in doubles, at least
+//           steps * (SWMM_NODE_TRACE_HEADER_VALUES + n * SWMM_NODE_TRACE_NODE_VALUES)
+//  Output:  the routing steps written, or -1 (nothing written)
+//  Purpose: the per-routing-step node trace of the swmm_step that just
+//           returned; see dynwave_getNodeTrace.
+//
+{
+    if ( !IsOpenFlag || !IsStartedFlag ) return -1;
+    return dynwave_getNodeTrace(out, capacity);
+}
+
+//=============================================================================
+
 int DLLEXPORT swmm_setCoupledSubstep(int on) //TRITON
 //
 //  Input:   on = 1 to advance each swmm_step as routing sub-steps, 0 for the
@@ -898,6 +1013,51 @@ int DLLEXPORT swmm_setStockPonding(int on) //TRITON
 {
     dynwave_setStockPonding(on);
     return 0;
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_setTestSwitches(int pondedConsistent, int storeDropBooked,
+                                   int minSurfAreaOff, int relaxConverged) //TRITON
+//
+//  Input:   the four swmm_test_* switches (0 or 1)
+//  Output:  returns 0, or an API error code
+//  Purpose: M4 test switches. Called by the host after every swmm_open, before
+//           any step, replay or snapshot restore. Configuration, not snapshot
+//           state; the flags live in dynwave.c, where they are read.
+//
+{
+    if ( !IsOpenFlag ) return ERR_API_NOT_OPEN;
+    dynwave_setTestSwitches(pondedConsistent, storeDropBooked, minSurfAreaOff,
+                            relaxConverged);
+    return 0;
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_setNodeEffectiveArea(const int *nodeIndex,
+                                        const double *areaM2, int n) //TRITON
+//
+//  Input:   nodeIndex = SWMM node indices of the coupling nodes (non-outfall);
+//           areaM2 = their A_eff = pi d^2 / 4 in m2 from the manhole diameters;
+//           n = their count, 0 to clear
+//  Output:  returns 0, 1 for a bad list, or an API error code
+//  Purpose: hands the engine each coupling node's effective ponded area. Called
+//           by the host after every swmm_open, before any step. Configuration.
+//
+{
+    double  *ft2;
+    int     k, rc;
+
+    if ( !IsOpenFlag ) return ERR_API_NOT_OPEN;
+    if ( n <= 0 ) return dynwave_setNodeEffectiveArea(NULL, NULL, 0);
+    if ( nodeIndex == NULL || areaM2 == NULL ) return 1;
+    ft2 = (double *) malloc((size_t)n * sizeof(double));
+    if ( ft2 == NULL ) return 1;
+    for ( k = 0; k < n; k++ ) ft2[k] = areaM2[k] / (0.3048 * 0.3048);
+    rc = dynwave_setNodeEffectiveArea(nodeIndex, ft2, n);
+    free(ft2);
+    return rc;
 }
 
 //=============================================================================

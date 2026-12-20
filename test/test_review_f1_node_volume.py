@@ -5,14 +5,14 @@
 
 Three parts, one command.
 
-A  the record contract. swmm_node_volume.bin (cfg swmm_diag_node_volume, DNV1) is read by the
+A  the record contract. swmm_node_volume.bin (cfg swmm_diag_node_volume, DNV2) is read by the
    toolkit's node-volume reducer, which lives outside this repository, so the record layout is
    the whole of the contract between the two ends. The reader is written from the design and
    NOT from the C++ that encodes it: a 16-byte header (magic, version, value width, item
    count), then one fixed record per print interval,
 
-       {f64 t_end, f64[n] dv, f64[n] dvol, f64[n] dlink, f64[n] vin, f64[n] vout,
-        i32[n] n_normal, i32[n] n_surcharged, i32[n] n_flooded}
+       {f64 t_end, f64[n] dv, dvol, dlink, vin, vout, q_lost, d_drop, c_floor, gind_link,
+        gind_lateral, gind_exchange, i32[n] n_normal, n_surcharged, n_flooded}
 
    with n the non-outfall node count in SWMM node-index order. The record size is pinned
    against src/swmm_triton.h, and the key's default and its wiring against the source.
@@ -74,7 +74,9 @@ SWMM_INC = SWMM_SRC / "include"
 CASE = HERE / "coupled_case_node_volume"
 ORACLE_C = CASE / "oracle.c"
 
-MAGIC_DNV1 = 0x444E5631
+MAGIC_DNV2 = 0x444E5632
+VOLUME_COLUMNS = ("dv", "dvol", "dlink", "vin", "vout", "q_lost", "d_drop", "c_floor",
+                  "gind_link", "gind_lateral", "gind_exchange")
 NODE_NAMES = ["J1", "J2", "J3", "J4"]
 
 # the fixture's own geometry, from its [CONDUITS] and [XSECTIONS] blocks
@@ -93,34 +95,35 @@ CMAKE = os.environ.get("CMAKE", "cmake")
 def read_node_volume(path):
     """The records of an swmm_node_volume.bin as the reducer reads them.
 
-    Returns (magic, n, records), records[k] a dict of the ten fields with the three count
+    Returns (magic, n, records), records[k] a dict of the fourteen fields with the three count
     columns as lists of int. Raises ValueError on a header that does not match the layout.
     """
     raw = Path(path).read_bytes()
     if len(raw) < 16:
         raise ValueError("the file is shorter than its header")
     magic, version, value_width, n = struct.unpack("<4i", raw[:16])
-    if magic != MAGIC_DNV1:
+    if magic != MAGIC_DNV2:
         raise ValueError("bad magic %#010x" % magic)
     if version != 1 or value_width != 8:
         raise ValueError("unexpected header (%d, %d)" % (version, value_width))
-    size = 8 + 52 * n
+    size = 8 + 100 * n
     records = []
     pos = 16
     while pos + size <= len(raw):
         t_end = struct.unpack("<d", raw[pos:pos + 8])[0]
         p = pos + 8
         cols = []
-        for _ in range(5):
+        for _ in VOLUME_COLUMNS:
             cols.append(list(struct.unpack("<%dd" % n, raw[p:p + 8 * n])))
             p += 8 * n
         counts = []
         for _ in range(3):
             counts.append(list(struct.unpack("<%di" % n, raw[p:p + 4 * n])))
             p += 4 * n
-        records.append({"t_end": t_end, "dv": cols[0], "dvol": cols[1],
-                        "dlink": cols[2], "vin": cols[3], "vout": cols[4],
-                        "n_normal": counts[0], "n_surch": counts[1], "n_flood": counts[2]})
+        rec = {"t_end": t_end}
+        rec.update(zip(VOLUME_COLUMNS, cols))
+        rec.update({"n_normal": counts[0], "n_surch": counts[1], "n_flood": counts[2]})
+        records.append(rec)
         pos += size
     return magic, n, records
 
@@ -135,7 +138,7 @@ def grade(records, tol):
     out = []
     for rec in records:
         for k in range(len(NODE_NAMES)):
-            closure = rec["dv"][k] - rec["dvol"][k] - rec["dlink"][k]
+            closure = rec["dv"][k] - rec["dvol"][k] - rec["dlink"][k] - rec["q_lost"][k]
             if abs(closure) > tol:
                 out.append((rec["t_end"], "D1 %s: local closure %.6g ft3 beyond the tolerance %.6g"
                             % (NODE_NAMES[k], closure, tol)))
@@ -147,10 +150,10 @@ def grade(records, tol):
 
 
 def write_file(path, records, n=len(NODE_NAMES)):
-    b = struct.pack("<4i", MAGIC_DNV1, 1, 8, n)
+    b = struct.pack("<4i", MAGIC_DNV2, 1, 8, n)
     for rec in records:
         b += struct.pack("<d", rec["t_end"])
-        for name in ("dv", "dvol", "dlink", "vin", "vout"):
+        for name in VOLUME_COLUMNS:
             b += struct.pack("<%dd" % n, *rec[name])
         for name in ("n_normal", "n_surch", "n_flood"):
             b += struct.pack("<%di" % n, *rec[name])
@@ -160,16 +163,23 @@ def write_file(path, records, n=len(NODE_NAMES)):
 def clean_records(steps=60):
     """Two intervals of a run in which every node closes locally, with every branch taken.
 
-    dv - dvol - dlink is 0 for every node, and each node's three counts add up to the same
-    number of steps, which is what a run with one branch per node per routing step produces.
+    dv - dvol - dlink - q_lost is 0 for every node (J2 loses 0.5 ft3 to flooding), and each
+    node's three counts add up to the same number of steps, which is what a run with one
+    branch per node per routing step produces.
     """
     normal, surch = [26, 40, 13, 9], [20, 14, 31, 40]
     return [{"t_end": t_end,
              "dv": [10.0, 6.0, 4.0, 2.0],
-             "dvol": [6.5, 4.0, 2.5, 1.5],
+             "dvol": [6.5, 3.5, 2.5, 1.5],
              "dlink": [3.5, 2.0, 1.5, 0.5],
              "vin": [12.0, 7.0, 5.0, 3.0],
              "vout": [2.0, 1.0, 1.0, 1.0],
+             "q_lost": [0.0, 0.5, 0.0, 0.0],
+             "d_drop": [0.0, 0.0, 0.25, 0.0],
+             "c_floor": [0.0, 0.0, 0.0, 0.125],
+             "gind_link": [14.0, 8.0, 6.0, 4.0],
+             "gind_lateral": [0.0, 0.0, 0.0, 0.0],
+             "gind_exchange": [1.0, 0.0, 0.0, 0.0],
              "n_normal": list(normal),
              "n_surch": list(surch),
              "n_flood": [steps - normal[k] - surch[k] for k in range(4)]}
@@ -348,8 +358,9 @@ def test_consistent_file_grades_clean():
         p = Path(tmp) / "swmm_node_volume.bin"
         write_file(p, clean_records())
         magic, n, records = read_node_volume(p)
-        assert magic == MAGIC_DNV1 and n == 4 and len(records) == 2
+        assert magic == MAGIC_DNV2 and n == 4 and len(records) == 2
         assert records[0]["t_end"] == 60.0 and records[1]["vin"] == [12.0, 7.0, 5.0, 3.0]
+        assert records[1]["q_lost"] == [0.0, 0.5, 0.0, 0.0] and records[0]["gind_exchange"][0] == 1.0
         assert grade(records, 0.0) == []
 
 
@@ -502,7 +513,7 @@ def test_d3_record_size_matches_the_layout():
     assert len(m) == 1, m
     fixed, per_node = int(m[0][0]), int(m[0][1])
     for n in (1, 7, 64):
-        assert fixed + per_node * n == 8 + 52 * n, (n, fixed, per_node)
+        assert fixed + per_node * n == 8 + 100 * n, (n, fixed, per_node)
 
 
 def test_d4_capture_is_off_by_default():

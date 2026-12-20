@@ -61,12 +61,12 @@ ABS = 1e-12
 
 MAGIC_DSP1 = 0x44535031
 MAGIC_DSP2 = 0x44535032
-MAGIC_DNV1 = 0x444E5631
+MAGIC_DNV2 = 0x444E5632
 
 # The harness standing in for the host. After every swmm_step it reads the getters the host reads
 # and writes them, unprocessed, to a TSV:
 #   S rec dt trials nnc p3pos p3neg linkvol nsub nnonconvsub clock ordinals(comma list)
-#   V rec k dv dvol dlink vin vout n_normal n_surcharged n_flooded
+#   V rec k dv dvol dlink vin vout q_lost d_drop c_floor gind_link gind_lateral gind_exchange n_normal n_surcharged n_flooded
 #   recorder <inp> <rpt> <out> <replay> <coupled-nodes|-> <stage|-> <stage-nodes|-> <seconds>
 #            <rpt-prefix> <names-out> <raw-out>
 RECORDER_C = r"""
@@ -94,7 +94,7 @@ int main(int argc, char **argv)
     static const double DTS[4] = {1.0, 0.5, 0.25, 0.25};
     char **cn = NULL, **sn = NULL;
     int n, nd = 0, k, tot, cnt = 0, *slot, *dn = NULL, rc, nno = 0, j;
-    double *q, *depth, *st = NULL, t = 0, elapsed = 0, seconds, dt, *vb;
+    double *q, *depth, *st = NULL, t = 0, elapsed = 0, seconds, dt, *vb, *tb;
     int *ord, *brb;
     int32_t hdr[3], shdr[4];
     FILE *fr, *fs = NULL, *raw, *nm;
@@ -113,7 +113,7 @@ int main(int argc, char **argv)
     swmm_setCoupledSubstep(0); swmm_setSurfaceFloodBooking(0); swmm_setStockPonding(0);
     swmm_setNodeVolumeCapture(1);
     nno = swmm_getNonOutfallNodeCount();
-    vb = malloc(5 * nno * sizeof(double)); brb = malloc(3 * nno * sizeof(int)); ord = malloc(nno * sizeof(int));
+    vb = malloc(5 * nno * sizeof(double)); tb = malloc(6 * nno * sizeof(double)); brb = malloc(3 * nno * sizeof(int)); ord = malloc(nno * sizeof(int));
     nm = fopen(argv[10], "w");
     for (k = 0; k < tot; ++k) if ((int)swmm_getValue(swmm_NODE_TYPE, k) != swmm_OUTFALL) {
         char name[512]; name[0] = 0; swmm_getName(swmm_NODE, k, name, 512); fprintf(nm, "%s\n", name); }
@@ -147,10 +147,13 @@ int main(int argc, char **argv)
         for (j = 0; j < g; ++j) fprintf(raw, j ? ",%d" : "%d", ord[j]);
         fprintf(raw, "\n");
         if (swmm_getNodeVolumeStep(vb, 5 * nno) < 0) memset(vb, 0, 5 * nno * sizeof(double));
+        if (swmm_getNodeVolumeTerms(tb, 6 * nno) < 0) memset(tb, 0, 6 * nno * sizeof(double));
         if (swmm_getNodeVolumeBranches(brb, 3 * nno) < 0) memset(brb, 0, 3 * nno * sizeof(int));
         for (k = 0; k < nno; ++k)
-            fprintf(raw, "V\t%ld\t%d\t%.17g\t%.17g\t%.17g\t%.17g\t%.17g\t%d\t%d\t%d\n", rec, k,
-                    vb[5*k], vb[5*k+1], vb[5*k+2], vb[5*k+3], vb[5*k+4], brb[3*k], brb[3*k+1], brb[3*k+2]);
+            fprintf(raw, "V\t%ld\t%d\t%.17g\t%.17g\t%.17g\t%.17g\t%.17g\t%.17g\t%.17g\t%.17g\t%.17g\t%.17g\t%.17g\t%d\t%d\t%d\n", rec, k,
+                    vb[5*k], vb[5*k+1], vb[5*k+2], vb[5*k+3], vb[5*k+4],
+                    tb[6*k], tb[6*k+1], tb[6*k+2], tb[6*k+3], tb[6*k+4], tb[6*k+5],
+                    brb[3*k], brb[3*k+1], brb[3*k+2]);
         t += dt;
         fwrite(&dt, 8, 1, fr); fwrite(q, 8, n, fr);
         if (fs) {
@@ -168,7 +171,9 @@ int main(int argc, char **argv)
 }
 """
 
-VOL_TERMS = ("dv", "dvol", "dlink", "vin", "vout", "n_normal", "n_surch", "n_flood")
+VOL_COLUMNS = ("dv", "dvol", "dlink", "vin", "vout", "q_lost", "d_drop", "c_floor",
+               "gind_link", "gind_lateral", "gind_exchange")
+VOL_TERMS = VOL_COLUMNS + ("n_normal", "n_surch", "n_flood")
 
 
 # ---------------------------------------------------------------------------
@@ -279,8 +284,8 @@ def parse_raw(text):
                                     ords=[int(x) for x in f[11].split(",")] if len(f) > 11 and f[11] else [])
         else:
             vols.setdefault(int(f[1]), {})[int(f[2])] = dict(
-                dv=float(f[3]), dvol=float(f[4]), dlink=float(f[5]), vin=float(f[6]), vout=float(f[7]),
-                n_normal=int(f[8]), n_surch=int(f[9]), n_flood=int(f[10]))
+                **{c: float(f[3 + i]) for i, c in enumerate(VOL_COLUMNS)},
+                n_normal=int(f[14]), n_surch=int(f[15]), n_flood=int(f[16]))
     return dict(S=steps, V=vols)
 
 
@@ -366,20 +371,20 @@ def decode_node_volume(path, names):
     """[{t, per_node: {name: {term: value}}}] of a swmm_node_volume.bin."""
     data = Path(path).read_bytes()
     magic, version, width, n = struct.unpack_from("<4i", data, 0)
-    assert (magic, version, width) == (MAGIC_DNV1, 1, 8), (hex(magic), version, width)
+    assert (magic, version, width) == (MAGIC_DNV2, 1, 8), (hex(magic), version, width)
     assert n == len(names), (n, len(names))
-    size = 8 + 52 * n
+    size = 8 + 100 * n
     assert (len(data) - 16) % size == 0, "the node-volume file ends inside a record"
     out = []
     for i in range((len(data) - 16) // size):
         base = 16 + i * size
         t = struct.unpack_from("<d", data, base)[0]
-        cols = [struct.unpack_from("<%dd" % n, data, base + 8 + 8 * n * c) for c in range(5)]
-        brs = [struct.unpack_from("<%di" % n, data, base + 8 + 40 * n + 4 * n * c) for c in range(3)]
+        cols = [struct.unpack_from("<%dd" % n, data, base + 8 + 8 * n * c) for c in range(len(VOL_COLUMNS))]
+        brs = [struct.unpack_from("<%di" % n, data, base + 8 + 88 * n + 4 * n * c) for c in range(3)]
         per = {}
         for k, nm in enumerate(names):
-            per[nm] = dict(dv=cols[0][k], dvol=cols[1][k], dlink=cols[2][k], vin=cols[3][k],
-                           vout=cols[4][k], n_normal=brs[0][k], n_surch=brs[1][k], n_flood=brs[2][k])
+            per[nm] = {c: cols[i][k] for i, c in enumerate(VOL_COLUMNS)}
+            per[nm].update(n_normal=brs[0][k], n_surch=brs[1][k], n_flood=brs[2][k])
         out.append(dict(t=t, per_node=per))
     return out
 

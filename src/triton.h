@@ -563,6 +563,36 @@ namespace Triton
       swmm_model.coupled_stock_ponding = arglist.swmm_stock_ponding;
     }
 
+    // M4 test switches: each refused unless 0 or 1, then handed to the model, which gives
+    // them to the engine before any step.
+    {
+      const std::pair<const char*, int> test_switches[] = {
+          {"swmm_test_ponded_state_consistent", arglist.swmm_test_ponded_state_consistent},
+          {"swmm_test_store_drop_booked", arglist.swmm_test_store_drop_booked},
+          {"swmm_test_min_surfarea_off", arglist.swmm_test_min_surfarea_off},
+          {"swmm_test_relaxation_converged", arglist.swmm_test_relaxation_converged}};
+      for (const auto& sw : test_switches)
+      {
+        const std::string sw_err = SWMM_triton::test_switch_cfg_error(sw.first, sw.second);
+        if (!sw_err.empty())
+        {
+          if (rank == 0) std::cerr << ERROR << sw_err << std::endl;
+          MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+        }
+      }
+      if (arglist.swmm_test_ponded_state_consistent == 1 && arglist.swmm_stock_ponding == 1)
+      {
+        if (rank == 0) std::cerr << ERROR << "swmm_test_ponded_state_consistent acts on a node the fork forces to pond "
+                                             "(pondedArea 0); swmm_stock_ponding=1 gives stock SWMM's rule, under which no "
+                                             "such node exists, so the switch would change nothing. Use one or the other." << std::endl;
+        MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+      }
+      swmm_model.coupled_test_ponded_state_consistent = arglist.swmm_test_ponded_state_consistent;
+      swmm_model.coupled_test_store_drop_booked = arglist.swmm_test_store_drop_booked;
+      swmm_model.coupled_test_min_surfarea_off = arglist.swmm_test_min_surfarea_off;
+      swmm_model.coupled_test_relaxation_converged = arglist.swmm_test_relaxation_converged;
+    }
+
     // Per-sub-step capture: refused unless swmm_diag_substeps is 0 or 1, and unless it is
     // paired with swmm_substep=1 (a run that never sub-steps has no sub-step to capture).
     // A node list needs the capture on.
@@ -653,6 +683,12 @@ namespace Triton
       // Per-node volume capture (cfg swmm_diag_node_volume): declared beside them, for the
       // same reason. Declares nothing with the key at 0.
       swmm_model.declare_node_volume(arglist.swmm_diag_node_volume != 0);
+      // Per-conduit attribution capture (cfg swmm_diag_conduit_attribution): declared beside it,
+      // for the same reason. Declares nothing with the key at 0.
+      swmm_model.declare_conduit_attribution(arglist.swmm_diag_conduit_attribution != 0);
+      // Per-node trace (cfg swmm_diag_node_trace): declared beside it, for the same reason.
+      // Declares nothing with the key empty.
+      swmm_model.declare_node_trace(arglist.swmm_diag_node_trace);
       if (arglist.checkpoint_id > 0) {
         using SR = SWMM_triton::swmm_triton::SnapshotRestore;
         const SR sr = swmm_model.try_restore_state_snapshot(arglist.checkpoint_id,
@@ -2636,6 +2672,12 @@ namespace Triton
           swmm_model.write_node_volume_interval(simtime);
           st.stop(DIAG_TIME);
         }
+        // Per-conduit attribution record (rank 0), beside the node volume record under the same bracket rule.
+        if (rank == 0 && swmm_model.global_num_of_swmm_links > 0 && swmm_model.conduit_attribution_enabled()) {
+          st.start(DIAG_TIME);
+          swmm_model.write_conduit_attribution_interval(simtime);
+          st.stop(DIAG_TIME);
+        }
 #endif
 
         // Print-instant row of the surface captures: the interval's reductions and
@@ -2768,6 +2810,9 @@ namespace Triton
       // skips an interval holding no SWMM step.
       if (rank == 0 && swmm_model.global_num_of_swmm_links > 0 && swmm_model.node_volume_enabled())
         swmm_model.write_node_volume_interval((double)simtime, true);
+      // Per-conduit attribution tail (rank 0), under the same rule as the node volume tail.
+      if (rank == 0 && swmm_model.global_num_of_swmm_links > 0 && swmm_model.conduit_attribution_enabled())
+        swmm_model.write_conduit_attribution_interval((double)simtime, true);
 #endif
 #endif
       diag_log::close_all();

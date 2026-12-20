@@ -89,7 +89,18 @@ namespace diag_log
 	static constexpr int32_t MAGIC_DT_LIMITER = 0x44444C31;           // "DDL1" dt_limiter.bin
 	static constexpr int32_t MAGIC_SWMM_SUBSTEP_DIAG = 0x44535331;    // "DSS1" swmm_substep_diag.bin
 	static constexpr int32_t MAGIC_SWMM_SUBSTEP_NODE_P3 = 0x44534E31; // "DSN1" swmm_substep_node_p3.bin
-	static constexpr int32_t MAGIC_SWMM_NODE_VOLUME = 0x444E5631;     // "DNV1" swmm_node_volume.bin
+	static constexpr int32_t MAGIC_SWMM_NODE_VOLUME = 0x444E5632;     // "DNV2" swmm_node_volume.bin
+	static constexpr int32_t MAGIC_SWMM_NODE_TRACE = 0x444E5431;      // "DNT1" swmm_node_trace.bin
+	static constexpr int32_t MAGIC_SWMM_CONDUIT_ATTRIBUTION = 0x44434131; // "DCA1" swmm_conduit_attribution.bin
+	// DEA1 is the open-loop driver's applied-exchange capture swmm_exchange_applied.bin (test/openloop/openloop_driver.c,
+	// plain C, so the driver carries its own copy of this magic). Its header is not the 16-byte header above but
+	// {int32 magic, version, value_width, n_nodes, n_steps, n_windows} (24 bytes), then n_steps records
+	// {f64 t_end, f64[c] q_applied} and n_windows records {f64 w_end, f64[c] vol_into_sewer, f64[c] vol_to_surface}.
+	// c = n_nodes is the replay file's coupling-slot count, in slot order (SWMM node-index order, or the driver's
+	// --coupled-nodes order); no node-name sidecar is written, and swmm_node_volume.nodes (every non-outfall node)
+	// is not that list whenever fewer nodes are coupled.
+	static constexpr int32_t MAGIC_SWMM_EXCHANGE_APPLIED = 0x44454131;   // "DEA1" swmm_exchange_applied.bin
+	static constexpr std::size_t EXCHANGE_APPLIED_HEADER_BYTES = 6 * sizeof(int32_t);
 
 	// --- header ---------------------------------------------------------------
 

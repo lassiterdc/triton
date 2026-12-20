@@ -798,6 +798,14 @@ namespace SWMM_triton
 		return std::string();
 	}
 
+	/// Refusal text for an M4 test switch (swmm_test_*) value other than 0 or 1, or an empty string.
+	static inline std::string test_switch_cfg_error(const std::string& key, int v)
+	{
+		if (v != 0 && v != 1)
+			return key + " must be 0 or 1, read " + std::to_string(v);
+		return std::string();
+	}
+
 	/// Refusal text for the per-sub-step capture settings, or an empty string: swmm_diag_substeps
 	/// must be 0 or 1, and 1 only with swmm_substep=1 (a run that never sub-steps has no
 	/// sub-step to capture); a node list (swmm_diag_substep_nodes) needs the capture on.
@@ -1140,17 +1148,20 @@ namespace SWMM_triton
 		}
 	};
 
-	/// swmm_node_volume.bin (DNV1, cfg swmm_diag_node_volume): one record per print interval,
-	/// {f64 t_end, f64[n] dv_ft3, f64[n] dvol_ft3, f64[n] dlink_ft3, f64[n] vin_ft3,
-	/// f64[n] vout_ft3, i32[n] n_normal, i32[n] n_surcharged, i32[n] n_flooded}, n the
-	/// non-outfall node count in SWMM node-index order. The five volume columns are sums over
-	/// the interval's routing steps of the engine's per-step terms (ft3): the net inflow volume
-	/// dV, the node volume change, the link-attributed storage (the step's depth change times
-	/// the share of the node's surface area its attached links contributed), the gross inflow
-	/// volume and the gross outflow volume. dv - dvol - dlink is the local closure the capture
-	/// exists to grade; the gross volumes are the node's throughput. The three counts are the
-	/// routing steps that took each branch of setNodeDepth.
-	static inline std::size_t node_volume_record_bytes(int n) { return 8 + 52 * (std::size_t)n; }
+	/// swmm_node_volume.bin (DNV2, cfg swmm_diag_node_volume): one record per print interval,
+	/// {f64 t_end, f64[n] dv, dvol, dlink, vin, vout, q_lost, d_drop, c_floor, gind_link,
+	/// gind_lateral, gind_exchange (ft3), i32[n] n_normal, n_surcharged, n_flooded}, n the
+	/// non-outfall node count in SWMM node-index order, 8 + 100n bytes. The eleven volume columns
+	/// are sums over the interval's routing steps of the engine's per-step terms: the net inflow
+	/// volume dV, the node volume change, the link-attributed storage (the step's depth change
+	/// times the share of the node's surface area its attached links contributed), the gross
+	/// inflow and outflow volumes, q_lost (the flooding outflow volume the engine books as
+	/// system outflow), d_drop (store the non-flooded branch released), c_floor (volume the
+	/// flooded branch created) and the positive component flows times dt: gind_link, gind_lateral
+	/// and gind_exchange. R_node = dv - dvol - dlink - q_lost is the local closure the capture
+	/// exists to grade. The three counts are the routing steps that took each branch of
+	/// setNodeDepth. test/openloop/openloop_driver.c writes the same layout.
+	static inline std::size_t node_volume_record_bytes(int n) { return 8 + 100 * (std::size_t)n; }
 
 	/// The interval sums of swmm_node_volume.bin. As node_path3_interval_t: they live in the
 	/// writer's own memory, so no value crosses a SWMM step boundary inside the solver, and
@@ -1165,6 +1176,12 @@ namespace SWMM_triton
 		std::vector<double>  dlink;          ///< link-attributed storage, per node
 		std::vector<double>  vin;            ///< gross inflow volume, per node
 		std::vector<double>  vout;           ///< gross outflow volume, per node
+		std::vector<double>  q_lost;         ///< flooding outflow volume booked as system outflow, per node
+		std::vector<double>  d_drop;         ///< store released by the non-flooded branch, per node
+		std::vector<double>  c_floor;        ///< volume created by the flooded branch, per node
+		std::vector<double>  gind_link;      ///< link inflow plus link outflow volume, per node
+		std::vector<double>  gind_lateral;   ///< |lateral inflow excluding the exchange| volume, per node
+		std::vector<double>  gind_exchange;  ///< |exchange applied| volume, per node
 		std::vector<int32_t> n_normal;       ///< steps the node took the normal branch
 		std::vector<int32_t> n_surch;        ///< steps the node took the surcharge branch
 		std::vector<int32_t> n_flood;        ///< steps the node flooded
@@ -1180,26 +1197,40 @@ namespace SWMM_triton
 			dlink.assign(m, 0.0);
 			vin.assign(m, 0.0);
 			vout.assign(m, 0.0);
+			q_lost.assign(m, 0.0);
+			d_drop.assign(m, 0.0);
+			c_floor.assign(m, 0.0);
+			gind_link.assign(m, 0.0);
+			gind_lateral.assign(m, 0.0);
+			gind_exchange.assign(m, 0.0);
 			n_normal.assign(m, 0);
 			n_surch.assign(m, 0);
 			n_flood.assign(m, 0);
 		}
 
 		/// Adds one SWMM step: vol holds 5 values per non-outfall ordinal (dv, dvol, dlink,
-		/// vin, vout, in that order) and branch 3 (normal, surcharged, flooded).
-		void add_step(const double* vol, const int32_t* branch)
+		/// vin, vout, in that order), terms 6 (q_lost, d_drop, c_floor, gind_link,
+		/// gind_lateral, gind_exchange) and branch 3 (normal, surcharged, flooded).
+		void add_step(const double* vol, const double* terms, const int32_t* branch)
 		{
 			const std::size_t m = (std::size_t)n;
 			for (std::size_t k = 0; k < m; ++k)
 			{
-				// swmm_getNodeVolumeStep writes its five values per node, node-major
-				// (5*k + j), as swmm5.h documents; they are gathered into the record's
-				// column-major layout here, never read column-major off the engine buffer.
+				// swmm_getNodeVolumeStep and swmm_getNodeVolumeTerms write their values per
+				// node, node-major (5*k + j, 6*k + j), as swmm5.h documents; they are gathered
+				// into the record's column-major layout here, never read column-major off the
+				// engine buffer.
 				dv[k] += vol[5 * k];
 				dvol[k] += vol[5 * k + 1];
 				dlink[k] += vol[5 * k + 2];
 				vin[k] += vol[5 * k + 3];
 				vout[k] += vol[5 * k + 4];
+				q_lost[k] += terms[6 * k];
+				d_drop[k] += terms[6 * k + 1];
+				c_floor[k] += terms[6 * k + 2];
+				gind_link[k] += terms[6 * k + 3];
+				gind_lateral[k] += terms[6 * k + 4];
+				gind_exchange[k] += terms[6 * k + 5];
 				n_normal[k] += branch[3 * k];
 				n_surch[k] += branch[3 * k + 1];
 				n_flood[k] += branch[3 * k + 2];
@@ -1220,6 +1251,12 @@ namespace SWMM_triton
 				step_diag_put(b, dlink.data(), 8 * (std::size_t)n);
 				step_diag_put(b, vin.data(), 8 * (std::size_t)n);
 				step_diag_put(b, vout.data(), 8 * (std::size_t)n);
+				step_diag_put(b, q_lost.data(), 8 * (std::size_t)n);
+				step_diag_put(b, d_drop.data(), 8 * (std::size_t)n);
+				step_diag_put(b, c_floor.data(), 8 * (std::size_t)n);
+				step_diag_put(b, gind_link.data(), 8 * (std::size_t)n);
+				step_diag_put(b, gind_lateral.data(), 8 * (std::size_t)n);
+				step_diag_put(b, gind_exchange.data(), 8 * (std::size_t)n);
 				step_diag_put(b, n_normal.data(), 4 * (std::size_t)n);
 				step_diag_put(b, n_surch.data(), 4 * (std::size_t)n);
 				step_diag_put(b, n_flood.data(), 4 * (std::size_t)n);
@@ -1228,6 +1265,165 @@ namespace SWMM_triton
 			return b;
 		}
 	};
+
+	/// swmm_conduit_attribution.bin (DCA1, cfg swmm_diag_conduit_attribution): one record per print
+	/// interval for the m true conduits of swmm_conduit_attribution.links:
+	/// {f64 t_end, i32 n_steps, i32 reserved, then nine f64[m] columns: v_start, v_end, h1_start,
+	/// h1_end, h2_start, h2_end, attrib_end1, attrib_end2, abs_q_dt}, 16 + 72m bytes, ft3. v_* are
+	/// snapshots of Link.newVolume and h*_* snapshots of each end's geometric half-volume at the
+	/// interval's start and end; the start snapshot is the engine's state before the interval's first
+	/// step and is written explicitly in every record. attrib_end* are sums over the routing steps of
+	/// (depth change of the end node) x (surface area the conduit gave it) x barrels, abs_q_dt the
+	/// sum of |newFlow| x dt, and n_steps the interval's routing-step count. The volume changes are
+	/// differences of snapshots, derived in hhemt, never accumulated here.
+	static inline std::size_t conduit_attribution_record_bytes(int m) { return 16 + 72 * (std::size_t)m; }
+
+	/// The interval state of swmm_conduit_attribution.bin. The end snapshot of the last step is kept
+	/// across take() as the next interval's start snapshot; the sums are zeroed by take().
+	struct conduit_attribution_interval_t
+	{
+		int                  m = 0;
+		long                 steps = 0;       ///< SWMM steps added since the last take()
+		int32_t              n_steps = 0;     ///< routing steps added since the last take()
+		bool                 have_prev = false; ///< prev_* hold the end snapshot of a step
+		std::vector<double>  prev_v, prev_h1, prev_h2;     ///< the last step's end snapshot
+		std::vector<double>  v_start, v_end, h1_start, h1_end, h2_start, h2_end;
+		std::vector<double>  attrib1, attrib2, abs_q_dt;   ///< interval sums
+
+		/// Sizes everything for m conduits and zeroes it, the snapshot included.
+		void reset(int m_conduits)
+		{
+			m = m_conduits;
+			have_prev = false;
+			const std::size_t c = (std::size_t)(m > 0 ? m : 0);
+			prev_v.assign(c, 0.0);
+			prev_h1.assign(c, 0.0);
+			prev_h2.assign(c, 0.0);
+			v_start.assign(c, 0.0);
+			v_end.assign(c, 0.0);
+			h1_start.assign(c, 0.0);
+			h1_end.assign(c, 0.0);
+			h2_start.assign(c, 0.0);
+			h2_end.assign(c, 0.0);
+			clear_interval();
+		}
+
+		void clear_interval()
+		{
+			steps = 0;
+			n_steps = 0;
+			const std::size_t c = (std::size_t)(m > 0 ? m : 0);
+			attrib1.assign(c, 0.0);
+			attrib2.assign(c, 0.0);
+			abs_q_dt.assign(c, 0.0);
+		}
+
+		/// Adds one SWMM step: snap holds 3 values per conduit of the state AFTER the step (v, h1,
+		/// h2; null when the engine gave none, which leaves the snapshot as it was), att 3
+		/// (attrib_end1, attrib_end2, abs_q_dt) and routing_steps its routing-step count.
+		void add_step(const double* snap, const double* att, int routing_steps)
+		{
+			const std::size_t c = (std::size_t)m;
+			if (steps == 0)
+			{
+				v_start = prev_v;
+				h1_start = prev_h1;
+				h2_start = prev_h2;
+			}
+			if (snap)
+			{
+				for (std::size_t k = 0; k < c; ++k)
+				{
+					prev_v[k] = snap[3 * k];
+					prev_h1[k] = snap[3 * k + 1];
+					prev_h2[k] = snap[3 * k + 2];
+				}
+				have_prev = true;
+			}
+			for (std::size_t k = 0; k < c; ++k)
+			{
+				attrib1[k] += att[3 * k];
+				attrib2[k] += att[3 * k + 1];
+				abs_q_dt[k] += att[3 * k + 2];
+			}
+			n_steps += routing_steps;
+			++steps;
+		}
+
+		/// The record of the interval ending at t_end; the sums are cleared and the end snapshot
+		/// becomes the next interval's start.
+		std::vector<char> take(double t_end)
+		{
+			if (steps == 0)
+			{
+				v_start = prev_v;
+				h1_start = prev_h1;
+				h2_start = prev_h2;
+			}
+			v_end = prev_v;
+			h1_end = prev_h1;
+			h2_end = prev_h2;
+			std::vector<char> b;
+			b.reserve(conduit_attribution_record_bytes(m));
+			const int32_t reserved = 0;
+			step_diag_put(b, &t_end, 8);
+			step_diag_put(b, &n_steps, 4);
+			step_diag_put(b, &reserved, 4);
+			if (m > 0)
+			{
+				const std::size_t bytes = 8 * (std::size_t)m;
+				step_diag_put(b, v_start.data(), bytes);
+				step_diag_put(b, v_end.data(), bytes);
+				step_diag_put(b, h1_start.data(), bytes);
+				step_diag_put(b, h1_end.data(), bytes);
+				step_diag_put(b, h2_start.data(), bytes);
+				step_diag_put(b, h2_end.data(), bytes);
+				step_diag_put(b, attrib1.data(), bytes);
+				step_diag_put(b, attrib2.data(), bytes);
+				step_diag_put(b, abs_q_dt.data(), bytes);
+			}
+			clear_interval();
+			return b;
+		}
+	};
+
+	/// swmm_node_trace.bin (DNT1, cfg swmm_diag_node_trace): one record per SWMM routing step
+	/// (per sub-step when sub-stepping) for the n nodes of the list file, in list order:
+	/// {f64 t_end, f64 dt, i32 trials, i32 reserved, then per node {i32 branch, i32 flags,
+	/// f64[18] dV, oldVolume, newVolume, yOld, yLast, yNew_before_clamps, yNew, surfArea_S,
+	/// newSurfArea, ownArea, overflow, q_lost, q_link_in, q_link_out, q_lateral,
+	/// q_exchange_applied, d_link_volume, head_increment}}, 24 + 152n bytes; volumes ft3, flows
+	/// cfs, depths ft, areas ft2, the last trial's values. t_end is the engine's routing clock at the
+	/// step's end in seconds. branch is 0 normal, 1 surcharged, 2 flooded; flags are bit0 canPond,
+	/// bit1 isPonded, bit2 converged, bit3 clamp_ponded_drop, bit4 clamp_crown, bit5
+	/// clamp_newly_ponded, bit6 clamp_zero, bit7 floor_created. The writer here and
+	/// test/openloop/openloop_driver.c share this layout and the hhemt reader checks the file
+	/// size against node_trace_record_bytes.
+	static inline std::size_t node_trace_record_bytes(int n) { return 24 + 152 * (std::size_t)n; }
+
+	/// One swmm_node_trace.bin record from one routing step of swmm_getNodeTrace's output:
+	/// step points at {t_end, dt, trials, 0} then n x 20 doubles (branch, flags, 18 values).
+	static inline std::vector<char> encode_node_trace_record(const double* step, int n)
+	{
+		std::vector<char> b;
+		b.reserve(node_trace_record_bytes(n));
+		const int32_t trials = (int32_t)step[2];
+		const int32_t reserved = 0;
+		step_diag_put(b, &step[0], 8);
+		step_diag_put(b, &step[1], 8);
+		step_diag_put(b, &trials, 4);
+		step_diag_put(b, &reserved, 4);
+		for (int k = 0; k < n; ++k)
+		{
+			const double* r = step + SWMM_NODE_TRACE_HEADER_VALUES + (std::size_t)k * SWMM_NODE_TRACE_NODE_VALUES;
+			const int32_t branch = (int32_t)r[0];
+			const int32_t flags = (int32_t)r[1];
+			step_diag_put(b, &branch, 4);
+			step_diag_put(b, &flags, 4);
+			step_diag_put(b, r + 2, 8 * 18);
+		}
+		return b;
+	}
 
 	/// A sidecar: one name per line, UTF-8, no header (swmm_node_diag.nodes,
 	/// swmm_link_flow_diag.links).
@@ -1725,7 +1921,7 @@ namespace SWMM_triton
 
 		/// True when this TRITON step stepped SWMM and a T1 file is declared: the one
 		/// condition the per-step T1 row of triton.h opens its DIAG_TIME bracket on.
-		bool step_diag_due() const { return (step_diag_active_ || substep_diag_active_ || sd_vol_) && stepped_this_step; }
+		bool step_diag_due() const { return (step_diag_active_ || substep_diag_active_ || sd_vol_ || sd_trace_) && stepped_this_step; }
 
 		/// True when the T1b interval file is declared (the print-instant row's condition).
 		bool node_path3_enabled() const { return sd_b_; }
@@ -1784,6 +1980,35 @@ namespace SWMM_triton
 		/// the sums. The print-instant row calls it every print instant; with only_if_pending a
 		/// final partial interval with no SWMM step in it writes nothing (the end-of-run row).
 		void write_node_volume_interval(double t_end, bool only_if_pending = false);
+
+		/// Declares swmm_node_trace.bin (cfg swmm_diag_node_trace) and hands the engine the traced
+		/// node list. nodes_key is a path to a file of node names, one per line, in the order the
+		/// records list them. Runs once per process beside declare_node_volume, for the same reason.
+		/// With an empty key it declares nothing.
+		void declare_node_trace(const std::string& nodes_key);
+
+		/// True when swmm_node_trace.bin is declared.
+		bool node_trace_enabled() const { return sd_trace_; }
+
+		/// Reads the engine's node trace for the step that just returned and appends one record
+		/// per routing step it ran. Called by capture_step_diag.
+		void capture_node_trace_step();
+
+		/// Declares swmm_conduit_attribution.bin (cfg swmm_diag_conduit_attribution) and switches
+		/// the engine's per-conduit attribution capture on. Runs once per process beside
+		/// declare_node_volume, for the same reason. With `on` false it declares nothing.
+		void declare_conduit_attribution(bool on);
+
+		/// True when swmm_conduit_attribution.bin is declared.
+		bool conduit_attribution_enabled() const { return sd_ca_; }
+
+		/// Reads the engine's attribution getters for the step that just returned and adds it to
+		/// the interval. Called by capture_step_diag.
+		void capture_conduit_attribution_step();
+
+		/// Writes the swmm_conduit_attribution.bin record of the interval ending at t_end; with
+		/// only_if_pending a final partial interval with no SWMM step in it writes nothing.
+		void write_conduit_attribution_interval(double t_end, bool only_if_pending = false);
 
 		// --- driven-stage open-water outfalls (cfg swmm_driven_outfalls) ------------
 		// The list and the per-step state are in `driven`; every method below does
@@ -1948,6 +2173,22 @@ namespace SWMM_triton
 		/// the value the run started with, as for swmm_book_surface_flood.
 		int coupled_stock_ponding = 0;
 
+		/// cfg swmm_test_ponded_state_consistent, swmm_test_store_drop_booked,
+		/// swmm_test_min_surfarea_off and swmm_test_relaxation_converged (each 0 or 1), set by
+		/// triton.h before initialize. M4 test switches, each changing one term of the engine's
+		/// setNodeDepth or getFloodedDepth; handed to the engine by init_swmm beside the ponding
+		/// rule. All 0 reproduces the previous landing bitwise. Not written to the side-file
+		/// header: a resume must use the values the run started with.
+		int coupled_test_ponded_state_consistent = 0;
+		int coupled_test_store_drop_booked = 0;
+		int coupled_test_min_surfarea_off = 0;
+		int coupled_test_relaxation_converged = 0;
+
+		/// Every coupled node's manhole diameter (m), in global-index order, on every rank. Kept
+		/// by process_swmm_node_locations, which narrows `diameter` to this rank's nodes; init_swmm
+		/// forms A_eff = pi d^2 / 4 from it for the engine.
+		std::vector<value_t> global_manhole_diameter;
+
 		/// True when SWMM stepped in the current TRITON step. It is true on every
 		/// step at the defaults (the initial value is never changed there); only the
 		/// interval/lag block of triton.h sets it false, on a step it skips SWMM. A
@@ -2039,6 +2280,24 @@ namespace SWMM_triton
 		std::vector<double>      sd_vol_buf_;      ///< 5 values per non-outfall node, as the engine writes them
 		std::vector<int32_t>     sd_vol_branch_;   ///< 3 counts per non-outfall node, as the engine writes them
 		node_volume_interval_t   sd_vol_interval_; ///< node volume sums since the last print instant
+		std::vector<double>      sd_vol_terms_;    ///< 6 values per non-outfall node, as the engine writes them
+
+		/// Conduit attribution capture state (rank 0). cf_conduit_attr_ is
+		/// swmm_conduit_attribution.bin and sd_ca_ is true when it is declared; the buffers take
+		/// the engine's snapshot and per-step sums (3 values per attributed conduit).
+		diag_log::capture_file   cf_conduit_attr_;
+		bool                     sd_ca_ = false;
+		std::vector<double>      sd_ca_snap_;
+		std::vector<double>      sd_ca_att_;
+		conduit_attribution_interval_t sd_ca_interval_;
+
+		/// Node trace state (rank 0). cf_node_trace_ is swmm_node_trace.bin and sd_trace_ is true
+		/// when it is declared; sd_trace_n_ is the traced node count and sd_trace_buf_ takes the
+		/// engine's records for one swmm_step.
+		diag_log::capture_file   cf_node_trace_;
+		bool                     sd_trace_ = false;
+		int                      sd_trace_n_ = 0;
+		std::vector<double>      sd_trace_buf_;
 		std::vector<int>     sd_link_idx_;         ///< SWMM link index of each T1d column
 		std::vector<double>  sd_link_flow_;        ///< T1d flows of the step just read, in cfs
 
@@ -2325,6 +2584,7 @@ namespace SWMM_triton
 		std::vector<value_t> global_max_depth = max_depth;
 		std::vector<value_t> global_loss = loss;
 		std::vector<value_t> global_diameter = diameter;
+		global_manhole_diameter = diameter;
 
 
 		x.resize(0);
@@ -2682,6 +2942,34 @@ namespace SWMM_triton
 			swmm_setCoupledSubstep(coupled_substep);
 			swmm_setSurfaceFloodBooking(coupled_book_surface_flood);
 			swmm_setStockPonding(coupled_stock_ponding);
+			// The M4 test switches and A_eff = pi d^2 / 4 per coupling node, from the manhole
+			// diameters read above (swmm_manhole_table or the constant), at the same point.
+			// A_eff is read by the engine only under swmm_test_ponded_state_consistent.
+			if (swmm_setTestSwitches(coupled_test_ponded_state_consistent, coupled_test_store_drop_booked,
+			                         coupled_test_min_surfarea_off, coupled_test_relaxation_converged) != 0) {
+				std::cerr << ERROR "SWMM refused the swmm_test_* switches." << std::endl;
+				MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+			}
+			{
+				std::vector<int> a_eff_node;
+				std::vector<double> a_eff_m2;
+				for (int i = 0; i < global_num_of_swmm_links; i++) {
+					const double d = static_cast<double>(global_manhole_diameter[i]);
+					if (!(d > 0.0)) continue;
+					a_eff_node.push_back(swmm_index[i]);
+					a_eff_m2.push_back(0.25 * 3.14159265358979323846 * d * d);
+				}
+				if (coupled_test_ponded_state_consistent != 0 &&
+				    (int)a_eff_node.size() != global_num_of_swmm_links) {
+					std::cerr << ERROR "swmm_test_ponded_state_consistent needs a manhole diameter above zero "
+					          << "at every coupling node." << std::endl;
+					MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+				}
+				if (swmm_setNodeEffectiveArea(a_eff_node.data(), a_eff_m2.data(), (int)a_eff_node.size()) != 0) {
+					std::cerr << ERROR "SWMM refused the coupling nodes' effective ponded areas." << std::endl;
+					MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+				}
+			}
 
 			// The driven outfalls' links, tracked for their volume over the sub-steps of each
 			// step (swmm_substep=1 with a driven list only), at the same point: log_driven_flows
@@ -3169,6 +3457,8 @@ namespace SWMM_triton
 			cf_substep_node_p3_.append(rec.data(), rec.size());
 		}
 		capture_node_volume_step();
+		capture_node_trace_step();
+		capture_conduit_attribution_step();
 	}
 
 	void swmm_triton::declare_substep_diag(bool on, const std::string& nodes_key)
@@ -3268,6 +3558,7 @@ namespace SWMM_triton
 		                               diag_log::fixed_record_reader(node_volume_record_bytes(n)));
 		diag_files.push_back(&cf_node_volume_);
 		sd_vol_buf_.assign(5 * (std::size_t)n, 0.0);
+		sd_vol_terms_.assign(6 * (std::size_t)n, 0.0);
 		sd_vol_branch_.assign(3 * (std::size_t)n, 0);
 		sd_vol_interval_.reset(n);
 		sd_vol_ = true;
@@ -3286,7 +3577,11 @@ namespace SWMM_triton
 		if (c < 0) std::fill(sd_vol_branch_.begin(), sd_vol_branch_.end(), 0);
 		else if (c != n)
 			diag_log::fatal("swmm_getNodeVolumeBranches wrote " + std::to_string(c) + " of " + std::to_string(n) + " nodes");
-		sd_vol_interval_.add_step(sd_vol_buf_.data(), sd_vol_branch_.data());
+		const int tw = swmm_getNodeVolumeTerms(sd_vol_terms_.data(), (int)sd_vol_terms_.size());
+		if (tw < 0) std::fill(sd_vol_terms_.begin(), sd_vol_terms_.end(), 0.0);
+		else if (tw != n)
+			diag_log::fatal("swmm_getNodeVolumeTerms wrote " + std::to_string(tw) + " of " + std::to_string(n) + " nodes");
+		sd_vol_interval_.add_step(sd_vol_buf_.data(), sd_vol_terms_.data(), sd_vol_branch_.data());
 	}
 
 	void swmm_triton::write_node_volume_interval(double t_end, bool only_if_pending)
@@ -3295,6 +3590,111 @@ namespace SWMM_triton
 		if (only_if_pending && sd_vol_interval_.steps == 0) return;
 		const std::vector<char> rec = sd_vol_interval_.take(t_end);
 		cf_node_volume_.append(rec.data(), rec.size());
+	}
+
+	void swmm_triton::declare_node_trace(const std::string& nodes_key)
+	{
+		if (rank_ != 0 || nodes_key.empty()) return;
+		std::ifstream in(nodes_key);
+		if (!in.is_open()) diag_log::fatal("could not open the swmm_diag_node_trace list " + nodes_key);
+		std::vector<std::string> listed;
+		std::vector<int> lines;
+		read_coupling_list(in, listed, lines);
+		if (listed.empty()) diag_log::fatal("the swmm_diag_node_trace list names no node");
+		const std::pair<int, int> rep = find_repeated_name(listed);
+		if (rep.first >= 0)
+			diag_log::fatal("swmm_diag_node_trace names \"" + listed[rep.second] + "\" twice");
+		const std::vector<std::string> all = swmm_object_names(swmm_NODE, false);
+		std::vector<int> index;
+		std::vector<std::string> picked;
+		for (const std::string& name : listed)
+		{
+			int found = -1;
+			for (std::size_t j = 0; j < all.size(); ++j)
+				if (swmm_upper(all[j]) == swmm_upper(name)) { found = (int)j; break; }
+			if (found < 0 || (int)swmm_getValue(swmm_NODE_TYPE, found) == swmm_OUTFALL)
+				diag_log::fatal("swmm_diag_node_trace names \"" + name + "\", which is not a non-outfall node of the SWMM model");
+			index.push_back(found);
+			picked.push_back(all[(std::size_t)found]);
+		}
+		// The names beside the bin, written on every process start: their bytes are a function of
+		// the list and the model, so a resume leaves them equal.
+		write_diag_sidecar(capture_dir_ + "swmm_node_trace.nodes", format_name_list(picked));
+		sd_trace_n_ = (int)picked.size();
+		cf_node_trace_.declare_binary(capture_dir_ + "swmm_node_trace.bin", diag_log::MAGIC_SWMM_NODE_TRACE, sd_trace_n_,
+		                              diag_log::fixed_record_reader(node_trace_record_bytes(sd_trace_n_)));
+		diag_files.push_back(&cf_node_trace_);
+		sd_trace_ = true;
+		if (swmm_setNodeTrace(index.data(), sd_trace_n_) != 0) diag_log::fatal("swmm_setNodeTrace refused its list");
+	}
+
+	void swmm_triton::capture_node_trace_step()
+	{
+		if (rank_ != 0 || !sd_trace_) return;
+		const int steps = swmm_getNodeTraceSteps();
+		if (steps < 0) diag_log::fatal("swmm_getNodeTraceSteps reports no trace configured");
+		if (steps == 0) return;   // no dynamic wave solution in this step: no record
+		const std::size_t stride = SWMM_NODE_TRACE_HEADER_VALUES + (std::size_t)sd_trace_n_ * SWMM_NODE_TRACE_NODE_VALUES;
+		sd_trace_buf_.resize((std::size_t)steps * stride);
+		const int w = swmm_getNodeTrace(sd_trace_buf_.data(), (int)sd_trace_buf_.size());
+		if (w != steps)
+			diag_log::fatal("swmm_getNodeTrace wrote " + std::to_string(w) + " of " + std::to_string(steps) + " routing steps");
+		for (int s = 0; s < steps; ++s)
+		{
+			const std::vector<char> rec = encode_node_trace_record(sd_trace_buf_.data() + (std::size_t)s * stride, sd_trace_n_);
+			cf_node_trace_.append(rec.data(), rec.size());
+		}
+	}
+
+	void swmm_triton::declare_conduit_attribution(bool on)
+	{
+		if (rank_ != 0 || !on) return;
+		if (swmm_setConduitAttribution(1) != 0) diag_log::fatal("swmm_setConduitAttribution refused its argument");
+		const int m = swmm_getConduitCount();
+		if (m <= 0)
+			diag_log::fatal("swmm_diag_conduit_attribution=1 but the SWMM model lists no conduit to capture");
+		std::vector<int> link_index((std::size_t)m);
+		if (swmm_getConduitLinks(link_index.data(), m) != m)
+			diag_log::fatal("swmm_getConduitLinks did not write " + std::to_string(m) + " conduits");
+		std::vector<std::string> names;
+		char buf[1024];
+		for (const int li : link_index)
+		{
+			buf[0] = '\0';
+			swmm_getName(swmm_LINK, li, buf, (int)sizeof(buf));
+			names.emplace_back(buf);
+		}
+		write_diag_sidecar(capture_dir_ + "swmm_conduit_attribution.links", format_name_list(names));
+		cf_conduit_attr_.declare_binary(capture_dir_ + "swmm_conduit_attribution.bin", diag_log::MAGIC_SWMM_CONDUIT_ATTRIBUTION, m,
+		                                diag_log::fixed_record_reader(conduit_attribution_record_bytes(m)));
+		diag_files.push_back(&cf_conduit_attr_);
+		sd_ca_snap_.assign(3 * (std::size_t)m, 0.0);
+		sd_ca_att_.assign(3 * (std::size_t)m, 0.0);
+		sd_ca_interval_.reset(m);
+		sd_ca_ = true;
+	}
+
+	void swmm_triton::capture_conduit_attribution_step()
+	{
+		if (rank_ != 0 || !sd_ca_) return;
+		const int m = sd_ca_interval_.m;
+		const int s = swmm_getConduitSnapshot(sd_ca_snap_.data(), (int)sd_ca_snap_.size());
+		if (s >= 0 && s != m)
+			diag_log::fatal("swmm_getConduitSnapshot wrote " + std::to_string(s) + " of " + std::to_string(m) + " conduits");
+		const int w = swmm_getConduitAttribution(sd_ca_att_.data(), (int)sd_ca_att_.size());
+		if (w < 0) std::fill(sd_ca_att_.begin(), sd_ca_att_.end(), 0.0);   // no dynamic wave solution: zero by contract
+		else if (w != m)
+			diag_log::fatal("swmm_getConduitAttribution wrote " + std::to_string(w) + " of " + std::to_string(m) + " conduits");
+		const int r = swmm_getConduitSteps();
+		sd_ca_interval_.add_step(s >= 0 ? sd_ca_snap_.data() : nullptr, sd_ca_att_.data(), r > 0 ? r : 0);
+	}
+
+	void swmm_triton::write_conduit_attribution_interval(double t_end, bool only_if_pending)
+	{
+		if (rank_ != 0 || !sd_ca_) return;
+		if (only_if_pending && sd_ca_interval_.steps == 0) return;
+		const std::vector<char> rec = sd_ca_interval_.take(t_end);
+		cf_conduit_attr_.append(rec.data(), rec.size());
 	}
 
 

@@ -206,15 +206,50 @@ namespace ConfigUtils
 		std::string
 		swmm_diag_substep_nodes;
 
-		/**< Per-node volume capture (rank 0): 1 writes swmm_node_volume.bin, one record
+		/**< Per-node volume capture (rank 0): 1 writes swmm_node_volume.bin (DNV2), one record
 		*   per print interval and one row per non-outfall node: the net inflow volume,
 		*   the node volume change, the link-attributed storage, the gross inflow and
-		*   outflow volumes (all ft3, summed over the interval's routing steps) and the
-		*   counts of steps that took the normal, surcharged and flooded branches. 0
-		*   (absent key) writes no file, and the routing path then executes no statement
-		*   of the capture. Additive. */
+		*   outflow volumes, the flooding outflow volume booked as system outflow, the
+		*   store released by the non-flooded branch, the volume created by the flooded
+		*   branch and the positive link, lateral and exchange component volumes (all ft3,
+		*   summed over the interval's routing steps) and the counts of steps that took
+		*   the normal, surcharged and flooded branches. 0 (absent key) writes no file,
+		*   and the routing path then executes no statement of the capture. Additive. */
 		int
 		swmm_diag_node_volume;
+
+		/**< Per-conduit attribution capture (rank 0): 1 writes swmm_conduit_attribution.bin
+		*   (DCA1) and swmm_conduit_attribution.links, one record per print interval and one
+		*   row per true conduit: snapshots of its volume and of each end's half-volume at the
+		*   interval's start and end, the depth change times surface area attributed to each
+		*   end, and the absolute throughput (all ft3). 0 (absent key) writes no file, and the
+		*   routing path then executes no statement of the capture. Additive. */
+		int
+		swmm_diag_conduit_attribution;
+
+		/**< Per-node trace (rank 0): a path to a file of SWMM node names, one per line, writes
+		*   swmm_node_trace.bin and swmm_node_trace.nodes: for those nodes only, one record per
+		*   routing step (per sub-step when sub-stepping) holding the terms of the step's last
+		*   trial and its clamp flags. Names an outfall or a repeated node: refused. Empty
+		*   (absent key) writes no file, and the routing path then executes no statement of the
+		*   capture. Additive. */
+		std::string
+		swmm_diag_node_trace;
+
+		/**< M4 test switches (coupled model only), each 0 (absent key) or 1; any other value
+		*   stops the run at startup. Each changes one term of the SWMM engine's setNodeDepth or
+		*   getFloodedDepth, for diagnosis only: swmm_test_ponded_state_consistent (a forced-ponded
+		*   coupling node's ponded depth = full depth + V_p / A_eff, A_eff = pi d^2 / 4 from its
+		*   manhole diameter), swmm_test_store_drop_booked (a ponded node's store drop leaves as a
+		*   booked overflow), swmm_test_min_surfarea_off (the MinSurfArea floor is off where the
+		*   link area is positive) and swmm_test_relaxation_converged (no under-relaxation of the
+		*   depth estimate). All 0 reproduces the previous build bitwise. A resume must use the
+		*   values the run started with. */
+		int
+		swmm_test_ponded_state_consistent,
+		swmm_test_store_drop_booked,
+		swmm_test_min_surfarea_off,
+		swmm_test_relaxation_converged;
 #endif
 
 		/**< Surface diagnostics captures (diagnostics.h). Each is off unless its key is 1;
@@ -686,6 +721,12 @@ namespace ConfigUtils
 		arglist.swmm_diag_substeps = atoi((argsd("swmm_diag_substeps", argmap, "0")).c_str());
 		arglist.swmm_diag_substep_nodes = argsd("swmm_diag_substep_nodes", argmap, "");
 		arglist.swmm_diag_node_volume = atoi((argsd("swmm_diag_node_volume", argmap, "0")).c_str());
+		arglist.swmm_diag_node_trace = argsd("swmm_diag_node_trace", argmap, "");
+		arglist.swmm_diag_conduit_attribution = atoi((argsd("swmm_diag_conduit_attribution", argmap, "0")).c_str());
+		arglist.swmm_test_ponded_state_consistent = atoi((argsd("swmm_test_ponded_state_consistent", argmap, "0")).c_str());
+		arglist.swmm_test_store_drop_booked = atoi((argsd("swmm_test_store_drop_booked", argmap, "0")).c_str());
+		arglist.swmm_test_min_surfarea_off = atoi((argsd("swmm_test_min_surfarea_off", argmap, "0")).c_str());
+		arglist.swmm_test_relaxation_converged = atoi((argsd("swmm_test_relaxation_converged", argmap, "0")).c_str());
 #endif
 
 		arglist.diag_dt_limiter = atoi((argsd("diag_dt_limiter", argmap, "0")).c_str());

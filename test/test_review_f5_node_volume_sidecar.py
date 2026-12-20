@@ -51,7 +51,7 @@ def defect(capture_dir):
 
 def _capture(tmp, names):
     d = Path(tmp)
-    (d / BIN).write_bytes(struct.pack("<4i", 0x444E5631, 1, 8, len(names)))
+    (d / BIN).write_bytes(struct.pack("<4i", 0x444E5632, 1, 8, len(names)))
     return d
 
 

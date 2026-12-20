@@ -991,6 +991,7 @@ void removeOutflows(double tStep)
         if ( q > 0.0 )
         {
             massbal_addOutflowFlow(q, isFlooded);
+            if ( isFlooded ) dynwave_addNodeLostVolume(i, q * tStep);   //TRITON
             for ( p = 0; p < Nobjects[POLLUT]; p++ )
             {
                 w = q * Node[i].newQual[p];

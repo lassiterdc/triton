@@ -522,7 +522,8 @@ def test_each_arm_changes_only_its_named_input():
     stages = read_stages(run["stage"])
 
     four, four_rpt = run_driver(run, "substep4")
-    assert other_meta(four, {"arm"}) == other_meta(base, {"arm"})
+    assert other_meta(four, {"arm", "substeps"}) == other_meta(base, {"arm", "substeps"})
+    assert base["meta"]["substeps"] == "1" and four["meta"]["substeps"] == "4"
     assert four["E"].keys() == base["E"].keys()
     for rec in base["E"]:
         for s in base["E"][rec]:

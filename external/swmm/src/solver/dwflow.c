@@ -54,6 +54,21 @@ static double checkNormalFlow(int j, double q, double y1, double y2,
 
 //=============================================================================
 
+static double* EndAreaSink = NULL;           //TRITON: 3 per conduit sub-index: a1, a2, aMid of the last solve (NULL when off)
+
+void dwflow_setEndAreaSink(double* sink)     //TRITON
+//
+//  Input:   sink = 3 doubles per conduit sub-index, or NULL
+//  Output:  none
+//  Purpose: where dwflow_findConduitFlow records the end areas and the mid area
+//           it solved with, for the conduit attribution capture. Capture only.
+//
+{
+    EndAreaSink = sink;
+}
+
+//=============================================================================
+
 void  dwflow_findConduitFlow(int j, int steps, double omega, double dt)
 //
 //  Input:   j        = link index
@@ -168,6 +183,12 @@ void  dwflow_findConduitFlow(int j, int steps, double omega, double dt)
          isClosed ||
          aMid <= FUDGE )
     {
+        if ( EndAreaSink )                                                //TRITON
+        {
+            EndAreaSink[3 * k] = a1;
+            EndAreaSink[3 * k + 1] = a2;
+            EndAreaSink[3 * k + 2] = aMid;
+        }
         Conduit[k].a1 = 0.5 * (a1 + a2);
         Conduit[k].q1 = 0.0;;
         Conduit[k].q2 = 0.0;
@@ -281,6 +302,12 @@ void  dwflow_findConduitFlow(int j, int steps, double omega, double dt)
     if( q < -FUDGE && Node[n2].newDepth <= FUDGE ) q = -FUDGE;
 
     // --- save new values of area, flow, depth, & volume
+    if ( EndAreaSink )                                                    //TRITON
+    {
+        EndAreaSink[3 * k] = a1;
+        EndAreaSink[3 * k + 1] = a2;
+        EndAreaSink[3 * k + 2] = aMid;
+    }
     Conduit[k].a1 = aMid;
     Conduit[k].q1 = q;
     Conduit[k].q2 = q;
