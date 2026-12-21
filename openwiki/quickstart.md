@@ -5,7 +5,7 @@ description: Build and launch the surface-model sample, find its outputs, and ch
 tags: [quickstart, navigation, build, simulation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-16T06:14:01.826Z
+    at: 2026-12-21T05:00:50.446Z
 sources:
   - id: openwiki-source-ed77bc20b48d193bace3dde6
     resource: repo://.gitmodules
@@ -29,6 +29,8 @@ sources:
     resource: repo://src/main.cpp
   - id: openwiki-source-fbe082bc4fe57162918ea012
     resource: repo://src/output.h
+  - id: openwiki-source-c26b636827b23cd5791d2bcb
+    resource: repo://src/swmm_triton.h
   - id: openwiki-source-5e2a25d978c214969fec8491
     resource: repo://src/triton.h
   - id: openwiki-source-4b8e7dce368774e92d99ea30
@@ -41,6 +43,8 @@ sources:
     resource: repo://test/openloop/build_openloop.sh
   - id: openwiki-source-1adc494107ee6d8144c823dd
     resource: repo://test/openloop/CMakeLists.txt
+  - id: openwiki-source-74660e0531d6a7e9a3a972d3
+    resource: repo://test/openloop/openloop_driver.c
   - id: openwiki-source-bdbd350f7b09dfbcb292e92a
     resource: repo://test/paraboloid.cfg
   - id: openwiki-source-2ff5c82977367a514db8da9b
@@ -51,7 +55,7 @@ sources:
     resource: repo://test/test_review_f3_openloop.py
   - id: openwiki-source-7854ec20a28418076ba4d440
     resource: repo://test/test_review_f5_openloop_capture.py
-generated: { by: "omp", at: "2026-12-16T06:14:01.826Z" }
+generated: { by: "omp", at: "2026-12-21T05:00:50.446Z" }
 ---
 
 # Quickstart and task routing
@@ -145,8 +149,11 @@ For a standalone fork build with provenance, run `bash test/openloop/build_openl
 | Choose `swmm_coupling_interval` and `swmm_coupling_lag`; understand when they drain | [Gather, step, scatter, enforce](integrations/swmm-coupling.md#gather-step-scatter-enforce) |
 | Enable `swmm_substep` or `swmm_book_surface_flood` (both default off) | [Engine routing substeps, flood accounting, and ponding](integrations/swmm-coupling.md#engine-routing-substeps-flood-accounting-and-ponding) |
 | Select stock ponding instead of the fork default (`swmm_stock_ponding=1`, default `0`) | [Coupled model and optional captures](workflows/configuration-and-inputs.md#coupled-model-and-optional-captures) |
+| Test changes to ponded storage, store-drop booking, minimum area or depth relaxation | [Experimental hydraulic switches](workflows/configuration-and-inputs.md#experimental-hydraulic-switches) |
 | Decode DSP1/DSP2 or interpret booked flooding in the SWMM report | [Optional diagnostic captures](workflows/outputs-and-diagnostics.md#optional-diagnostic-captures) and [SWMM report and replay artifacts](workflows/outputs-and-diagnostics.md#swmm-report-and-replay-artifacts) |
-| Decode DSS1 substeps, DSN1 node path-3 sums or DNV1 node-volume intervals | [Substep and node-volume records](workflows/outputs-and-diagnostics.md#substep-and-node-volume-records) |
+| Decode DSS1 routing substeps or DSN1 node path-3 sums | [Substep, node and conduit records](workflows/outputs-and-diagnostics.md#substep-node-and-conduit-records) |
+| Measure per-node volumes and branch counts over print intervals (`swmm_diag_node_volume=1`, DNV2) | [Substep, node and conduit records](workflows/outputs-and-diagnostics.md#substep-node-and-conduit-records) |
+| Inspect the last routing trial for selected nodes (`swmm_diag_node_trace=<list>`, DNT1) or conduit storage and attribution over print intervals (`swmm_diag_conduit_attribution=1`, DCA1) | [Substep, node and conduit records](workflows/outputs-and-diagnostics.md#substep-node-and-conduit-records) |
 | Verify or decode the clean-start `EHC1` exchange-hold capture | [Regression, coupling, and resume verification](testing/regression-and-resume.md) and [Pre-exchange depth records](workflows/outputs-and-diagnostics.md#pre-exchange-depth-records) |
 | Set per-node manhole parameters or use DEM rims with node exemptions | [Grid placement, units, and rims](integrations/swmm-coupling.md#grid-placement-units-and-rims) |
 | Configure driven fixed-stage outfalls and interpret backflow | [Driven fixed-stage outfalls](integrations/swmm-coupling.md#driven-fixed-stage-outfalls) |
@@ -155,6 +162,8 @@ For a standalone fork build with provenance, run `bash test/openloop/build_openl
 | Choose/run CTest or standalone coupled resume checks | [Regression, coupling, and resume verification](testing/regression-and-resume.md) |
 | Compare capture-on and capture-off runs, or verify a hydraulic coupling option | [Diagnostics neutrality and differential verification](testing/diagnostics-neutrality.md) |
 | Compare SWMM engine settings on fixed exchange/stage inputs or qualify a stock calibration build | [SWMM open-loop verification and stock calibration](testing/swmm-open-loop-and-calibration.md) |
+| Compare the timing of exchange on fixed replay inputs: reorder exchange volumes within print windows without moving durations or stages | [Fix the exchange and stage history](testing/swmm-open-loop-and-calibration.md#fix-the-exchange-and-stage-history) |
+| Check applied exchange rates by advancing engine call and directional volumes by print window (DEA1) | [Interpret the captures](testing/swmm-open-loop-and-calibration.md#interpret-the-captures) |
 | Extend field discovery, triage inventory differences or verify serializer coverage | [Snapshot inventory and closure checks](testing/snapshot-inventory.md) |
 
 ## Optional modes and operational cautions
@@ -175,3 +184,5 @@ For a standalone fork build with provenance, run `bash test/openloop/build_openl
 - `src/config_utils.h:669-679`, `test/coupled_resume_suite.sh:401-434`: coupling option defaults and substep resume coverage.
 - `CMakeLists.txt:102-107`, `test/CMakeLists.txt:93-110`, `test/exchange_hold_capture_suite.sh:213-237`: coupled CTest and open-loop target registration, and one- and two-rank exchange-hold checks.
 - `test/openloop/CMakeLists.txt:1-11`, `test/openloop/build_openloop.sh:20-70`, `test/stock_capture/README.md:9-24`: direct SWMM linkage, the standalone receipt build, and the separate stock calibration builds.
+- `src/config_utils.h:209-237,723-725`, `src/swmm_triton.h:1151-1159,1269-1275,1390-1397`: coupled node-volume, node-trace and conduit-attribution captures.
+- `test/openloop/openloop_driver.c:85-111,785-819,1040-1084`: exchange timing controls and applied-exchange capture.

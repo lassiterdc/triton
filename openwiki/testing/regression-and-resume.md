@@ -5,7 +5,7 @@ description: Build gates, fixture ordering, focused CTest entrypoints, and stand
 tags: [testing, ctest, swmm, restart]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-16T06:14:01.826Z
+    at: 2026-12-21T05:00:50.446Z
 sources:
   - id: openwiki-source-8a69e9dd86720528c61788e4
     resource: repo://cmake/util.cmake
@@ -43,6 +43,14 @@ sources:
     resource: repo://test/test_review_f5_openloop_capture.py
   - id: openwiki-source-515a55153a80fb0cc7210f0e
     resource: repo://test/test_review_f6_exchange_hold.py
+  - id: openwiki-source-eec9b3d4836e8ca45af7d058
+    resource: repo://test/test_review_m1_node_trace.py
+  - id: openwiki-source-c6edff1e573ed2d8c4ea2a5e
+    resource: repo://test/test_review_m2_volume_v2.py
+  - id: openwiki-source-dabb28f368ed3b144d31e1fc
+    resource: repo://test/test_review_m4_switches.py
+  - id: openwiki-source-00c169c56c46da8a747a8958
+    resource: repo://test/test_review_m5_m6_openloop.py
   - id: openwiki-source-c0c9e3840da0f06d67f05b32
     resource: repo://test/test_swmm_guard_predicate_closure.py
   - id: openwiki-source-067d862a7f99c83abd27847f
@@ -57,7 +65,7 @@ sources:
     resource: repo://test/unit/test_quality_resume.py
   - id: openwiki-source-56d2799c89ed33060f1c34bf
     resource: repo://test/unit/test_zero_node_refusal.py
-generated: { by: "omp", at: "2026-12-16T06:14:01.826Z" }
+generated: { by: "omp", at: "2026-12-21T05:00:50.446Z" }
 ---
 
 # Regression, coupling, and resume verification
@@ -155,10 +163,21 @@ The substep and booking review scripts are standalone, not CTest entries:
 - `python3 test/substep_source_check.py .` checks source predicates for the routing guard and legacy off path, step division and final clock landing, capture guards, and file-format selection. It first checks that deliberately broken source text trips the predicates. No build is required.
 - `python3 test/review_1a1_substep.py` and `python3 test/review_1b1_booking.py` build small SWMM-only drivers with GCC and use Git for the baseline engine. They exercise exchanges, reporting, and deliberately changed engine builds without MPI, Kokkos, or a TRITON executable. The booking reviewer also feeds synthetic outputs to the N17 comparator; those checks distinguish an allowed change in printed Continuity Error from missing fields, incorrect booking, and altered node output.
 
-With `BUILD_TESTS=ON` and `TRITON_ENABLE_SWMM`, the test tree also builds `openloop_driver`. That target links `swmm5` and `m`, not the TRITON host, MPI, or Kokkos. Its two review scripts are **not** CTest entries: run `python3 test/test_review_f3_openloop.py` for the recorded series and input-isolation oracle, and `python3 test/test_review_f5_openloop_capture.py` for step and node-volume capture parity and rejection controls. They build against the fork's SWMM library using `cc` and CMake and use synthetic recorder harnesses, not outputs from a coupled TRITON run. See [SWMM open-loop and calibration](swmm-open-loop-and-calibration.md).
+With `BUILD_TESTS=ON` and `TRITON_ENABLE_SWMM`, the test tree also builds `openloop_driver`. That target links `swmm5` and `m`, not the TRITON host, MPI, or Kokkos. The F3 and F5 open-loop reviews are not CTest entries: run `python3 test/test_review_f3_openloop.py` for the recorded series and input-isolation oracle, and `python3 test/test_review_f5_openloop_capture.py` for step and node-volume capture parity and rejection controls. They build against the fork's SWMM library using `cc` and CMake and use synthetic recorder harnesses, not outputs from a coupled TRITON run. See [SWMM open-loop and calibration](swmm-open-loop-and-calibration.md).
 
-- `python3 test/test_review_f5_node_volume_sidecar.py` builds and runs the open-loop driver (`cc` and CMake) and checks that `swmm_node_volume.nodes` has as many nonblank names as the binary header's item count. Missing and short lists are rejection controls. Set `TRITON_CAPTURE_DIR` to a real coupled capture directory to check that output too; when unset, the coupled-output leg is skipped, even if the script prints an overall pass.
+- `python3 test/test_review_f5_node_volume_sidecar.py` requires open-loop output and compares the number of nonblank lines in `swmm_node_volume.nodes` with the fourth 32-bit field (item count) in the binary header. Missing and short lists are rejection controls; a matching list is a positive control. The predicate alone reports no defect if the binary is absent, so both output-bearing test legs separately require it. Set `TRITON_CAPTURE_DIR` to an existing capture directory from a real coupled run with `swmm_diag_node_volume=1`; the script checks that artifact without launching TRITON. When unset, the coupled-output leg is skipped even if the script prints an overall pass. This check does not verify the identities or ordering of the names. [Predicate and test legs](../../test/test_review_f5_node_volume_sidecar.py#L36-L91).
 - `python3 test/test_review_f6_exchange_hold.py` uses `g++`, `cc`, CMake, Git, and tar, but no MPI, Kokkos, or TRITON host build. It runs the extracted exchange kernel in a small harness, checks the file layout and startup predicates from source, and builds the open-loop driver to check receipt hashes and dirty-tree refusal. Those source and harness checks do not replace the coupled CTest run.
+
+### Focused engine and open-loop reviews
+
+These standalone reviews build SWMM and/or the open-loop driver without the MPI/Kokkos TRITON host. They do not establish coupled rank participation, restart ordering, or capture continuity across a TRITON checkpoint. Follow the scripts' Rivanna execution guidance for acceptance evidence.
+
+| Review | Choose it to check |
+|---|---|
+| [M1 node trace](../../test/test_review_m1_node_trace.py#L750-L870) | `DNT1` layout against engine getters, routing and substep clocks, clamp flags, trace-to-volume sums, and trace on/off neutrality. |
+| [M2 volume and conduit attribution](../../test/test_review_m2_volume_v2.py#L20-L59) | `DNV2` term identities, stock-ponding spill, and `DCA1` conduit-end attribution (including barrels and substeps); checks start/end continuity between adjacent open-loop intervals, not a coupled restart. |
+| [M4 hydraulic switches](../../test/test_review_m4_switches.py#L384-L471) | Each switch's last-trial trace relation and all-off comparisons against no setters and the preceding build. |
+| [M5/M6 open-loop arms](../../test/test_review_m5_m6_openloop.py#L20-L47) | `DEA1` applied exchange, window-local ordering with directional volumes preserved, equal subdivision, and unchanged driven stage series. |
 
 ## Standalone coupled-resume suite
 

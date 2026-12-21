@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:605e68b0741c1c3073f714e4f0f598f11514d8ea82be2d3dd570d643b8d76573",
+  "pageVersion": "sha256:156460ac0539b595339a055e4d1e6215a8df5358b9d6eacab14220755df8fea2",
   "claims": [
     {
       "id": "claim_19c00e434af84aaf99acbfb1fc18584c",
@@ -103,7 +103,7 @@
       "statement": "output_folder defaults to output; output dispatch writes selected ASCII/binary companions, ghost-ring side files, checkpoint cfg and working-directory cid, with observation, log and performance artifacts owned by separate writers.",
       "evidence": [
         {
-          "resource": "repo://src/config_utils.h#L712-L713",
+          "resource": "repo://src/config_utils.h#L753-L754",
           "version": "repo-lines-v1:sha256:48b5edb14e2857767c19b3214e0ca74dcebc4572e54a8570b062f73a38d426a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzdmNzYyOTg1OWNkOTUwYzg5ZjU0YmNhNTQ3NWFmYTA4NDEyYWY1ZDM2ZTYwMGU5ZTdlYmIzODJmMDBiMGUxZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdmMzdkNDBmYWYyYmU2ZTVhZTJiMWM0YjBkZmY5ZTQ2NGFmYWIyNDNmMDM3NmI4YzVkNGU2NjIwYjFkMDc2NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGZkNDZjZmI3MDc3NWUwYzM5ZmE5MjA2YzkyOGNkZDc4ODMyZDU2M2QzOTIwYjc2ODY4YTc5MjE1YTEyZTkxZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjFhYTYyZGNiNmI1MTU3OWE5MDQyNzExMThhN2NiN2EzZjVmMzJjMjljY2E0OGE2YjRjOTU1MWY2NDAxZDRmNyJ9"
         },
         {
@@ -141,11 +141,11 @@
           "version": "repo-lines-v1:sha256:9be5db0b6b83603f2aa81c01ae8aa16ce3ad0d0a386b104b5da23393c27ebc86:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhOGVjMzE3YjQzNmUwOTEwOGQxYjI3MDYwYWNlOWQ1NjU0OWM3NjgyNWQxMTQ0YjVlMzI5ZWJhOWEzNjZkMjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhYWE1MjlkNWRjOGM1ZTllNjgxZGJmMDI1ODBlNmYwYTI2M2Y1OTY5ZmFhY2UyZWJkZWFjMTE0Y2U3NzllNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkNWM1OTg2M2VmZTc3MDMzM2NiYmY5MjUxNTRmOTQ4ZjhhODBlZDVjYTFkNzljYTQ4MWQwYjAyMzk3YWJkZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE1MTRjZDY1ZDgxY2YzNzhiM2E3NDAwZjNhZTk3OGMyZTRmMzU4YTE4NjI0YmRmOTIzN2M0NzIwZTNiYTliYmUifQ"
         },
         {
-          "resource": "repo://src/triton.h#L2464-L2469",
+          "resource": "repo://src/triton.h#L2500-L2505",
           "version": "repo-lines-v1:sha256:2a97ee8c60290c60ee1449a12716cbb9ac25ada556fb766449d660ba3a693aaf:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmJhOTA1Y2Y0MmM2MmY5MzkxMzIyYjVmMmQ3ODczNzI2MGM1NjUyNDE4N2NiYzcyNzQyM2RlMDZjZGY5YzEyMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTFkZDA3Y2JjZDMzNjI4MDVlNDBiMzhmYzZlZjI4NmMzMmYzYmZiY2E4YzQwMjFiMzBiYTY3M2NhMTAyYjk2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2M1YjllNDQ5YjVhZGM2MDQzNTY2ZjljY2RlNDE4ZjBlOWVkZTliNWQ5OWVmNjg2Y2I5MDFhMGZlNzUzMDM0NiJ9"
         },
         {
-          "resource": "repo://src/triton.h#L2582-L2588",
+          "resource": "repo://src/triton.h#L2618-L2624",
           "version": "repo-lines-v1:sha256:d78e083b2d7a95ba47b24aa997af4825bed0470c69fb3554b4c5153c0e2b1a22:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjVlMjIwOGVlNWMyZmNmNGQ0OTZmM2FkOWIwNTg1ZjNmY2U0ZDBkOGRkNGE5ZjQxMDI1MDU3YTViZmUzZTY2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjdjZGE4MmRhNjA2MjM4ZTA1ZTYyMzk5NTY5YzVlZTAzOTkzNDE5NjQ4YWU1ZDQzYTJiZjhjZDYzNDdmODI2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjlmYzg2N2E4OWM3NDAzMjI5MDFlYjdiYmM3ZDU1ZmUxZTFiNTFlZjIwOGU1Yjg1MGYyZGM5NzUzNWY2MTEwYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjNjODQ0ZjFmZGE4MDgwNThmZmQ0YmVjOTdlODcxM2RjODMyOTIyYjRmNjdlMGI3YjdmOGFmNjM5ZDNiOTBlZSJ9"
         }
       ]
@@ -271,7 +271,7 @@
       "statement": "The swmm_substep and swmm_book_surface_flood options are disabled by default.",
       "evidence": [
         {
-          "resource": "repo://src/config_utils.h#L677-L681",
+          "resource": "repo://src/config_utils.h#L712-L716",
           "version": "repo-lines-v1:sha256:8d2b58f1d29d5d13383e25d4f75928cc66a3c9e294f2bfb46fe3cb6a3f8a1f0e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmI0ZTY4NGI4NzNkZDYwNGI3OGM4OTQ5ZmE4NDk5NjgyZDM5ZDdiZmE0MDZhNmYxZDc0MGY4M2RiYTVlN2M0YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDAwMzVkOGEzNGJjZTI1NzA5Mzc4ZmM0YWZkOTk5ODc1MTRkOTAyMDYzNjcyMjY1MzcwNTVlY2U0MmNiZjAyMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFiYThlYjNkMjNlMmIwNzliOTViODEyYjNjYThiNzQ0NWJmNTZlOTQ2YjdlNjA5NmI0NjljZWYwMjVmZGU2MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTQxMWVmZjk3ZjU2YjY4MWZkNjQ0ZDM0ODIyNDEzNDY3NjI3OWEzZDM4NTlkMDBlOTQ5MTYzNzE0ZTk3ZDA1YiJ9"
         }
       ]
@@ -281,7 +281,7 @@
       "statement": "Stock ponding is opt-in: swmm_stock_ponding=1 selects stock eligibility instead of the fork default.",
       "evidence": [
         {
-          "resource": "repo://src/config_utils.h#L681-L681",
+          "resource": "repo://src/config_utils.h#L716-L716",
           "version": "repo-lines-v1:sha256:d0035d8a34bce25709378fc4afd99987514d90206367226537055ece42cbf021:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDAwMzVkOGEzNGJjZTI1NzA5Mzc4ZmM0YWZkOTk5ODc1MTRkOTAyMDYzNjcyMjY1MzcwNTVlY2U0MmNiZjAyMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDAwMzVkOGEzNGJjZTI1NzA5Mzc4ZmM0YWZkOTk5ODc1MTRkOTAyMDYzNjcyMjY1MzcwNTVlY2U0MmNiZjAyMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjU4YmY1ODY1MDI5ZWQ1NGI1Njc0OTNkY2VhM2M1NTkyNDY5MDZhOThhNDk4ZWNlNDk3ZWIyMmY2N2Y5ZWQ1YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTQxMWVmZjk3ZjU2YjY4MWZkNjQ0ZDM0ODIyNDEzNDY3NjI3OWEzZDM4NTlkMDBlOTQ5MTYzNzE0ZTk3ZDA1YiJ9"
         },
         {
@@ -395,10 +395,94 @@
           "version": "repo-lines-v1:sha256:f1c68468ff74e8ed4b94aaf05460d5f2e259d10ec15f34d7321ebc52f5ef12e9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkMWYyMjc2Njc2ODNmZGYyMWM4M2UzZTEzY2QxNWNlMDE5ZmRkYzFhMGVkNmZiMDMyOWQ2ZWQ4OGNiNTVmNDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3YzhiMDUyM2IxZjgyZWY2NGUyN2U3YWE2NGUxNGM0NzQwNzNjZmZiNTgwOGM4YjJlNTgzZjc5ODVhZTY2NjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc0MjdhZWRmOThkZmEyZjc1Y2RjZTdlNmNiOTVkYzdjZTNkNjhmMjE5NmMzYzRjMDJjYTFiNzFlMGE3MTBiMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwNzAyNzRlNzUwNzE1N2VmOThlOTY5MDY1MzhkOWM1NDcxOGZkYTVhMDA0YjQwY2JmMGRjYTZjZGNiNmVhMjQifQ"
         }
       ]
+    },
+    {
+      "id": "claim_e99a995a777d44bf89118e1b1432cf03",
+      "statement": "In a coupled run, swmm_diag_node_volume=1 enables DNV2, accumulating node volumes and branch counts over each print interval for non-outfall nodes.",
+      "evidence": [
+        {
+          "resource": "repo://src/config_utils.h#L209-L219",
+          "version": "repo-lines-v1:sha256:026523d7897de8ad54947e8a934285419c959c0519d11e73c8964cc0d01cf83f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2ZTA5Njc3YmUxZjUyZTNiOGNiMmQ1ZGM5NWVkZGU5YzQxOGUzYTk5NTkyNTIwOTljMmNmZjNjYTgxMzA4OTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzY2VjMmI5NWVjMTVmZDVhMjA0MWIyNGEzOTkzNjI0NTAyZWEwNGZjNjlmODYxN2Q2MzA4N2E3MmU3OGEyNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0Y2U3NDVhMzczOWY1MmYxODIwZTBlOTcwZjZhMmM1YjdkOWE0MGI5NzA5YmMxZGJlYjk2OTViNGM0MTQ0ZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmNzlmNDAxM2ZiOWU4MWJkOTRhMmUwZTlhMDA0NGVlM2JhNDAxM2RkOTBiMzU0MWM2MmMzODU0ZTUxMjEzZTUifQ"
+        },
+        {
+          "resource": "repo://src/swmm_triton.h#L1151-L1158",
+          "version": "repo-lines-v1:sha256:c18637fe450ec05c518570267a85a2fba451d5a13e8e69e47b9c3b5349595574:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjdmZWM4ZjkyYjQ4NDM4NTMyM2JkMzJjODA0MTM1MTg0NmUxZDJjNDE3OGFiMDU1Y2ViNjgzNTc4ODYxNTZkZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQ3Y2E1ZTJlOGYzYWVmN2I3MDBkN2Y1MmU0MGFiNTIyNjBkOTEyYWFkNzU1MDNmODMwZjE3OWQ4MTQzZWQwZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGM4MGNkOGNiZjdmMzAxY2I4ZThkNTRhNjMyZTA3YzQ1MTY0MTlhOTEzZWRiYmM5NDhhZThlOWI5MTU3NDFhYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjRjMDExZjNkNDI3MDk3ODg3NDk0MTQxZDczMjhmY2Q5ZWFlNTM2ZTc1YmEzNzQ0MTdlMDY3NmFlNGJhNGY5MCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9ef7210f8b05446dba5ac09ebec432e2",
+      "statement": "In a coupled run, swmm_diag_node_trace selects nodes for DNT1, which records last-trial values for each routing step, including individual substeps.",
+      "evidence": [
+        {
+          "resource": "repo://src/config_utils.h#L230-L237",
+          "version": "repo-lines-v1:sha256:7e3d2452cefd4246224a5eb58136d96f979095b036e909d44a475714078376fb:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjU0ZDYxOTM3ZDJkNTA1MWE0YjIyYzJhN2NiMGY4Y2RjZmJiNGZlMTMzZDY0NTcxMzA5NTY3NDU2M2E1NmRmYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGY2ZDMzMDNiZTdlODJiMDcwYjAxZjg3M2M1MGZkMjFlM2IwZDVmZTk5ZTdkNTljMWZlNWU3YzI2M2EwODM0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2UyZGU3MmVjM2Q0OWNhNDM3MDRhMGUyMzUyNDllYTk1MGM0ZDQ5YzFhNzNiYTRmZmU0ZmRkZTZkOGE2M2Y4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Y3YmM2ZTc5ZGVjMzBmMmJjNDUxYWIyMTY0ODhiMDg5MGJlMTYwMmJkN2JhNjZhZDJkNzZhMDkwZWM1ZWFhMiJ9"
+        },
+        {
+          "resource": "repo://src/swmm_triton.h#L1390-L1397",
+          "version": "repo-lines-v1:sha256:55b5d3c88f19d92263f54f2f1cf0fd50f86317ebc355a545a4541e85b6444f8e:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2QyYzMyM2UwOWZlNDFlYTI5MGJmMTg0ZGI2OTkwZTQzNjhhNjJlYzM4MThkNzk1OWNmOWY0NDFlN2NkYjU5OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjIyZTc4ZTZiZGFjOWMzODU1N2VmZWMwYjNiOTU1NGViODI1NjM5YTUyNjU5MzBiMDgzMzk0MGIxYTI2NjkzOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGM4MGNkOGNiZjdmMzAxY2I4ZThkNTRhNjMyZTA3YzQ1MTY0MTlhOTEzZWRiYmM5NDhhZThlOWI5MTU3NDFhYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmRhMWEyMzgxNjVjZjYzOTZjYjdiNTllMTU5MDUwODJjMzczMzgyYTg2MWIyZDI1ZTkxNjMzN2ZiYzZkOWNhZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e38cf422a91b4aac8b8977d7053240a7",
+      "statement": "In a coupled run, swmm_diag_conduit_attribution=1 enables DCA1, which records conduit storage and end attribution over print intervals.",
+      "evidence": [
+        {
+          "resource": "repo://src/config_utils.h#L221-L228",
+          "version": "repo-lines-v1:sha256:a3b7033e98397f6311ae3ab1705d25a368d131af06c2083512efe207df0875d5:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjYzNmQwYWNlMjA1M2NiMjdhZjBiMTc0ZDU3NzA4YjZiYTYxZDc0Y2ZhMWI3MmNiYzU1M2E4OGEzMGFhZGFlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTdkZDg1M2MyODBlYzZhNDE0NDBhN2I5ZDQ5MTQ2MzExN2RiZmJkYjFjMWQ1NDdmMTM1ZDJlZjE4MzZkZDkzOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGY2Y2JlMDQ5OTkzZTY0NTI0YTU1ZmZmYjIzOTY5MTk0MTkwNTMxNWNlMDljODAxOWQ4MjQ0Y2U4NTcyNzIyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmU5ZWU2YjkwNmUyZjY1MDhlM2I4OWNmNjQ5NTEzYWE2OWMwY2ZiMjRhYzFkNzQ5YWNiN2JhNmQ5Y2FjMWE0MCJ9"
+        },
+        {
+          "resource": "repo://src/swmm_triton.h#L1269-L1275",
+          "version": "repo-lines-v1:sha256:79f00e5b98d06932c540da8ff78fdc460fbb72c657b4f9f4a3025370bd289846:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzM4ZmUwOWNiZjA2OTc2ZTk4ZWUzZWUzNDAyNTJiMzE1ZDc0ODcyNTlmM2EwYmMzNWE3ODg2NTJhYzZkOTFlNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTFkMDk4YjlkMWVjMTMxNjUzMDcxODgzMjUzNWMwNTUzMzdhOWEwZTQzZTIxNjUxNWFhZDI2NTM5YTljYzdlZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGM4MGNkOGNiZjdmMzAxY2I4ZThkNTRhNjMyZTA3YzQ1MTY0MTlhOTEzZWRiYmM5NDhhZThlOWI5MTU3NDFhYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTUzODJhYzVlMGYwYWVhNjFiZjMzZWE3OGIzNWVkMmI0MDgyZTkxZTM4OTkzZDc5ODAyNjA4NTlmNzM2MmQwMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c28df80cc73e49e28760b1d399ac6547",
+      "statement": "The coupled configuration exposes experimental hydraulic switches for ponded-state consistency, store-drop booking, minimum surface area and depth relaxation.",
+      "evidence": [
+        {
+          "resource": "repo://src/config_utils.h#L239-L266",
+          "version": "repo-lines-v1:sha256:346f7f46fd1b0296782a693f1cc25afbd973ad83525ab245d3f58be41461f488:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyNWQ5MTk1YWU0YWIyYTEzYTdkYjRlMTQ5MDg3ODhlZWEzZWNhODgzYjE2MjllZjM5NGQzZTQwMWFmZTc3YmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkYzViNjViMzAzZTk0ZDU0M2IxMDEyMjFmOTU5MGY3YjI1ZTRhYzRhNGVkNDUxMWU1OTRiZTQ5ZTRhZGYxNTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxMmU2MzU5NWVhYzljYWY4NWE2NDMzMzA0MDhkZDZjZTZkODk0NTE4MDU4Yjc2YzhlOTRhMDA0MmQ2M2Q2YzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyZDgzOGU4YjZkNWY3NWIyM2MwOTk5YmI5OWM5ZjkzNmFmM2FmZGY1ODc2NjgxNTYyZjg3ODI1ZmVjODI0ZjEifQ"
+        },
+        {
+          "resource": "repo://src/config_utils.h#L726-L729",
+          "version": "repo-lines-v1:sha256:601dda8f1f0e1fb7777d4778923e9cd0de1fd01216ff4a5b41e147d1287a5b55:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTgxYmRmNGFhZTFjMzQyNzQ0MmNiN2FhNmU1NjBiMzhmMTRmMGI0ZWVkYTIwNzY3MzhlNmQ2NDQ1ZWNiYTAyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmY3N2VlYTkyNjE4NzI5M2IyN2UyNDRkNzJjNTgyMjJjMTZiZTRmMzZjZWQyMTIyNTQ3Yzc4YzdjMmU2OGQwMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTYwNjFhMjY4MGE2YTljNjZiMDQ0ODEyZTYzOTExYjE2NThlMTQwN2UzNTMzYTM3ZTRmMzkxNGVkNWM5YmFlZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzcyODBmMTZhMjA3MmU4MzgzNjAxOGJkMGYyOGUyODA1MzBkMDM5YmE2YWI4MGE2MTRjYWYwMzY4M2E4Njk3ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_17d549cf722b40c39b8f77b17d10d032",
+      "statement": "The standalone replay driver can reorder exchange volumes within print windows while leaving the recorded durations and driven-outfall stages in their original positions.",
+      "evidence": [
+        {
+          "resource": "repo://test/openloop/openloop_driver.c#L1040-L1077",
+          "version": "repo-lines-v1:sha256:9803c3654683c4cef39dd15255876fcf654c5f5855a6ff66f7c5f76386872fe7:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwMDUzMjJmNjIzMzJlOTliNDMyNmU4NzcyMmNiNGQzN2U4YmU1NzUyNjE5YTM4ODcxOTY2OGVhYWY0NTkzMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2YzhiOGIxZTQ1OGM3NTZlODA0MWUzYmMwNjk0Y2NkOGU1NjMyZTJjZDhlMDg2NjRlZTlhMWIwYjY3ZjU3MWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMyYjI4MTZiYWUyNGNkN2M2MmFlMjc3OGY1OTg5MmJjOWI2YTk0NDNhN2RlOTc5OWY2N2JiZDE1NjQ5NjNhZjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3YThmMGZmZmJlNmM0Y2NjYzkyMDBmNWFhNzRjMzNiOWQxNDMxNjBlZjQ3Mzc3ZWZjOTZmMWQzMzc3YTI2YjUifQ"
+        },
+        {
+          "resource": "repo://test/openloop/openloop_driver.c#L785-L820",
+          "version": "repo-lines-v1:sha256:6e7e418186cb302b2bdd6177cb78114a12af546db2b078dd6f3882a069d47f72:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MGU5N2NhMzU1ZDgwZjI4MzBmZTZlOWQ4ZjA0YjViYTNlYTk5ZGZmODZjNzg5NWQzNDJlMDg1YzU4NDczZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5NDgxYzU1OGVkZjg0ZTE5OTdkNjBiNmE2NjVmMzg4OTcxMjA5YTg5OTE1ZGZhOWU3ZjQ3MDZjOGQxZmVkM2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiMzUyYTExZmJhMmE2NTAwNjhlMDRmZmE5NDUwZTI2ZTBhYmNmNjE0MWY0YmY4MzkzMGY3Mjk1ZDNmODQzY2YifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cf381b070d924e51922f8e193a411456",
+      "statement": "The standalone replay driver's DEA1 capture records applied exchange rates per advancing engine call and separate directional volumes per print window.",
+      "evidence": [
+        {
+          "resource": "repo://test/openloop/openloop_driver.c#L101-L111",
+          "version": "repo-lines-v1:sha256:f84d52879a4a182619691374be678926c3ccc64ad08fe126a668d1e4028f4cfc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyYTE0YjM2OWNkYmEzYjY0NTJiZDM2NTJiMDhhN2E4NTY1MWNhZjA1NmJkYTQ0MDU4NDFhYWRkZTQ3NTJhNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExNjkwYjYyYzIyZGRjMmJmZDdhNGQzYThkYWQyNWE3MWU1MDRiYjVjMmIzMTYzOWJkZDY5ZjJlMzk1NTQxYzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4NTY0YTExZmM3NmFjODhhNDQ5YzBhZGMwNzNlMmIzYzBmZGM3MjhmOWVmZWY4ZWU5Mjk1MTQwYTJiYjFjMzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlNWFkMWViYTQ4YjI5ZWE4MzY0Y2NiOGE0YTRhYWQwNGRlMzgxODdlYWIwYTY0Njk1MTM3MDQzYWM1ZGY5MzkifQ"
+        },
+        {
+          "resource": "repo://test/openloop/openloop_driver.c#L1077-L1084",
+          "version": "repo-lines-v1:sha256:2fd2f2a73cd5b60e7c13fd35eb187b63a72fc9827d311fe3a93ff2293b859f46:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZjOGI4YjFlNDU4Yzc1NmU4MDQxZTNiYzA2OTRjY2Q4ZTU2MzJlMmNkOGUwODY2NGVlOWExYjBiNjdmNTcxZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI4NGI5OWVlM2E1OGM0YTIyNzk3NTU1Y2ZhZWMzNmRhZDNmMjJlNzE2M2Y1MzQ2OTU5OWZhN2E3M2VmN2Q2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWY3NmNiZWM5ZGU3ZjQ5MWM1NWJjYTM4ZjRhYTA1MWU3MDM4Y2Q2MjU5NWFlNzMwMGZlYmI1YzA4MmZhZTZjMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmM3NWY3YzZiOWJlM2E0MjhmODFjNTVlMmU1NzdhMDI4ZTk0YjgxNDY3YmE3YzQ3YWEwZDc4OGI4ZmJiNWRmYSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-16T06:14:01.826Z"
+    "at": "2026-12-21T05:00:50.446Z"
   }
 }

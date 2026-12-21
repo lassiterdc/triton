@@ -5,7 +5,7 @@ description: Use fixed exchange and stage histories to isolate changes on the fo
 tags: [testing, swmm, open-loop, calibration, diagnostics]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-16T06:14:01.826Z
+    at: 2026-12-21T05:00:50.446Z
 sources:
   - id: openwiki-source-058de92abed64f71f18b7b08
     resource: repo://test/exchange_hold_capture_suite.sh
@@ -33,7 +33,9 @@ sources:
     resource: repo://test/test_review_f5_openloop_capture.py
   - id: openwiki-source-515a55153a80fb0cc7210f0e
     resource: repo://test/test_review_f6_exchange_hold.py
-generated: { by: "omp", at: "2026-12-16T06:14:01.826Z" }
+  - id: openwiki-source-00c169c56c46da8a747a8958
+    resource: repo://test/test_review_m5_m6_openloop.py
+generated: { by: "omp", at: "2026-12-21T05:00:50.446Z" }
 ---
 
 # SWMM open-loop verification and stock calibration
@@ -54,20 +56,28 @@ The script removes an old `OUT_DIR/openloop_build_receipt.json` before checking 
 
 Run `openloop_driver` from the standalone build above or the SWMM-enabled test build with `--inp`, `--replay`, `--rpt`, `--out` and `--log`. The exchange input is V2 or V3: each record supplies a duration in seconds and one flow rate in model flow units per coupling slot. The driver widens float32 inputs and also accepts float64. By default the slots must match all non-outfall nodes in SWMM index order; for a subset, pass `--coupled-nodes` in the recorded slot order. For driven outfalls, pass both `--stage` (`outfall_stage.bin`, DOS1) and `--stage-nodes` (`outfall_stage.nodes`). Stage records pair with exchange records by order and must agree on duration within the input-width tolerance. The driver reapplies the recorded stage on every call, converting metres to feet for US models. A head read back after the solve can exceed the imposed stage during critical discharge.
 
+When supplied, the coupling list must be in strictly increasing SWMM node-index order.
+
 | Arm | Difference from `recorded` |
 |---|---|
 | `recorded` | None: one engine call per record at its recorded duration. |
-| `substep4` | Four engine calls at `dt/4`; each receives the same flow rate and stage. The integrated exchange stays `q × dt`, not `4 × q × dt`. |
+| `substep4` | Alias for `--substeps 4`: four calls at `dt/4` with the same flow rate and stage; integrated exchange remains `q × dt`. |
 | `ponding` | Use stock ponding eligibility (`AllowPonding` and positive ponded area) instead of the fork's forced ponding eligibility. |
 | `zeroexch` | Apply zero flow in every exchange slot. |
 
-All arms preserve the V3 sub-step bit as an engine setting; `substep4` changes the driver's number of calls, not that bit. Keep other inputs such as `--book-surface-flood` fixed across an arm comparison. The TSV logs record durations and call counts (`R`), integrated exchange by slot (`E`), stages set and heads read back (`T`), and engine clock in seconds (`C`). The F3 review uses a synthetic recorder for plain and driven fixtures: the recorded arm must reproduce each reference report after wall-clock lines are removed. It also checks that the four-call arm lands on the recorded arm's clock at each record boundary and uses a constant-flow control to reject overcounting. This is not a comparison with a history captured from an actual TRITON host run.
+`--substeps N` splits each record into `N` equal calls, independent of the V3 sub-step bit passed to SWMM. A conflicting `--arm substep4 --substeps N` is refused. Keep other inputs such as `--book-surface-flood` fixed across arms. The TSV logs durations and call counts (`R`), integrated exchange by slot (`E`), stages set and heads read back (`T`), and engine clock in seconds (`C`). F3 checks report reproduction, clock landing, and exchange integration on synthetic plain and driven fixtures, not a captured TRITON run.
+
+With a positive `--print-interval`, select at most one of `--exchange-circshift K`, `--exchange-reverse`, `--exchange-frontload`, or `--exchange-backload`. The driver permutes each slot independently within each print window, including the final partial one. Frontload moves positive (into-sewer) volumes first and backload moves them last, preserving order within each group. Durations and driven stages stay in their original positions. The driver moves `q × dt` and divides by the destination duration, retaining the original rate exactly when durations match. This preserves each window's into-sewer and to-surface totals up to rounding; a zero shift leaves rates unchanged. M5/M6 checks mixed durations and both signs, the final partial window, unchanged stages, refusal cases, and the equivalence of `N=1` to recorded and `N=4` to `substep4`.
 
 ## Interpret the captures
 
-The driver writes four files beside `--out`: `swmm_step_diag.bin`, `swmm_node_diag.nodes`, `swmm_node_volume.bin`, `swmm_node_volume.nodes`. Both sidecars list non-outfall nodes in SWMM index order. The step capture writes one record per exchange record (DSP1, or DSP2 if the V3 sub-step flag is on or the arm is `substep4`). Four calls still produce one record; trials and path-3 volumes sum, non-converged node ordinals form a union, and link storage is sampled from the last call. The time stamp is the stage record's end time when present and cumulative exchange duration otherwise.
+The driver writes `swmm_step_diag.bin`, `swmm_node_diag.nodes`, `swmm_node_volume.bin`, and `swmm_node_volume.nodes` beside `--out`. Both sidecars list non-outfall nodes in SWMM index order. DSP1/DSP2 writes one record per exchange record even when split across calls; DSP2 is selected by the V3 sub-step bit or `N > 1`. Trials and path-3 volumes sum, non-converged node ordinals form a union, and link storage is sampled from the last call. The record stamp is the stage record's end time when present and cumulative exchange duration otherwise.
 
-The DNV1 node-volume stream sums five volume terms (ft³) and three branch counts per node. `--print-interval` determines when the interval closes; without it each exchange record closes its own interval. An interval with pending steps is written once at end of input. `python3 test/test_review_f5_openloop_capture.py` compares against independent encoders and readers fed by a synthetic engine harness, resolves ordinals through each stream's own sidecar, and checks that shifted intervals, moved ordinals, and swapped names fail. It does not run the coupled host.
+DNV2 sums eleven volume columns (ft³: five base quantities and six additional terms) and three branch-count columns per node. The first exchange record to reach the next print instant closes the interval; without `--print-interval` every record closes one. A pending final interval is flushed. F5 compares these captures with independent encoders and readers fed by a synthetic engine harness, resolves ordinals through each stream's own sidecar, and checks that shifted intervals, moved ordinals, and swapped names fail. It does not run the coupled host.
+
+`--node-trace FILE` adds DNT1 (`swmm_node_trace.bin` and `.nodes`) for the selected non-outfall nodes, one record per engine routing step. `--conduit-attribution 1` adds DCA1 (`swmm_conduit_attribution.bin` and `.links`) with conduit start/end snapshots and summed attribution on the DNV2 interval cadence.
+
+Every arm writes DEA1 (`swmm_exchange_applied.bin`): a 24-byte header with slot, step, and window counts; one timestamped vector of applied rates per advancing engine call; then one row per DNV2 window with separate sums of `max(q,0) × dt` and `max(-q,0) × dt` in model volume units. DEA1 follows coupling-slot order, not the all-non-outfall DNV2 sidecar; it writes no name list of its own.
 
 `python3 test/test_review_f5_node_volume_sidecar.py` separately checks that the nonblank names in `swmm_node_volume.nodes` match the binary header's item count; missing and short lists are negative controls. By default the output under test is the open-loop driver's. To check the coupled writer, point `TRITON_CAPTURE_DIR` at the directory containing `swmm_node_volume.bin` from a coupled run with `swmm_diag_node_volume=1`; without that variable the coupled leg is skipped.
 
@@ -81,7 +91,7 @@ F1 compares each node and interval with independent engine reads at `1e-9` relat
 
 ## Pair the stock calibration builds
 
-`cmake -S test/stock_capture -B <build>` and `cmake --build <build>` build two copies of EPA SWMM 5.2.4 at `7952ca837988b1c32f791812eccc9fd64547e093` by default, using the same compiler, flags and Release configuration. `SWMM524_GIT_URL` can point at a local clone. `swmm524_unpatched` is the pristine control; `swmm524_capture` applies the record-only patch to four solver files. Its node-volume getter contract matches the fork's, but it does not add fork sub-stepping or force ponding.
+`cmake -S test/stock_capture -B <build>` and `cmake --build <build>` build two copies of EPA SWMM 5.2.4 at `7952ca837988b1c32f791812eccc9fd64547e093` by default, using the same compiler, flags and Release configuration. `SWMM524_GIT_URL` can point at a local clone. `swmm524_unpatched` is the pristine control; `swmm524_capture` applies the record-only patch to four solver files. The patch exposes the five base node-volume terms and three branch counts through stock-engine getters. It does not produce the fork driver's eleven-column DNV2 stream, add fork sub-stepping, or force ponding.
 
 The F4 oracle checks version `52004`, the paired build inputs and changed-file scope, then compares patched and pristine `.out` and `.rpt` through the library and `runswmm`; it strips analysis begin/end and elapsed-time lines from reports. It checks the API with capture on and off and uses deliberate output corruption to challenge the comparator. Both the unmodified fixture and a ponding-enabled variant are identity arms. The capture identity oracle uses the ponding variant so all branches can be exercised under stock rules.
 

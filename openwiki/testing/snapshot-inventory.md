@@ -5,7 +5,7 @@ description: How source-derived report and routing inventories, explicit triage,
 tags: [testing, swmm, snapshots, inventory]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-16T06:14:01.826Z
+    at: 2026-12-21T05:00:50.446Z
 sources:
   - id: openwiki-source-c26b636827b23cd5791d2bcb
     resource: repo://src/swmm_triton.h
@@ -25,7 +25,7 @@ sources:
     resource: repo://test/test_snapshot_inventory_closure_modes.py
   - id: openwiki-source-5a3e33c1d6c6fc2379101a5b
     resource: repo://test/test_snapshot_inventory_criterion_p.py
-generated: { by: "omp", at: "2026-12-16T06:14:01.826Z" }
+generated: { by: "omp", at: "2026-12-21T05:00:50.446Z" }
 ---
 
 # Snapshot inventory and closure checks
@@ -94,11 +94,11 @@ The substep capture sums, counts and per-node flags are excluded as scratch rese
 
 The two ponding switches have different configuration owners: `AllowPonding` comes from the SWMM `.inp`; `StockPonding` comes from `swmm_stock_ponding` and TRITON reapplies it before replay or restore. The triage calls for the same stock-ponding setting on resume. Likewise `SubCap.on` and `VolCap.on` are capture configuration, while their remaining rows describe scratch: sub-step flags and records are overwritten or consumed within the current solve, and node-volume trial fields are overwritten while totals and branch counts reset at step entry. These exclusions do not decide whether TRITON-side capture files or in-progress output intervals can be discarded.
 
-The host declares enabled SubCap and VolCap captures from cfg before choosing a restore or replay route. Rank 0 regenerates `swmm_node_volume.nodes` from the opened model's non-outfall names after checking their count against the binary width. The sidecar is model metadata, not a serialized engine field or a capture cursor. The separately declared `swmm_node_volume.bin` is a host diagnostic stream.
+The host declares enabled SubCap and VolCap captures from cfg before choosing a restore or replay route. Rank 0 regenerates `swmm_node_volume.nodes` from the opened model's non-outfall names after checking their count against the binary width. The sidecar is model metadata, not a serialized engine field or a capture cursor. The DNV2 `swmm_node_volume.bin` is a separate host diagnostic stream: TRITON folds the engine's step totals, component terms, and branch counts into a print-interval accumulator. The existing `VolCap` rows document explicit solver-side triage; they do not establish inventory or serializer coverage for the added DNV2 terms, conduit attribution, or node trace.
 
 `exchange_hold.bin` is different: it is a TRITON-side per-step stream, not an engine snapshot field or a resume-positioned diagnostic. Coupled startup rejects enabling it on resume, with an interval other than 1, or with nonzero lag. Its records pair with individual exchanges from a clean start.
 
-Evidence: [startup capture declarations and restore order](../../src/triton.h#L641-L661), [node-volume declaration and getters](../../src/swmm_triton.h#L3254-L3290), [hold startup guard](../../src/triton.h#L579-L605), [hold preparation and writer](../../src/swmm_triton.h#L2931-L2981).
+Evidence: [startup capture declarations and restore order](../../src/triton.h#L673-L714), [node-volume declaration and folding](../../src/swmm_triton.h#L3544-L3593), [hold startup guard](../../src/triton.h#L609-L633).
 
 Tracked driven-outfall links are registered again at startup when sub-stepping is enabled. The host reads their just-completed step volumes for exchange, and the sub-step callback can also record their contributions. This is not merely an optional capture: the exchange uses the accumulated volume even without the callback. Neither the generator's explicit tables nor the committed inventory show a tracked-link entry by name; the host calls establish how it uses the data, not how the pruned engine initializes, resets, or serializes it.
 

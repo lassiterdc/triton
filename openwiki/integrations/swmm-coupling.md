@@ -5,7 +5,7 @@ description: Coupling-node selection, shared-cell exchange, SWMM routing and pon
 tags: [swmm, coupling, hydraulics, mpi, conservation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-16T06:14:01.826Z
+    at: 2026-12-21T05:00:50.446Z
 sources:
   - id: openwiki-source-d44494ef3e497fea81240ef8
     resource: repo://CMakeLists.txt
@@ -27,6 +27,8 @@ sources:
     resource: repo://test/substep_source_check.py
   - id: openwiki-source-f7ab6cb71d4d132453b63fe8
     resource: repo://test/test_review_f2_stock_ponding.py
+  - id: openwiki-source-dabb28f368ed3b144d31e1fc
+    resource: repo://test/test_review_m4_switches.py
   - id: openwiki-source-c82914037a426374077d0a2b
     resource: repo://test/unit/test_coupled_cells_review.cpp
   - id: openwiki-source-58de73433e28ad47e92e203c
@@ -37,7 +39,7 @@ sources:
     resource: repo://test/unit/test_coupling_declaration.cpp
   - id: openwiki-source-56d2799c89ed33060f1c34bf
     resource: repo://test/unit/test_zero_node_refusal.py
-generated: { by: "omp", at: "2026-12-16T06:14:01.826Z" }
+generated: { by: "omp", at: "2026-12-21T05:00:50.446Z" }
 ---
 
 # Surface-sewer coupling contract
@@ -50,7 +52,7 @@ TRITON computes surface/sewer exchange on the ranks owning the coupled cells; ra
 
 A coupled binary with an empty `inp_filename` explicitly runs surface-only and warns on rank zero. In contrast, an `.inp` that resolves to **no coupling node** is rejected after SWMM input/start validation. It must not masquerade as a successful coupled run that never advances the sewer. The startup refusal names the declaration used and directs surface-only callers to omit `inp_filename`.
 
-Sources: [build switch/linking](../../CMakeLists.txt#L61-L98), [configuration fields](../../src/config_utils.h#L657-L681), [surface-only branch](../../src/triton.h#L606-L623), [engine startup and zero-node refusal](../../src/swmm_triton.h#L2562-L2572) and [coupling-node check](../../src/swmm_triton.h#L2648-L2664).
+Sources: [build switch/linking](../../CMakeLists.txt#L61-L98), [surface-only branch](../../src/triton.h#L636-L653), [zero-node refusal](../../src/swmm_triton.h#L2904-L2924).
 
 ## Declaring the coupled node set
 
@@ -74,7 +76,7 @@ Rank zero resolves every selected name against the started engine and refuses un
 
 The adapter calls `routing_setCouplingNodes` with the validated engine index order before stepping, replaying, or restoring, and aborts if registration fails. It documents ordinary external FLOW at a declared node as additive, not a change to the declared set. The snapshot handoff uses `routing_exportInflowNodeDepths` to fill the same coupled slots. `routing.c` is absent from this checkout; these are adapter/API contracts, not a verification of the engine's injection or export implementation.
 
-Sources: [slot activation](../../src/swmm_triton.h#L2671-L2678), [FLOW disclosure](../../src/swmm_triton.h#L2698-L2721), [depth export handoff](../../src/swmm_triton.h#L4236-L4243).
+Sources: [engine node and FLOW checks](../../src/swmm_triton.h#L2849-L2902), [slot activation](../../src/swmm_triton.h#L2931-L2938), [depth export handoff](../../src/swmm_triton.h#L4636-L4643).
 
 ## Grid placement, units, and rims
 
@@ -132,7 +134,24 @@ The engine-only booking review checks equal exported depths and `.out` node/link
 
 `swmm_stock_ponding` changes hydraulics, not just accounting. The fork default forces nodes to be eligible for ponding, allowing depth above the rim even without a configured ponded area. Setting `1` restores the stock eligibility rule: ponding requires `ALLOW_PONDING` and a positive ponded area at that node. The engine-only no-area fixture checks that depth can exceed the rim in the default mode, that stock mode caps it and reports overflow at the pulsed junction, and that explicitly setting zero matches the default. Keep the setting unchanged on resume; see [snapshot architecture](../architecture/swmm-state-snapshots.md).
 
-Sources: [defaults](../../src/config_utils.h#L679-L681), [validation](../../src/triton.h#L530-L564), [engine handoff](../../src/swmm_triton.h#L2671-L2684), [substep source check](../../test/substep_source_check.py#L45-L83), [booking review checks](../../test/review_1b1_booking.py#L238-L316), [ponding fixture](../../test/test_review_f2_stock_ponding.py#L9-L21), [ponding assertions](../../test/test_review_f2_stock_ponding.py#L165-L181).
+Sources: [defaults](../../src/config_utils.h#L714-L716), [validation](../../src/triton.h#L530-L564), [engine handoff](../../src/swmm_triton.h#L2931-L2944), [substep source check](../../test/substep_source_check.py#L45-L83), [booking review checks](../../test/review_1b1_booking.py#L238-L316), [ponding fixture](../../test/test_review_f2_stock_ponding.py#L9-L21), [ponding assertions](../../test/test_review_f2_stock_ponding.py#L165-L181).
+
+### Experimental hydraulic switches
+
+The four `swmm_test_*` switches are default-off experimental changes to the dynamic-wave calculation, not observation-only captures. A coupled build validates each as `0` or `1` before checking `inp_filename`. At startup, after slot registration, the adapter sends the switches and supplies each positive-diameter coupled node's effective area, `A_eff = πd²/4` in m², using the configured manhole diameter for that node. `swmm_test_ponded_state_consistent=1` requires a positive diameter at every coupling node and cannot be combined with `swmm_stock_ponding=1`.
+
+The engine-only M4 fixture specifies the switch effects through assertions on last-trial trace values:
+
+| Switch | Relation asserted by the fixture |
+|---|---|
+| `swmm_test_ponded_state_consistent` | Changes in flooded depth times effective area equal changes in stored volume; ponded non-surcharged records use effective area to step. |
+| `swmm_test_store_drop_booked` | A non-flooded record with ponded storage books the positive store drop divided by the routing step duration as overflow, subject to the small-flow cutoff. Reported flood volume rises in the fixture. |
+| `swmm_test_min_surfarea_off` | Uses a positive link surface area as-is and retains the minimum-area rule otherwise. |
+| `swmm_test_relaxation_converged` | On normal records with multiple trials, uses the unrelaxed pre-clamp depth estimate instead of blending it with the last trial's depth. |
+
+The fixture exercises the switches individually and compares the all-off arm with not setting the switches, including trace, `.out`, and report comparisons. These are test assertions, not verification of the pruned engine implementation or of end-to-end coupled behavior. The node trace and conduit attribution switches instead read or record diagnostics; see [outputs and diagnostics](../workflows/outputs-and-diagnostics.md).
+
+Sources: [defaults](../../src/config_utils.h#L726-L729), [validation and incompatibility](../../src/triton.h#L566-L594), [effective-area handoff](../../src/swmm_triton.h#L2945-L2972), [trace relations](../../test/test_review_m4_switches.py#L289-L365), [single-switch and all-off comparisons](../../test/test_review_m4_switches.py#L384-L464).
 
 ## Driven fixed-stage outfalls
 

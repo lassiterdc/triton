@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:41e2f256814f357d49c09927681b97f35b089dce31bfd38b8f14f94a9e123402",
+  "pageVersion": "sha256:6b5b15c7eb91295ace3fd9f1175c912bb90c249794385b2c537116d725bfd957",
   "claims": [
     {
       "id": "claim_d46759721c2c400ebd8338cb41b5e90f",
@@ -274,11 +274,11 @@
     },
     {
       "id": "claim_2386ce1b780445068a5153c7dbc46590",
-      "statement": "The standalone node-volume sidecar review checks open-loop output and rejection controls for missing or short name lists; it skips validating actual coupled output unless TRITON_CAPTURE_DIR is set.",
+      "statement": "The standalone node-volume sidecar review rejects missing or miscounted name lists beside a present binary and checks synthetic missing, short, and matching lists. Both output-bearing legs require the binary; checking an existing coupled-run artifact requires TRITON_CAPTURE_DIR and does not launch TRITON.",
       "evidence": [
         {
-          "resource": "repo://test/test_review_f5_node_volume_sidecar.py#L32-L93",
-          "version": "repo-lines-v1:sha256:59df8b55795d319033ff0a067c2e77b44769f4a620ee5b38aec017c9f33006e0:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4ODhiYjkzZGY0Y2QwNzJiZGFkZjY2M2Q2NjIwYTg3ZDY3YjFhMjk1YTcwNjcyMDA2NmI4MTMxNmQwYmI2MGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1ZTIzNWI2ZmIzYWIwOWExMGQwZjg4YjFkMTYwYjBhYWUwZTFiMWU5MjI0ZGIwOTY4OGU4ZTMyMzc2MzViMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3MDZkNGE4NjE4MTllMzdjY2UwYWY3ZDZkZWFlNDQxZWFkNjgwZDM2YWQxYWE2NjVjYWJjMzc0MzU2YjBmMWEifQ"
+          "resource": "repo://test/test_review_f5_node_volume_sidecar.py#L36-L91",
+          "version": "repo-lines-v1:sha256:b211681128eeb41547a0a9e95124ebaad09593e1c229333188f3009e3a407861:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljOWM5YWQxODg3ZmYxOWI5MTcyMDExN2YzYTFkYWMwZGUwZjJmMTRhMDNiNzI2YmMwNmE2NGM4ODQ4NzEyN2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkNWYwMTE1YjJlY2UzZDljNjIxZDgyNDIwY2YzZDY0ZDQzNDllZjA4YmM0MTNjZmMxODg1NzkyNjJmMDY0YjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjNjBhNmQwZDBmYmM4YzZmYmNjMjAzNDA4OWIyYTc3ZDFiOWZiMzFlOTI2MjJiN2I0MGM4Mzc4MjBhNjc2OWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNDEzNDBjYzIzOWExNTljZTliNjAyMmU5ZjYzMjI4MzJlMmVhZDc2Y2FlOWU0NzU0ZDIxMGViOGZiNmQ1ZTgifQ"
         }
       ]
     },
@@ -299,10 +299,62 @@
           "version": "repo-lines-v1:sha256:f1c32f3b1e1557e97e8f2d63175672fa8e72ac2df7b0bd7631416fafa548afff:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjNWNkNjJkNTE4MzQ1MGZlZDk2YzkzYWFlYTU0OTIxNjQwZTMyYjU4MTFmMmFmNDcyNjZiZDcwN2M1ZTc3MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1NzY2OWU5NjliZWE3ZjZlNDZlZjg0ZmQ4MTM0YjE4MjQyNzMxNzdmODkyMTE5NzEwNDY0MjhmYjUwYjRlMmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1ZDYxNGRiMGI5OTgwZDA0ZWIwOTA0N2ZhMTZkNzUxOWFjZjE1ZGY3MDc3OGRhZWIzYjdkYjJkMTFmODFmMTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjYmI1Zjc2MGU3Zjg4ZDkzY2EzZDg4YjA1MWIxODlkNWE4NDdjYjFlMjY4YjU5MDI0NDUwN2RkYTE3MTQ5OWQifQ"
         }
       ]
+    },
+    {
+      "id": "claim_dc88dc9b8e23457c895417775baf8023",
+      "statement": "The standalone M1 review compares DNT1 records with SWMM getters and checks routing clock, flags, node-volume identities, and capture neutrality without a coupled TRITON host.",
+      "evidence": [
+        {
+          "resource": "repo://test/test_review_m1_node_trace.py#L16-L47",
+          "version": "repo-lines-v1:sha256:c764f4b91dc6007ae1b847296b04639f3964b61ac79c5fd40520bd5cfe317a61:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxMjg2M2E4YTE0MDk3MmRjMTcxOWFjN2RmZjI0MGU4YjQ1MTZjZjJmYjBkZGM5NTc5MDgzNTA2NDFhNWVkMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzNmU5ZjJiNDVmODBiNzVmYjk5ZWUxZmJlNWQxZTZiM2ViNjFlODRkMGFmZGQ3ZThkMzdjYjYyODAwNTlkZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlMTllYzcyOTRjMDA4ZWZiMjIyYjY3OGRiZGM5ZDkyMzE3NDJkNTAzOWU4N2M5YTY5NTcxNDE1YmU4MjAyMTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0MDE1MTNjODU0N2NiODZhMjc4NTA2NDllODc0OGQxMWU3YjYwZmUwYjQwMGMzMGQ5NDEwOTU1MzNjOGMxZGUifQ"
+        },
+        {
+          "resource": "repo://test/test_review_m1_node_trace.py#L750-L870",
+          "version": "repo-lines-v1:sha256:bb7849c9d86080e26a5e303594d60f69c4de179249886ba77dcb5897811a6b53:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhYTc2NDdhMDIyN2MxNTczZDI3M2RjN2QwZmRiOTI3MWQ2MmFkMDZiNGUyY2U2MDY3M2I0ZmJiZmVjM2FiMjU2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJkNWNmZDA0YTBlNWIzZTEyMGE3NmVjNjIzNTYzZWU1MWVhYTBiMjQxOGQxY2FlZTljNWM0ZTE3MjUzOTZkOTBhIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkYjhhMjgwMjI5ZTZlYWZjMjQ4ZWU4OWU1Y2JkMjY3MTcyYmI2ZjAwMzcyZmNiMjZhNDExMzAxYjdkY2I4MzkwIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJjNzQyMDY4YWE3OTZkMGNiODRiYjJlNTg3YWY1NDUzYWJjMGNiNjcxNDRmMmVkZDU3YzFjNjRlNGZlYjk1OTNlIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_3280f21e7d9d476987aa27c321b69c31",
+      "statement": "The standalone M2 review checks node-volume term identities, stock spill and conduit-end attribution in engine fixtures, and compares consecutive conduit interval endpoints in open-loop output rather than a coupled restart.",
+      "evidence": [
+        {
+          "resource": "repo://test/test_review_m2_volume_v2.py#L20-L59",
+          "version": "repo-lines-v1:sha256:61bd11e85f56307f3cda3f9b9a2bfcd51a5c5b53b83aed546f734cff5fbc98c1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjNGUzZmI1MzVmZTczOGM4ZDg3YTA4MjMwMDE3M2NiZmU4ODJjNWNjMmU2YWExOTlkYzEzNmZmNDk4MDE5NGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzNmU5ZjJiNDVmODBiNzVmYjk5ZWUxZmJlNWQxZTZiM2ViNjFlODRkMGFmZGQ3ZThkMzdjYjYyODAwNTlkZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkYmYzZmYzOGJjMTFkOTFkZTI5NzI0OTMzNTk0YmRiNDM0ZTllN2NmMWRiZTIxNmU5NjNjZTcxM2M3NTU3MWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0MDE1MTNjODU0N2NiODZhMjc4NTA2NDllODc0OGQxMWU3YjYwZmUwYjQwMGMzMGQ5NDEwOTU1MzNjOGMxZGUifQ"
+        },
+        {
+          "resource": "repo://test/test_review_m2_volume_v2.py#L542-L606",
+          "version": "repo-lines-v1:sha256:d9888476a894dc5734d0b39489a24b364c18bd3b0e00e6ca73e42ea04f8d21ce:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3MTMzMjQ2NWI2MDEyZjllNDliMjEyMzU1MjExOTc4OTU0NDRmMTUyYjFjMTNlYTAwNGI2MmU2OGUzNWFmMjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3YjA5YmQ1YWJlNDI1ZTJiNmQ1ZDQxODY0NDdlZDA0Njk4YWQyODQ2MzVmMTA3Y2NlMzZhYWQxMDMzZDM2NjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjNzg5NjYzNDM4NjFkMTUwMjU2ZGNhMTk3OWNlY2UyOWEwZWFjZWRhMzAwODQ4OTU2YzYzODkwNjQ5Mjk2ZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlODYyYjJkYTRkYzFiMTgxYmY4ODgyNWE3YjIzZWVlNDFiNDFhYzFkNjc5OGJiNjQwYmU1YmQzOWQxNjVlYzQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5d01604bbb1d4f019cd86f19ac68ab98",
+      "statement": "The standalone M4 review checks last-trial trace relations one switch at a time and compares all-off results with no setters and with the preceding engine build.",
+      "evidence": [
+        {
+          "resource": "repo://test/test_review_m4_switches.py#L384-L471",
+          "version": "repo-lines-v1:sha256:8a2e92c9d308cdcc013ce9d625e0b653fa21c7cd02db598893bfe8c44db348eb:eyJzZWxlY3RlZExpbmVDb3VudCI6ODgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiNjgzNjI2ZTViNWIyNmU2YTk4ZDgyZTAzZWE3ZGZhOGQyMGQ5NWMzZjNkMTBiMWU3ZGYzODQwZWQzMWFhYTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3YWE5ZjcxOTgwODU5OGJhNzdmMzRhYjQyNjQzOWJkMTMwMzAwMTQ4OWYxZDJhZTZlOTQwYzRkZjRhZjJhNzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwMzVmOWNlOWRjOTZjNmJkNzhiYzRjMTNhODA5MzczZjQ4ZTBmOWNmMGM2ZWI3M2Q5Y2M0OTIxMGU1ZjZhNTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyMGYxNzM5ODJjYjc0OWI4ZDZiMTU4NWUxMTU5NzZlOTRhYTM3NWUzNGVlZThiNmQyMGExYTc3ZDA4Y2RmYjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9aacd83ca26d4a5c8f59986d8fc90fcf",
+      "statement": "The standalone M5/M6 review decodes applied exchange to check window-local ordering, directional volume preservation, equal subdivision, and unchanged driven stages in the open-loop driver.",
+      "evidence": [
+        {
+          "resource": "repo://test/test_review_m5_m6_openloop.py#L20-L47",
+          "version": "repo-lines-v1:sha256:6ea1c0b1a14594a74227d0805d0113edd34e9be962a9a5d94efe184ec424b5b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzM2M1YWFkYzM5MjBlYjc4ZmM1YWQyOTgwMWY4MjRiZmNlMzdlY2IzZjZkY2Q0YTFmZDQ1NTQ5MDYyZWQwOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzNmU5ZjJiNDVmODBiNzVmYjk5ZWUxZmJlNWQxZTZiM2ViNjFlODRkMGFmZGQ3ZThkMzdjYjYyODAwNTlkZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYjM1NGFlYjkzM2QxOTU1MmU1Nzc4NGZmZDdmMzQ3MWVjYjU1MGJhN2VlZDczODI2MzBjZjBhZjExNzRkMDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0MDE1MTNjODU0N2NiODZhMjc4NTA2NDllODc0OGQxMWU3YjYwZmUwYjQwMGMzMGQ5NDEwOTU1MzNjOGMxZGUifQ"
+        },
+        {
+          "resource": "repo://test/test_review_m5_m6_openloop.py#L367-L462",
+          "version": "repo-lines-v1:sha256:33a129c8e49a00700990e4c69f0435108c9f085d3c22ba4f7a9759bf775c010e:eyJzZWxlY3RlZExpbmVDb3VudCI6OTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4MWFjMDk4OWUzMmY2NTVlZTQxN2E2NTI0Y2MxMjJlMTFhZjBhNjdkN2E4OGUxZDQ0YjRmNTAzNjNhOWU5MWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2NTBhOGRmMzU3YjM4MGRkNDEyYTNlNzRjMmZiNDRjOTlmY2M3ODAzZGU0NTkwNTE2ODlkMjhiODA4OWZhODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyOWZjYWYwYmIxNzhmMzgzZmQ2NWU2M2JkOTFjMTMyYWJkYmE2YTdkODVhODMzNjFmYmYwMjAxYThlMmJlMzAifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-16T06:14:01.826Z"
+    "at": "2026-12-21T05:00:50.446Z"
   }
 }
