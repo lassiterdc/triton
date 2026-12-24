@@ -151,6 +151,11 @@ int    DLLEXPORT swmm_setCoupledSubstep(int on);                    //TRITON
 int    DLLEXPORT swmm_setStockPonding(int on);                      //TRITON
 int    DLLEXPORT swmm_setTestSwitches(int pondedConsistent, int storeDropBooked,
                  int minSurfAreaOff, int relaxConverged);           //TRITON
+// --- ponding and full-pipe repair switches, set like swmm_setTestSwitches.
+//     relaxed and crownAreaOff are 0 or 1, implicit 0, 1 or 2; the host refuses
+//     bad values and combinations.
+int    DLLEXPORT swmm_setRepairSwitches(int pondedRelaxed, int pondedImplicit,
+                 int crownAreaOff);                                 //TRITON
 int    DLLEXPORT swmm_setNodeEffectiveArea(const int *nodeIndex,
                  const double *areaM2, int n);                      //TRITON
 
@@ -203,6 +208,11 @@ int    DLLEXPORT swmm_getSubstepNodeP3(double *out, int capacity);  //TRITON
 int    DLLEXPORT swmm_setNodeVolumeCapture(int on);                 //TRITON
 int    DLLEXPORT swmm_getNodeVolumeStep(double *out, int capacity); //TRITON
 int    DLLEXPORT swmm_getNodeVolumeBranches(int *out, int capacity); //TRITON
+// --- the ponded agreement columns: per non-outfall node, over the routing steps of
+//     the swmm_step that just returned, the largest |stored volume above full -
+//     A_eff x depth above the rim| (ft3) and the number of steps above 0.003 m3.
+int    DLLEXPORT swmm_getNodeVolumeAgreement(double *maxFt3, int *nOver,
+                 int capacity);                                     //TRITON
 
 // --- DNV2 node-volume terms and the per-conduit attribution capture (TRITON). The
 //     host calls swmm_setConduitAttribution after every swmm_open, before any step.

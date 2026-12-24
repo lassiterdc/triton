@@ -798,11 +798,24 @@ namespace SWMM_triton
 		return std::string();
 	}
 
-	/// Refusal text for an M4 test switch (swmm_test_*) value other than 0 or 1, or an empty string.
-	static inline std::string test_switch_cfg_error(const std::string& key, int v)
+	/// Refusal text for a test switch (swmm_test_*) value outside 0..max_value (max_value 1,
+	/// or 2 for swmm_test_ponded_implicit), or an empty string.
+	static inline std::string test_switch_cfg_error(const std::string& key, int v, int max_value = 1)
 	{
-		if (v != 0 && v != 1)
-			return key + " must be 0 or 1, read " + std::to_string(v);
+		if (v < 0 || v > max_value)
+			return key + (max_value == 1 ? " must be 0 or 1, read " : " must be 0, 1 or 2, read ") + std::to_string(v);
+		return std::string();
+	}
+
+	/// Refusal text for a combination of the two ponding switches, or an empty string: each
+	/// acts only on a node with A_eff, so under swmm_test_ponded_state_consistent=1, and the
+	/// two solve the same node in different ways.
+	static inline std::string ponding_switch_cfg_error(int consistent, int relaxed, int implicit)
+	{
+		if ((relaxed != 0 || implicit != 0) && consistent != 1)
+			return "swmm_test_ponded_relaxed and swmm_test_ponded_implicit need swmm_test_ponded_state_consistent=1";
+		if (relaxed != 0 && implicit != 0)
+			return "swmm_test_ponded_relaxed and swmm_test_ponded_implicit cannot both be on";
 		return std::string();
 	}
 
@@ -1161,6 +1174,10 @@ namespace SWMM_triton
 	/// and gind_exchange. R_node = dv - dvol - dlink - q_lost is the local closure the capture
 	/// exists to grade. The three counts are the routing steps that took each branch of
 	/// setNodeDepth. test/openloop/openloop_driver.c writes the same layout.
+	/// With swmm_test_ponded_relaxed or swmm_test_ponded_implicit on, the file is DNV3: each
+	/// record ends with f64[n] agreement_max (ft3), the largest |stored volume - A_eff x
+	/// ponded depth| of an accepted routing step, and i32[n] steps_over, the accepted routing
+	/// steps above 0.003 m3; a record is then 8 + 112n bytes.
 	static inline std::size_t node_volume_record_bytes(int n) { return 8 + 100 * (std::size_t)n; }
 
 	/// The interval sums of swmm_node_volume.bin. As node_path3_interval_t: they live in the
@@ -1185,6 +1202,9 @@ namespace SWMM_triton
 		std::vector<int32_t> n_normal;       ///< steps the node took the normal branch
 		std::vector<int32_t> n_surch;        ///< steps the node took the surcharge branch
 		std::vector<int32_t> n_flood;        ///< steps the node flooded
+		bool                 agreement = false; ///< DNV3: records carry the two agreement columns
+		std::vector<double>  agree_max;      ///< largest store-law gap of an accepted step, per node
+		std::vector<int32_t> agree_over;     ///< accepted steps above 0.003 m3, per node
 
 		/// Sizes the sums for n_nodes non-outfall nodes and zeroes them.
 		void reset(int n_nodes)
@@ -1206,6 +1226,8 @@ namespace SWMM_triton
 			n_normal.assign(m, 0);
 			n_surch.assign(m, 0);
 			n_flood.assign(m, 0);
+			agree_max.assign(m, 0.0);
+			agree_over.assign(m, 0);
 		}
 
 		/// Adds one SWMM step: vol holds 5 values per non-outfall ordinal (dv, dvol, dlink,
@@ -1238,11 +1260,21 @@ namespace SWMM_triton
 			++steps;
 		}
 
+		/// Adds the two agreement values per non-outfall ordinal of the step add_step took.
+		void add_agreement(const double* max_ft3, const int32_t* n_over)
+		{
+			for (std::size_t k = 0; k < (std::size_t)n; ++k)
+			{
+				agree_max[k] = std::max(agree_max[k], max_ft3[k]);
+				agree_over[k] += n_over[k];
+			}
+		}
+
 		/// The record of the interval ending at t_end; the sums are reset.
 		std::vector<char> take(double t_end)
 		{
 			std::vector<char> b;
-			b.reserve(node_volume_record_bytes(n));
+			b.reserve(node_volume_record_bytes(n) + (agreement ? 12 * (std::size_t)n : 0));
 			step_diag_put(b, &t_end, 8);
 			if (n > 0)
 			{
@@ -1260,6 +1292,11 @@ namespace SWMM_triton
 				step_diag_put(b, n_normal.data(), 4 * (std::size_t)n);
 				step_diag_put(b, n_surch.data(), 4 * (std::size_t)n);
 				step_diag_put(b, n_flood.data(), 4 * (std::size_t)n);
+				if (agreement)
+				{
+					step_diag_put(b, agree_max.data(), 8 * (std::size_t)n);
+					step_diag_put(b, agree_over.data(), 4 * (std::size_t)n);
+				}
 			}
 			reset(n);
 			return b;
@@ -2184,6 +2221,13 @@ namespace SWMM_triton
 		int coupled_test_min_surfarea_off = 0;
 		int coupled_test_relaxation_converged = 0;
 
+		/// cfg swmm_test_ponded_relaxed (0 or 1), swmm_test_ponded_implicit (0, 1 or 2) and
+		/// swmm_test_crown_area_off (0 or 1), set and checked by triton.h before initialize;
+		/// handed to the engine by init_swmm beside the M4 switches, under the same rules.
+		int coupled_test_ponded_relaxed = 0;
+		int coupled_test_ponded_implicit = 0;
+		int coupled_test_crown_area_off = 0;
+
 		/// Every coupled node's manhole diameter (m), in global-index order, on every rank. Kept
 		/// by process_swmm_node_locations, which narrows `diameter` to this rank's nodes; init_swmm
 		/// forms A_eff = pi d^2 / 4 from it for the engine.
@@ -2281,6 +2325,8 @@ namespace SWMM_triton
 		std::vector<int32_t>     sd_vol_branch_;   ///< 3 counts per non-outfall node, as the engine writes them
 		node_volume_interval_t   sd_vol_interval_; ///< node volume sums since the last print instant
 		std::vector<double>      sd_vol_terms_;    ///< 6 values per non-outfall node, as the engine writes them
+		std::vector<double>      sd_vol_agree_max_;  ///< DNV3: 1 value per non-outfall node, as the engine writes it
+		std::vector<int32_t>     sd_vol_agree_over_; ///< DNV3: 1 count per non-outfall node, as the engine writes it
 
 		/// Conduit attribution capture state (rank 0). cf_conduit_attr_ is
 		/// swmm_conduit_attribution.bin and sd_ca_ is true when it is declared; the buffers take
@@ -2950,6 +2996,11 @@ namespace SWMM_triton
 				std::cerr << ERROR "SWMM refused the swmm_test_* switches." << std::endl;
 				MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
 			}
+			if (swmm_setRepairSwitches(coupled_test_ponded_relaxed, coupled_test_ponded_implicit,
+			                           coupled_test_crown_area_off) != 0) {
+				std::cerr << ERROR "SWMM refused the ponding and full-pipe repair switches." << std::endl;
+				MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+			}
 			{
 				std::vector<int> a_eff_node;
 				std::vector<double> a_eff_m2;
@@ -3554,12 +3605,18 @@ namespace SWMM_triton
 			diag_log::fatal("the SWMM model lists " + std::to_string(names.size())
 			                + " non-outfall nodes but the capture getter counts " + std::to_string(n));
 		write_diag_sidecar(capture_dir_ + "swmm_node_volume.nodes", format_name_list(names));
-		cf_node_volume_.declare_binary(capture_dir_ + "swmm_node_volume.bin", diag_log::MAGIC_SWMM_NODE_VOLUME, n,
-		                               diag_log::fixed_record_reader(node_volume_record_bytes(n)));
+		sd_vol_interval_.agreement = coupled_test_ponded_relaxed != 0 || coupled_test_ponded_implicit != 0;
+		const bool v3 = sd_vol_interval_.agreement;
+		cf_node_volume_.declare_binary(capture_dir_ + "swmm_node_volume.bin",
+		                               v3 ? diag_log::MAGIC_SWMM_NODE_VOLUME_V3 : diag_log::MAGIC_SWMM_NODE_VOLUME, n,
+		                               diag_log::fixed_record_reader(node_volume_record_bytes(n)
+		                                                             + (v3 ? 12 * (std::size_t)n : 0)));
 		diag_files.push_back(&cf_node_volume_);
 		sd_vol_buf_.assign(5 * (std::size_t)n, 0.0);
 		sd_vol_terms_.assign(6 * (std::size_t)n, 0.0);
 		sd_vol_branch_.assign(3 * (std::size_t)n, 0);
+		sd_vol_agree_max_.assign((std::size_t)n, 0.0);
+		sd_vol_agree_over_.assign((std::size_t)n, 0);
 		sd_vol_interval_.reset(n);
 		sd_vol_ = true;
 		if (swmm_setNodeVolumeCapture(1) != 0) diag_log::fatal("swmm_setNodeVolumeCapture refused its argument");
@@ -3582,6 +3639,18 @@ namespace SWMM_triton
 		else if (tw != n)
 			diag_log::fatal("swmm_getNodeVolumeTerms wrote " + std::to_string(tw) + " of " + std::to_string(n) + " nodes");
 		sd_vol_interval_.add_step(sd_vol_buf_.data(), sd_vol_terms_.data(), sd_vol_branch_.data());
+		if (sd_vol_interval_.agreement)
+		{
+			const int aw = swmm_getNodeVolumeAgreement(sd_vol_agree_max_.data(), sd_vol_agree_over_.data(), n);
+			if (aw < 0)   // no dynamic wave solution: zero by contract
+			{
+				std::fill(sd_vol_agree_max_.begin(), sd_vol_agree_max_.end(), 0.0);
+				std::fill(sd_vol_agree_over_.begin(), sd_vol_agree_over_.end(), 0);
+			}
+			else if (aw != n)
+				diag_log::fatal("swmm_getNodeVolumeAgreement wrote " + std::to_string(aw) + " of " + std::to_string(n) + " nodes");
+			sd_vol_interval_.add_agreement(sd_vol_agree_max_.data(), sd_vol_agree_over_.data());
+		}
 	}
 
 	void swmm_triton::write_node_volume_interval(double t_end, bool only_if_pending)

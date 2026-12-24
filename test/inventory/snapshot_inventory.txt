@@ -267,7 +267,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #            it before that step writes it.
 # Seed roots: routing_execute, routeFlow, flowrout_execute, dynwave_execute
 # Walk: UNRESTRICTED -- every solver translation unit the closure reaches.
-# Functions reached: 298 across 37 translation unit(s)
+# Functions reached: 299 across 37 translation unit(s)
 # Step stream rooted at: swmm_step (the declared boundary)
 # Prologue, as declared: initSystemInflows -> link_setOldHydState -> node_setOldHydState -> node_initFlows -> initRoutingStep -> initNodeStates
 # Prologue, as the step stream reaches it: initSystemInflows -> link_setOldHydState -> node_setOldHydState -> node_initFlows -> initRoutingStep -> initNodeStates
@@ -276,8 +276,8 @@ TotalStepCount	-	long	no	globals.h	extern
 #   contributes controls.c: declares 7 non-const file-scope static(s)
 #   contributes culvert.c: writes through a global
 #   contributes datetime.c: declares 1 non-const file-scope static(s)
-#   contributes dwflow.c: writes through a global
-#   contributes dynwave.c: declares 20 non-const file-scope static(s)
+#   contributes dwflow.c: declares 1 non-const file-scope static(s)
+#   contributes dynwave.c: declares 30 non-const file-scope static(s)
 #   contributes error.c: defines 1 file-scope global(s)
 #   contributes exfil.c: writes through a global
 #   EXCLUDED    findroot.c: declares no mutable state and writes no global
@@ -316,7 +316,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #   none -- every declared exclusion holds at this pin
 #
 # scalar-scope census -- a row key is the bare NAME:
-#   none -- each of the 161 file-scope statics the walk reaches is owned by exactly one unit, and none shadows a global
+#   none -- each of the 172 file-scope statics the walk reaches is owned by exactly one unit, and none shadows a global
 # SCALAR-SCOPE COLLISIONS: 0
 #
 # TRIAGE -- object<TAB>field<TAB>liveness<TAB>disposition<TAB>reason
@@ -354,7 +354,9 @@ TotalStepCount	-	long	no	globals.h	extern
 -	DryStep	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 -	Dstore	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
 -	Dt	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
+-	EffArea	LIVE	EXCLUDED	pointer/array name: `static double* EffArea` (dynwave.c) is a heap address; its values are configuration, rebuilt from the manhole diameters by swmm_setNodeEffectiveArea after every swmm_open
 -	ElapsedTime	LIVE	EXCLUDED	derived within the step from NewRoutingTime, which IS admitted: swmm_step assigns `ElapsedTime = NewRoutingTime / MSECperDAY` (swmm5.c:454) and only then reads it back out. It is also NOT caller-driven -- the elapsedTime parameter is an OUT parameter, discarded by `*elapsedTime = 0.0` at swmm5.c:425 before any use
+-	EndAreaSink	LIVE	EXCLUDED	pointer/array name: dwflow.c's output address for the conduit attribution capture, set by dynwave_setConduitAttribution after every swmm_open; routing writes through it and never reads it back
 -	EndDateTime	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 -	ErrCode	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
 -	ErrorCode	LIVE	EXCLUDED	engine error state; a resumed run must begin clean, and restoring a prior error code would abort it before its first step
@@ -459,6 +461,13 @@ TotalStepCount	-	long	no	globals.h	extern
 -	SysOutfallFlow	LIVE	EXCLUDED	already captured: SERIALIZED_SCALARS carries it under Criterion R, and one quantity is restored once. Independently derived within the step: stats_updateFlowStats zeroes it (stats.c:497) before the `+=` at :659 and the read at :515
 -	T	LIVE	EXCLUDED	derived within the step: `T = getFlowSpread(Q)` (inlet.c:1353) is the first step event on this row. It read as live-on-entry until comments were blanked -- the prior first event was the letter T in prose
 -	Tcrown	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
+-	TestCrownAreaOff	LIVE	EXCLUDED	configuration, not resume state: swmm_test_crown_area_off, written by swmm_setRepairSwitches after every swmm_open
+-	TestMinSurfAreaOff	LIVE	EXCLUDED	configuration, not resume state: swmm_test_min_surfarea_off, written by swmm_setTestSwitches after every swmm_open
+-	TestPondedConsistent	LIVE	EXCLUDED	configuration, not resume state: swmm_test_ponded_state_consistent, written by swmm_setTestSwitches (dynwave_setTestSwitches) after every swmm_open, before any step, replay or snapshot restore
+-	TestPondedImplicit	LIVE	EXCLUDED	configuration, not resume state: swmm_test_ponded_implicit, written by swmm_setRepairSwitches after every swmm_open
+-	TestPondedRelaxed	LIVE	EXCLUDED	configuration, not resume state: swmm_test_ponded_relaxed, written by swmm_setRepairSwitches (dynwave_setRepairSwitches) after every swmm_open, before any step, replay or snapshot restore
+-	TestRelaxConverged	LIVE	EXCLUDED	configuration, not resume state: swmm_test_relaxation_converged, written by swmm_setTestSwitches after every swmm_open
+-	TestStoreDropBooked	LIVE	EXCLUDED	configuration, not resume state: swmm_test_store_drop_booked, written by swmm_setTestSwitches after every swmm_open
 -	Theta	LIVE	EXCLUDED	derived within the call: the write at gwater.c:648 (`Theta = theta;` in getFluxes) DOMINATES both reads -- gwater.c:865 in getVariableValue, reachable only as the mathexpr_eval callback passed at gwater.c:659 and :669, later in the same getFluxes body -- so no value crosses the boundary. A second, independent ground: the coupled build forces Nobjects[SUBCATCH] = 0 (swmm5.c:375) and groundwater is per-subcatchment, so gwater never runs here at all
 -	TotalDepth	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
 -	TotalDuration	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
@@ -496,6 +505,11 @@ Conduit	roughFactor	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Conduit	roughness	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Conduit	seepLossRate	LIVE	ADMITTED	routing state: per-step loss rate; admitted on the same ground as evapLossRate
 Conduit	slope	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
+ConduitCap	attrib	LIVE	EXCLUDED	pointer/array name: heap address of per-step sums, zeroed at the top of every swmm_step and read only by dynwave_getConduitAttribution after it
+ConduitCap	linkOf	LIVE	EXCLUDED	pointer/array name: heap address; its values are rebuilt from the model by dynwave_setConduitAttribution after every swmm_open
+ConduitCap	n	LIVE	EXCLUDED	configuration, not resume state: the true-conduit count set by dynwave_setConduitAttribution after every swmm_open
+ConduitCap	nSteps	LIVE	EXCLUDED	per-step count: dynwave_resetStepDiagnostics zeroes it at the top of every swmm_step and only dynwave_getConduitSteps reads it, after the step
+ConduitCap	on	LIVE	EXCLUDED	configuration, not resume state: set by dynwave_setConduitAttribution after every swmm_open
 Curve	curveType	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Divider	cWeir	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Divider	dhMax	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
@@ -644,7 +658,18 @@ TimeStepStats	timeStepCount	LIVE	EXCLUDED	report accumulator; admitted by Criter
 TimeStepStats	timeStepCounts	LIVE	EXCLUDED	report accumulator; admitted by Criterion R above and restored by the same snapshot
 TimeStepStats	timeStepIntervals	LIVE	EXCLUDED	report accumulator; admitted by Criterion R above and restored by the same snapshot
 TimeStepStats	trialsCount	LIVE	EXCLUDED	report accumulator; admitted by Criterion R above and restored by the same snapshot
+TraceCap	capSteps	LIVE	EXCLUDED	allocation size of this process's record buffer, meaningless to carry between processes
+TraceCap	exchange	LIVE	EXCLUDED	pointer/array name: the step's exchange_q, set by dynwave_setTraceExchange before every routing step and read only inside it
+TraceCap	n	LIVE	EXCLUDED	configuration, not resume state: the traced node count set by dynwave_setNodeTrace after every swmm_open
+TraceCap	nSteps	LIVE	EXCLUDED	per-step count: dynwave_resetStepDiagnostics writes 0 at the top of every swmm_step before dynwave_execute appends a record
+TraceCap	nodeOf	LIVE	EXCLUDED	pointer/array name: heap address; rebuilt from the node list by dynwave_setNodeTrace after every swmm_open
+TraceCap	on	LIVE	EXCLUDED	configuration, not resume state: set by dynwave_setNodeTrace after every swmm_open
+TraceCap	slotOf	LIVE	EXCLUDED	pointer/array name: heap address; rebuilt from the node list by dynwave_setNodeTrace after every swmm_open
+TraceCap	steps	LIVE	EXCLUDED	pointer/array name: heap address of this swmm_step's records, emptied at the top of every swmm_step and read only by dynwave_getNodeTrace
+TraceCap	trial	LIVE	EXCLUDED	pointer/array name: heap address; setNodeDepth overwrites a traced node's values on every trial and only dynwave_execute copies them out
 Transect	lengthFactor	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
+VolCap	agreeMax	LIVE	EXCLUDED	per-step maximum: dynwave_resetStepDiagnostics zeroes it at the top of every swmm_step and only dynwave_getNodeVolumeAgreement reads it, after the step
+VolCap	agreeOver	LIVE	EXCLUDED	per-step count: dynwave_resetStepDiagnostics zeroes it at the top of every swmm_step and only dynwave_getNodeVolumeAgreement reads it, after the step
 VolCap	dLink	LIVE	EXCLUDED	per-step sum: dynwave_resetStepDiagnostics zeroes it at the top of every swmm_step and dynwave_execute's capture fold adds the step's link-attributed storage to it, and only dynwave_getNodeVolumeStep reads it, after the step, so it is zero at every step boundary and no routing statement reads it
 VolCap	dV	LIVE	EXCLUDED	per-step sum: dynwave_resetStepDiagnostics zeroes it at the top of every swmm_step and dynwave_execute's capture fold adds the step's last trial to it, and only dynwave_getNodeVolumeStep reads it, after the step, so it is zero at every step boundary and no routing statement reads it
 VolCap	dVolume	LIVE	EXCLUDED	per-step sum: dynwave_resetStepDiagnostics zeroes it at the top of every swmm_step and dynwave_execute's capture fold adds the step's node volume change to it, and only dynwave_getNodeVolumeStep reads it, after the step, so it is zero at every step boundary and no routing statement reads it
@@ -655,10 +680,13 @@ VolCap	nNormal	LIVE	EXCLUDED	per-step count: dynwave_resetStepDiagnostics zeroes
 VolCap	nSurcharged	LIVE	EXCLUDED	per-step count: dynwave_resetStepDiagnostics zeroes it at the top of every swmm_step and dynwave_execute's capture fold increments it for the steps that took the surcharge branch, and only dynwave_getNodeVolumeBranches reads it, after the step, so it is zero at every step boundary and no routing statement reads it
 VolCap	on	LIVE	EXCLUDED	configuration, not resume state: cfg swmm_diag_node_volume, handed to the engine by swmm_setNodeVolumeCapture after every swmm_open and before any step, replay or snapshot restore, so a resumed run re-derives it from its cfg
 VolCap	ownArea	LIVE	EXCLUDED	pointer/array name: `double* VolCap.ownArea` (dynwave.c) is a heap address allocated by dynwave_init, meaningless to carry between processes. The values behind it are the node's own surface area at the last trial, written by initNodeStates on every trial (only while VolCap.on) and read only by setNodeDepth's capture block within that same trial, so no value crosses a step boundary and no routing statement reads it
+VolCap	terms	LIVE	EXCLUDED	per-step sum: dynwave_resetStepDiagnostics zeroes it at the top of every swmm_step and only dynwave_getNodeVolumeTerms reads it, after the step
+VolCap	trialAgree	LIVE	EXCLUDED	pointer/array name: heap address allocated by dynwave_init; setNodeDepth overwrites the values on every trial while VolCap.on and only the capture fold reads them
 VolCap	trialBranch	LIVE	EXCLUDED	pointer/array name: `int* VolCap.trialBranch` (dynwave.c) is a heap address allocated by dynwave_init, meaningless to carry between processes. The branch the last trial took is written by setNodeDepth on every trial (only while VolCap.on), overwritten by the next trial, and read only by dynwave_execute's capture fold after the solve, so no value crosses a step boundary
 VolCap	trialDV	LIVE	EXCLUDED	pointer/array name: `double* VolCap.trialDV` (dynwave.c) is a heap address allocated by dynwave_init, meaningless to carry between processes. The last trial's net inflow volume is written by setNodeDepth on every trial (only while VolCap.on), overwritten by the next trial, and read only by dynwave_execute's capture fold after the solve, so no value crosses a step boundary
 VolCap	trialDY	LIVE	EXCLUDED	pointer/array name: `double* VolCap.trialDY` (dynwave.c) is a heap address allocated by dynwave_init, meaningless to carry between processes. The last trial's depth change is written by setNodeDepth on every trial (only while VolCap.on), overwritten by the next trial, and read only by dynwave_execute's capture fold after the solve, so no value crosses a step boundary
 VolCap	trialShare	LIVE	EXCLUDED	pointer/array name: `double* VolCap.trialShare` (dynwave.c) is a heap address allocated by dynwave_init, meaningless to carry between processes. The last trial's link-attributed share of the node's surface area is written by setNodeDepth on every trial (only while VolCap.on), overwritten by the next trial, and read only by dynwave_execute's capture fold after the solve, so no value crosses a step boundary
+VolCap	trialTerms	LIVE	EXCLUDED	pointer/array name: heap address allocated by dynwave_init; setNodeDepth overwrites the values on every trial while VolCap.on and only the capture fold reads them
 Weir	cDisch1	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Weir	cDisch2	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Weir	cSurcharge	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
@@ -673,6 +701,7 @@ Weir	surfArea	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Weir	type	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Xnode	dYdT	LIVE	ADMITTED	routing state: depth derivative carried across Picard iterations and steps
 Xnode	oldSurfArea	LIVE	ADMITTED	routing state: written only in setNodeDepth's non-surcharged branch and read only in its surcharged branch, by design; appears in NO struct body in objects.h and is the single field that refuses a hand-written list
+Xnode	storeUnmet	LIVE	EXCLUDED	derived within the trial: setNodeDepth writes it on every trial and only findNodeDepths reads it, right after that call
 pXsect	sMax	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 xsect	sBot	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 xsect	transect	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
@@ -718,4 +747,4 @@ TTable.file	objects.h member of TTable	EXCLUDED	per-time-series cursor. It SELF-
 # TFILE-TRIAGE ADMITTED: 1 (an empty admitted set is a PASSING result)
 # TFILE-TRIAGE UNTRIAGED COUNT: 0
 #
-# CRITERION P ROWS: 384
+# CRITERION P ROWS: 413

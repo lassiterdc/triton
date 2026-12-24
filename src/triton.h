@@ -499,6 +499,21 @@ namespace Triton
     } 
 
     process_runoff();
+    // Shared short steps (test switch): refused unless 0 or 1, and with a fixed step, where
+    // compute_global_dt is never called and the switch would be silently ignored.
+    {
+      std::string shared_err;
+      if (arglist.test_print_step_shared != 0 && arglist.test_print_step_shared != 1)
+        shared_err = "test_print_step_shared must be 0 or 1, read " + std::to_string(arglist.test_print_step_shared);
+      else if (arglist.test_print_step_shared == 1 && arglist.time_increment_fixed)
+        shared_err = "test_print_step_shared=1 needs time_increment_fixed=0: a fixed step is never shortened or shared";
+      if (!shared_err.empty())
+      {
+        if (rank == 0) std::cerr << ERROR << shared_err << std::endl;
+        MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+      }
+    }
+
 
 #ifdef TRITON_SWMM
     // Initialize SWMM coupling. A coupled build running a non-coupled cfg (no
@@ -563,22 +578,32 @@ namespace Triton
       swmm_model.coupled_stock_ponding = arglist.swmm_stock_ponding;
     }
 
-    // M4 test switches: each refused unless 0 or 1, then handed to the model, which gives
-    // them to the engine before any step.
+    // M4 and repair test switches: each refused outside its values (0 or 1; 0, 1 or 2 for
+    // the implicit step) and in the combinations that would do nothing or conflict, then
+    // handed to the model, which gives them to the engine before any step.
     {
       const std::pair<const char*, int> test_switches[] = {
           {"swmm_test_ponded_state_consistent", arglist.swmm_test_ponded_state_consistent},
           {"swmm_test_store_drop_booked", arglist.swmm_test_store_drop_booked},
           {"swmm_test_min_surfarea_off", arglist.swmm_test_min_surfarea_off},
-          {"swmm_test_relaxation_converged", arglist.swmm_test_relaxation_converged}};
+          {"swmm_test_relaxation_converged", arglist.swmm_test_relaxation_converged},
+          {"swmm_test_ponded_relaxed", arglist.swmm_test_ponded_relaxed},
+          {"swmm_test_crown_area_off", arglist.swmm_test_crown_area_off}};
+      std::string sw_err = SWMM_triton::test_switch_cfg_error("swmm_test_ponded_implicit",
+                                                              arglist.swmm_test_ponded_implicit, 2);
       for (const auto& sw : test_switches)
       {
-        const std::string sw_err = SWMM_triton::test_switch_cfg_error(sw.first, sw.second);
-        if (!sw_err.empty())
-        {
-          if (rank == 0) std::cerr << ERROR << sw_err << std::endl;
-          MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
-        }
+        if (!sw_err.empty()) break;
+        sw_err = SWMM_triton::test_switch_cfg_error(sw.first, sw.second);
+      }
+      if (sw_err.empty())
+        sw_err = SWMM_triton::ponding_switch_cfg_error(arglist.swmm_test_ponded_state_consistent,
+                                                       arglist.swmm_test_ponded_relaxed,
+                                                       arglist.swmm_test_ponded_implicit);
+      if (!sw_err.empty())
+      {
+        if (rank == 0) std::cerr << ERROR << sw_err << std::endl;
+        MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
       }
       if (arglist.swmm_test_ponded_state_consistent == 1 && arglist.swmm_stock_ponding == 1)
       {
@@ -591,6 +616,9 @@ namespace Triton
       swmm_model.coupled_test_store_drop_booked = arglist.swmm_test_store_drop_booked;
       swmm_model.coupled_test_min_surfarea_off = arglist.swmm_test_min_surfarea_off;
       swmm_model.coupled_test_relaxation_converged = arglist.swmm_test_relaxation_converged;
+      swmm_model.coupled_test_ponded_relaxed = arglist.swmm_test_ponded_relaxed;
+      swmm_model.coupled_test_ponded_implicit = arglist.swmm_test_ponded_implicit;
+      swmm_model.coupled_test_crown_area_off = arglist.swmm_test_crown_area_off;
     }
 
     // Per-sub-step capture: refused unless swmm_diag_substeps is 0 or 1, and unless it is
@@ -2946,6 +2974,16 @@ namespace Triton
     if (global_dt >= MAX_VALUE - 1.0)
     {
       global_dt = init_dt;
+    }
+
+    // Shared short steps: when the time left to the next print instant lies between one
+    // and two steps, take half of it, so the step that reaches the instant is not a sliver.
+    // Every term is equal on all ranks here.
+    if (arglist.test_print_step_shared)
+    {
+      const T remaining = arglist.print_interval * (print_id + 1) - simtime;
+      if (global_dt < remaining && remaining < 2 * global_dt)
+        global_dt = remaining / 2;
     }
 
     if (simtime + global_dt > arglist.print_interval * (print_id + 1))

@@ -383,7 +383,7 @@ def check_setter_reaches_engine(log, stages, invert):
 def rpt_lines(path):
     """The .rpt without its wall-clock lines (the rule test/neutrality_compare.py applies)."""
     return [ln for ln in Path(path).read_text(errors="replace").splitlines()
-            if not ln.strip().startswith(("Analysis begun on:", "Analysis ended on:"))]
+            if not ln.strip().startswith(("Analysis begun on:", "Analysis ended on:", "Total elapsed time:"))]
 
 
 def flooded_nodes(path):

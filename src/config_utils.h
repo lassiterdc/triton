@@ -250,6 +250,18 @@ namespace ConfigUtils
 		swmm_test_store_drop_booked,
 		swmm_test_min_surfarea_off,
 		swmm_test_relaxation_converged;
+
+		/**< Ponding and full-pipe repair test switches (coupled model only), 0 (absent key) is off;
+		*   any value outside the listed ones stops the run at startup. swmm_test_ponded_relaxed
+		*   (0 or 1): under-relaxed ponded depth. swmm_test_ponded_implicit (0, 1 or 2): implicit
+		*   ponded step; 2 keeps the engine's own convergence test and is for the test case only.
+		*   Both need swmm_test_ponded_state_consistent=1 and exclude each other.
+		*   swmm_test_crown_area_off (0 or 1): no old surface area in the surcharge denominator
+		*   just above the crown. A resume must use the values the run started with. */
+		int
+		swmm_test_ponded_relaxed,
+		swmm_test_ponded_implicit,
+		swmm_test_crown_area_off;
 #endif
 
 		/**< Surface diagnostics captures (diagnostics.h). Each is off unless its key is 1;
@@ -257,6 +269,7 @@ namespace ConfigUtils
 		int diag_dt_limiter;	/**< 1 writes dt_limiter.bin: per step, the cell whose step size is the global minimum. */
 		int diag_domain_balance;	/**< 1 writes edge_flux.bin and domain_balance.csv: the open-edge fluxes and the per-interval mass balance. */
 		int diag_wet_cells;	/**< 1 writes wet_cells.csv: per rank and print interval, the mean and the print-instant count of wet cells. */
+		int test_print_step_shared;	/**< 1 splits the time left to the next print instant into two equal steps when it is between one and two steps. 0 (absent key) off; refused with time_increment_fixed=1. */
 
 #ifdef TRITON_DIAG_TEST_BUSYWAIT
 		double diag_test_busywait_us;	/**< TEST-ONLY: microseconds each step's T2 bracket spins (shape row T-B). */
@@ -727,11 +740,15 @@ namespace ConfigUtils
 		arglist.swmm_test_store_drop_booked = atoi((argsd("swmm_test_store_drop_booked", argmap, "0")).c_str());
 		arglist.swmm_test_min_surfarea_off = atoi((argsd("swmm_test_min_surfarea_off", argmap, "0")).c_str());
 		arglist.swmm_test_relaxation_converged = atoi((argsd("swmm_test_relaxation_converged", argmap, "0")).c_str());
+		arglist.swmm_test_ponded_relaxed = atoi((argsd("swmm_test_ponded_relaxed", argmap, "0")).c_str());
+		arglist.swmm_test_ponded_implicit = atoi((argsd("swmm_test_ponded_implicit", argmap, "0")).c_str());
+		arglist.swmm_test_crown_area_off = atoi((argsd("swmm_test_crown_area_off", argmap, "0")).c_str());
 #endif
 
 		arglist.diag_dt_limiter = atoi((argsd("diag_dt_limiter", argmap, "0")).c_str());
 		arglist.diag_domain_balance = atoi((argsd("diag_domain_balance", argmap, "0")).c_str());
 		arglist.diag_wet_cells = atoi((argsd("diag_wet_cells", argmap, "0")).c_str());
+		arglist.test_print_step_shared = atoi((argsd("test_print_step_shared", argmap, "0")).c_str());
 #ifdef TRITON_DIAG_TEST_BUSYWAIT
 		arglist.diag_test_busywait_us = atof((argsd("diag_test_busywait_us", argmap, "0")).c_str());
 #endif

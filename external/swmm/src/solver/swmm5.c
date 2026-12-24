@@ -874,6 +874,21 @@ int DLLEXPORT swmm_getNodeVolumeTerms(double *out, int capacity) //TRITON
 
 //=============================================================================
 
+int DLLEXPORT swmm_getNodeVolumeAgreement(double *maxFt3, int *nOver,
+                                          int capacity) //TRITON
+//
+//  Input:   maxFt3, nOver = caller buffers; capacity = their length (>= 1 per node)
+//  Output:  the count of non-outfall nodes written, or -1
+//  Purpose: the two ponded agreement columns of the swmm_step that just
+//           returned; see dynwave_getNodeVolumeAgreement.
+//
+{
+    if ( !IsOpenFlag || !IsStartedFlag ) return -1;
+    return dynwave_getNodeVolumeAgreement(maxFt3, nOver, capacity);
+}
+
+//=============================================================================
+
 int DLLEXPORT swmm_setConduitAttribution(int on) //TRITON
 //
 //  Input:   on = 1 to capture the per-conduit attribution
@@ -1030,6 +1045,22 @@ int DLLEXPORT swmm_setTestSwitches(int pondedConsistent, int storeDropBooked,
     if ( !IsOpenFlag ) return ERR_API_NOT_OPEN;
     dynwave_setTestSwitches(pondedConsistent, storeDropBooked, minSurfAreaOff,
                             relaxConverged);
+    return 0;
+}
+
+int DLLEXPORT swmm_setRepairSwitches(int pondedRelaxed, int pondedImplicit,
+                                     int crownAreaOff) //TRITON
+//
+//  Input:   swmm_test_ponded_relaxed (0 or 1), swmm_test_ponded_implicit (0, 1
+//           or 2) and swmm_test_crown_area_off (0 or 1)
+//  Output:  returns 0, or an API error code
+//  Purpose: the ponding and full-pipe repair test switches. Called by the host
+//           after every swmm_open, before any step, replay or snapshot restore.
+//           Configuration, not snapshot state; the flags live in dynwave.c.
+//
+{
+    if ( !IsOpenFlag ) return ERR_API_NOT_OPEN;
+    dynwave_setRepairSwitches(pondedRelaxed, pondedImplicit, crownAreaOff);
     return 0;
 }
 

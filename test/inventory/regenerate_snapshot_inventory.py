@@ -1334,6 +1334,103 @@ EXCLUDED_ROUTING_STATE = {
         'the first step event on this row. It read as live-on-entry until '
         'comments were blanked -- the prior first event was the letter n in '
         'prose',
+    # --- test switches and their inputs (dynwave.c, dwflow.c) ----------------
+    ("-", 'TestPondedConsistent'):
+        'configuration, not resume state: swmm_test_ponded_state_consistent, written by '
+        'swmm_setTestSwitches (dynwave_setTestSwitches) after every swmm_open, before any '
+        'step, replay or snapshot restore',
+    ("-", 'TestStoreDropBooked'):
+        'configuration, not resume state: swmm_test_store_drop_booked, written by '
+        'swmm_setTestSwitches after every swmm_open',
+    ("-", 'TestMinSurfAreaOff'):
+        'configuration, not resume state: swmm_test_min_surfarea_off, written by '
+        'swmm_setTestSwitches after every swmm_open',
+    ("-", 'TestRelaxConverged'):
+        'configuration, not resume state: swmm_test_relaxation_converged, written by '
+        'swmm_setTestSwitches after every swmm_open',
+    ("-", 'TestPondedRelaxed'):
+        'configuration, not resume state: swmm_test_ponded_relaxed, written by '
+        'swmm_setRepairSwitches (dynwave_setRepairSwitches) after every swmm_open, before '
+        'any step, replay or snapshot restore',
+    ("-", 'TestPondedImplicit'):
+        'configuration, not resume state: swmm_test_ponded_implicit, written by '
+        'swmm_setRepairSwitches after every swmm_open',
+    ("-", 'TestCrownAreaOff'):
+        'configuration, not resume state: swmm_test_crown_area_off, written by '
+        'swmm_setRepairSwitches after every swmm_open',
+    ("-", 'EffArea'):
+        'pointer/array name: `static double* EffArea` (dynwave.c) is a heap address; its '
+        'values are configuration, rebuilt from the manhole diameters by '
+        'swmm_setNodeEffectiveArea after every swmm_open',
+    ("-", 'EndAreaSink'):
+        'pointer/array name: dwflow.c\'s output address for the conduit attribution '
+        'capture, set by dynwave_setConduitAttribution after every swmm_open; routing '
+        'writes through it and never reads it back',
+    ("Xnode", 'storeUnmet'):
+        'derived within the trial: setNodeDepth writes it on every trial and only '
+        'findNodeDepths reads it, right after that call',
+    # --- ponded agreement and DNV2 term capture (dynwave.c VolCap) -----------
+    ("VolCap", 'trialTerms'):
+        'pointer/array name: heap address allocated by dynwave_init; setNodeDepth '
+        'overwrites the values on every trial while VolCap.on and only the capture fold '
+        'reads them',
+    ("VolCap", 'terms'):
+        'per-step sum: dynwave_resetStepDiagnostics zeroes it at the top of every '
+        'swmm_step and only dynwave_getNodeVolumeTerms reads it, after the step',
+    ("VolCap", 'trialAgree'):
+        'pointer/array name: heap address allocated by dynwave_init; setNodeDepth '
+        'overwrites the values on every trial while VolCap.on and only the capture fold '
+        'reads them',
+    ("VolCap", 'agreeMax'):
+        'per-step maximum: dynwave_resetStepDiagnostics zeroes it at the top of every '
+        'swmm_step and only dynwave_getNodeVolumeAgreement reads it, after the step',
+    ("VolCap", 'agreeOver'):
+        'per-step count: dynwave_resetStepDiagnostics zeroes it at the top of every '
+        'swmm_step and only dynwave_getNodeVolumeAgreement reads it, after the step',
+    # --- conduit attribution capture (dynwave.c ConduitCap) ------------------
+    ("ConduitCap", 'on'):
+        'configuration, not resume state: set by dynwave_setConduitAttribution after '
+        'every swmm_open',
+    ("ConduitCap", 'n'):
+        'configuration, not resume state: the true-conduit count set by '
+        'dynwave_setConduitAttribution after every swmm_open',
+    ("ConduitCap", 'linkOf'):
+        'pointer/array name: heap address; its values are rebuilt from the model by '
+        'dynwave_setConduitAttribution after every swmm_open',
+    ("ConduitCap", 'attrib'):
+        'pointer/array name: heap address of per-step sums, zeroed at the top of every '
+        'swmm_step and read only by dynwave_getConduitAttribution after it',
+    ("ConduitCap", 'nSteps'):
+        'per-step count: dynwave_resetStepDiagnostics zeroes it at the top of every '
+        'swmm_step and only dynwave_getConduitSteps reads it, after the step',
+    # --- node trace capture (dynwave.c TraceCap) -----------------------------
+    ("TraceCap", 'on'):
+        'configuration, not resume state: set by dynwave_setNodeTrace after every '
+        'swmm_open',
+    ("TraceCap", 'n'):
+        'configuration, not resume state: the traced node count set by '
+        'dynwave_setNodeTrace after every swmm_open',
+    ("TraceCap", 'slotOf'):
+        'pointer/array name: heap address; rebuilt from the node list by '
+        'dynwave_setNodeTrace after every swmm_open',
+    ("TraceCap", 'nodeOf'):
+        'pointer/array name: heap address; rebuilt from the node list by '
+        'dynwave_setNodeTrace after every swmm_open',
+    ("TraceCap", 'trial'):
+        'pointer/array name: heap address; setNodeDepth overwrites a traced node\'s '
+        'values on every trial and only dynwave_execute copies them out',
+    ("TraceCap", 'steps'):
+        'pointer/array name: heap address of this swmm_step\'s records, emptied at the '
+        'top of every swmm_step and read only by dynwave_getNodeTrace',
+    ("TraceCap", 'nSteps'):
+        'per-step count: dynwave_resetStepDiagnostics writes 0 at the top of every '
+        'swmm_step before dynwave_execute appends a record',
+    ("TraceCap", 'capSteps'):
+        'allocation size of this process\'s record buffer, meaningless to carry between '
+        'processes',
+    ("TraceCap", 'exchange'):
+        'pointer/array name: the step\'s exchange_q, set by dynwave_setTraceExchange '
+        'before every routing step and read only inside it',
 }
 
 # Whole-object exclusion RULES.  An object appears here only when every field it

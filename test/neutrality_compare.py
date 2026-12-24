@@ -17,6 +17,8 @@ input error, so the suite reads the verdict from the exit status itself, unpiped
   perf-diff        per-rank differential of performance.txt: a capture-on run against the band of the
                    capture-off runs of the same configuration (Invariant B); the MPI column of a rank
                    additionally allows the DIAG gap to the busiest rank (erratum E-18).
+  print-steps      N20 part 2: from dt_limiter.bin of a test_print_step_shared=1 run (--on) and of the run
+                   with the switch off (--off), the step lengths at the end of each interval between print instants.
   spin-us          the busy-wait length (microseconds per step) whose total is a multiple of a band.
   first-balance    the first domain_balance.csv row's delta stored volume against S(t_end) - S(0)
                    computed from the t=0 and first-print H rasters (case N3).
@@ -1015,6 +1017,66 @@ def cmd_steps_per_interval(a):
     return 0
 
 
+# ---------------------------------------------------------------- print-steps (N20 part 2)
+
+DT_LIMITER_MAGIC = 0x44444C31
+DT_LIMITER_RECORD = struct.Struct("<ddiiiidd")   # t_end, dt, rank, grow, gcol, reason, h, celerity
+PRINT_EQUAL_TOL = 1e-9   # s: two steps are equal
+PRINT_SHORTER_TOL = 1e-6   # s: the equal pair is shorter than the step before it by more than this
+PRINT_MARK_TOL = 1e-6   # s: a step's end time is a print instant
+
+
+def print_intervals(out, interval):
+    """(complete intervals, records left over) of out/dt_limiter.bin: each complete interval is the list of the
+    step lengths after one print instant up to and including the step that ends on the next one."""
+    path = os.path.join(out, "dt_limiter.bin")
+    head, b = read_header(path)
+    if head is None or head[0] != DT_LIMITER_MAGIC or (len(b) - 16) % DT_LIMITER_RECORD.size:
+        raise ValueError("%s is not a dt_limiter.bin of whole records (%d bytes)" % (path, len(b)))
+    done, steps = [], []
+    for off in range(16, len(b), DT_LIMITER_RECORD.size):
+        t_end, dt = DT_LIMITER_RECORD.unpack_from(b, off)[:2]
+        steps.append(dt)
+        if abs(t_end - round(t_end / interval) * interval) <= PRINT_MARK_TOL:
+            done.append(steps)
+            steps = []
+    return done, len(steps)
+
+
+def shorter_last(steps):
+    return len(steps) >= 2 and steps[-1] < steps[-2] - PRINT_EQUAL_TOL
+
+
+def equal_shorter_pair(steps):
+    return (len(steps) >= 3 and abs(steps[-1] - steps[-2]) <= PRINT_EQUAL_TOL
+            and steps[-3] - max(steps[-1], steps[-2]) > PRINT_SHORTER_TOL)
+
+
+def cmd_print_steps(a):
+    on, on_left = print_intervals(a.on, a.print_interval)
+    off, off_left = print_intervals(a.off, a.print_interval)
+    if not on or not off:
+        say("ERROR no complete interval (switch on %d, switch off %d)" % (len(on), len(off)))
+        return 2
+    bad_a = [k for k, s in enumerate(on) if shorter_last(s)]
+    hit_b = [k for k, s in enumerate(on) if equal_shorter_pair(s)]
+    hit_c = [k for k, s in enumerate(off) if shorter_last(s)]
+    checked = sum(len(s) >= 2 for s in on)
+    say("switch on: %d complete interval(s), %d step(s) after the last print instant; switch off: %d, %d" %
+        (len(on), on_left, len(off), off_left))
+    for label, idx, runs in (("a", bad_a, on), ("b", hit_b, on), ("c", hit_c, off)):
+        for k in idx[:3]:
+            say("  %s: interval %d ends with steps %s s" % (label, k + 1, ", ".join("%.12g" % d for d in runs[k][-3:])))
+    ok_a, ok_b, ok_c = checked > 0 and not bad_a, bool(hit_b), bool(hit_c)
+    say("figures: a %s (%d of %d interval(s) with a shorter last step), b %s (%d of %d end with an equal shorter pair), "
+        "c %s (%d of %d switch-off interval(s) with a shorter last step)" %
+        ("PASS" if ok_a else "FAIL", len(bad_a), checked, "PASS" if ok_b else "FAIL", len(hit_b), len(on),
+         "PASS" if ok_c else "FAIL", len(hit_c), len(off)))
+    ok = ok_a and ok_b and ok_c
+    say("RESULT %s print-steps" % ("PASS" if ok else "FAIL"))
+    return 0 if ok else 1
+
+
 # ---------------------------------------------------------------- coverage
 
 def cmd_coverage(a):
@@ -1308,6 +1370,11 @@ def main():
     p.add_argument("--pick-candidates", default="")
     p.add_argument("--interval-index", type=int, default=1)
     p.set_defaults(f=cmd_steps_per_interval)
+    p = sp.add_parser("print-steps")
+    p.add_argument("--on", required=True, help="output folder of the test_print_step_shared=1 run (diag_dt_limiter=1)")
+    p.add_argument("--off", required=True, help="output folder of the run with the switch off (diag_dt_limiter=1)")
+    p.add_argument("--print-interval", type=float, required=True)
+    p.set_defaults(f=cmd_print_steps)
     p = sp.add_parser("coverage")
     p.add_argument("--out", required=True)
     p.add_argument("--dem", required=True)

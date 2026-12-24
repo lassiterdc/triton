@@ -1,0 +1,101 @@
+[TITLE]
+Ponded chain -- the test case of the ponding switches (swmm_test_ponded_*)
+
+Five junctions J1..J5 in a flat chain, C5 ending at the outfall O1. Every junction can pond
+(this fork forces canPond=1) and has its rim 10 ft above the invert (elevation 20 ft), at or
+above the highest pipe crown (C3..C5, 8 ft), so water above the rim is a store on the node's
+A_eff. The host gives A_eff: a manhole diameter of 0.61 m (A_eff = 3.146 ft2) and a routing
+step of 0.5 s set the gain K = dt x sumdqdh / (2 x A_eff) at rest to about
+g x dt^2 x sum(Ap / L) / (2 x A_eff), with the sum over the node's two pipes:
+
+  node   J1    J2    J3    J4    J5
+  K      1     5.5   8.4   7.8   48
+
+The large gain sits at the junction beside the outfall, whose head is given. Stock SWMM (no
+test switch) stays in range on this layout over the whole run at 32 trials; with K = 20 to 48
+at three neighbouring junctions it does not, and a case stock cannot run says nothing about
+a ponded step.
+
+Pipe size and length set K, so the pipes are short. There is no inflow: the outfall stage
+(elevation, ft) alone fills, drains and refills the chain.
+
+  filled part     t = 0 to 600 s     the stage rises from the rim to 23 ft and swings
+                                     between 21 and 24 ft, always above the rim, so no
+                                     store runs empty once filled
+  emptying part   t = 600 to 1200 s  the stage falls below the rim (17 ft, below the 18 ft
+                                     crown) and rises again, once slowly and once in 2 s,
+                                     so the stores run empty and refill
+
+[OPTIONS]
+FLOW_UNITS           CFS
+INFILTRATION         HORTON
+FLOW_ROUTING         DYNWAVE
+LINK_OFFSETS         DEPTH
+IGNORE_QUALITY       YES
+ALLOW_PONDING        NO
+START_DATE           01/01/2000
+START_TIME           00:00:00
+REPORT_START_DATE    01/01/2000
+REPORT_START_TIME    00:00:00
+END_DATE             01/01/2000
+END_TIME             00:20:00
+REPORT_STEP          00:00:10
+WET_STEP             00:00:10
+DRY_STEP             00:00:10
+ROUTING_STEP         0.5
+VARIABLE_STEP        0.0
+MAX_TRIALS           32
+HEAD_TOLERANCE       0.003281
+
+[JUNCTIONS]
+;;Name  InvertElev  MaxDepth  InitDepth  SurchargeDepth  PondedArea
+J1      10.0        10.0      10.0       0               0
+J2      10.0        10.0      10.0       0               0
+J3      10.0        10.0      10.0       0               0
+J4      10.0        10.0      10.0       0               0
+J5      10.0        10.0      10.0       0               0
+
+[OUTFALLS]
+;;Name  InvertElev  Type        Series  Gated
+O1      10.0        TIMESERIES  STAGE   NO
+
+[CONDUITS]
+;;Name  From  To  Length  Roughness  InOffset  OutOffset  InitFlow  MaxFlow
+C1      J1    J2  16.07   0.013      0         0          0         0
+C2      J2    J3  8.03    0.013      0         0          0         0
+C3      J3    J4  16.6    0.013      0         0          0         0
+C4      J4    J5  16.6    0.013      0         0          0         0
+C5      J5    O1  1.45    0.013      0         0          0         0
+
+[XSECTIONS]
+;;Link  Shape     Geom1  Geom2  Geom3  Geom4  Barrels
+C1      CIRCULAR  4.0    0      0      0      1
+C2      CIRCULAR  6.0    0      0      0      1
+C3      CIRCULAR  8.0    0      0      0      1
+C4      CIRCULAR  8.0    0      0      0      1
+C5      CIRCULAR  8.0    0      0      0      1
+
+[TIMESERIES]
+;;Name  Date        Time       Value
+STAGE   01/01/2000  00:00:00   20.0
+STAGE   01/01/2000  00:00:30   23.0
+STAGE   01/01/2000  00:02:30   23.0
+STAGE   01/01/2000  00:03:30   21.0
+STAGE   01/01/2000  00:04:30   24.0
+STAGE   01/01/2000  00:05:30   21.5
+STAGE   01/01/2000  00:06:40   23.0
+STAGE   01/01/2000  00:10:00   23.0
+STAGE   01/01/2000  00:11:40   17.0
+STAGE   01/01/2000  00:14:10   17.0
+STAGE   01/01/2000  00:15:50   23.0
+STAGE   01/01/2000  00:16:40   23.0
+STAGE   01/01/2000  00:16:42   17.0
+STAGE   01/01/2000  00:18:20   17.0
+STAGE   01/01/2000  00:18:22   23.0
+STAGE   01/01/2000  00:20:00   23.0
+
+[REPORT]
+INPUT      NO
+CONTROLS   NO
+NODES ALL
+LINKS ALL

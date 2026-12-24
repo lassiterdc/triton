@@ -64,6 +64,7 @@ static const double DEFAULT_HEADTOL     = 0.005;  // Default head tolerance (ft)
 static const double EXTRAN_CROWN_CUTOFF = 0.96;   // crown cutoff for EXTRAN
 static const double SLOT_CROWN_CUTOFF   = 0.985257; // crown cutoff for SLOT
 static const int    DEFAULT_MAXTRIALS   = 8;      // Max. trials per time step
+static const double AGREEMENT_LIMIT_FT3 = 0.003 / 0.028316846592; // 0.003 m3 (ft3) //TRITON
 
 
 //-----------------------------------------------------------------------------
@@ -72,6 +73,7 @@ static const int    DEFAULT_MAXTRIALS   = 8;      // Max. trials per time step
 typedef struct 
 {
     char    converged;                 // TRUE if iterations for a node done
+    char    storeUnmet;                // held ponded node off the store law (TRITON)
     double  newSurfArea;               // current surface area (ft2)
     double  oldSurfArea;               // previous surface area (ft2)
     double  sumdqdh;                   // sum of dqdh from adjoining links
@@ -115,6 +117,13 @@ static int     TestStoreDropBooked = FALSE;   // (b) a ponded node's store drop 
 static int     TestMinSurfAreaOff = FALSE;    // (c) MinSurfArea floor off where the link area is positive //TRITON
 static int     TestRelaxConverged = FALSE;    // (d) no under-relaxation of the depth estimate //TRITON
 static double* EffArea;                       // per node: A_eff (ft2), 0 where none //TRITON
+
+// --- ponding and full-pipe repair switches (swmm_test_ponded_relaxed,
+//     swmm_test_ponded_implicit, swmm_test_crown_area_off; TRITON). Default off: every
+//     statement they guard is skipped. Configuration, not snapshot state.
+static int     TestPondedRelaxed = FALSE;  // under-relaxed ponded depth in getFloodedDepth //TRITON
+static int     TestPondedImplicit = 0;     // 0 off, 1 implicit ponded step, 2 the same with the engine's convergence test only //TRITON
+static int     TestCrownAreaOff = FALSE;   // no oldSurfArea blend into the surcharge denominator //TRITON
 static int     LastCritNode = -1;      // node credited by the last getVariableStep //TRITON
 static int     LastCritLink = -1;      // link credited by the last getVariableStep //TRITON
 static int     LastCritSet = FALSE;    // TRUE once getVariableStep credited since entry //TRITON
@@ -192,6 +201,9 @@ typedef struct                                                            //TRIT
     int*    nFlooded;          // per node: routing steps that flooded (getFloodedDepth ran) //TRITON
     double* trialTerms;        // VOL_TERMS per node: the last trial's DNV2 terms //TRITON
     double* terms;             // VOL_TERMS per node: this swmm_step's sums of them //TRITON
+    double* trialAgree;        // per node: the last trial's |store - A_eff x ponded depth| (ft3) //TRITON
+    double* agreeMax;          // per node: this swmm_step's largest of them over its routing steps (ft3) //TRITON
+    int*    agreeOver;         // per node: routing steps above AGREEMENT_LIMIT_FT3 //TRITON
 } TNodeVolCapture;
 static TNodeVolCapture VolCap;                                            //TRITON
 
@@ -400,6 +412,9 @@ void dynwave_init()
     VolCap.nFlooded = (int *) calloc(Nobjects[NODE], sizeof(int));        //TRITON
     VolCap.trialTerms = (double *) calloc((size_t)VOL_TERMS * Nobjects[NODE], sizeof(double)); //TRITON
     VolCap.terms = (double *) calloc((size_t)VOL_TERMS * Nobjects[NODE], sizeof(double));      //TRITON
+    VolCap.trialAgree = (double *) calloc(Nobjects[NODE], sizeof(double)); //TRITON
+    VolCap.agreeMax = (double *) calloc(Nobjects[NODE], sizeof(double));   //TRITON
+    VolCap.agreeOver = (int *) calloc(Nobjects[NODE], sizeof(int));        //TRITON
     if ( VolCap.ownArea == NULL || VolCap.trialDV == NULL ||              //TRITON
          VolCap.trialDY == NULL || VolCap.trialShare == NULL ||           //TRITON
          VolCap.trialBranch == NULL || VolCap.dV == NULL ||               //TRITON
@@ -407,7 +422,8 @@ void dynwave_init()
          VolCap.grossIn == NULL || VolCap.grossOut == NULL ||             //TRITON
          VolCap.nNormal == NULL || VolCap.nSurcharged == NULL ||          //TRITON
          VolCap.nFlooded == NULL || VolCap.trialTerms == NULL ||          //TRITON
-         VolCap.terms == NULL )                                           //TRITON
+         VolCap.terms == NULL || VolCap.trialAgree == NULL ||             //TRITON
+         VolCap.agreeMax == NULL || VolCap.agreeOver == NULL )            //TRITON
     {
         report_writeErrorMsg(ERR_MEMORY,
             " Not enough memory for dynamic wave routing.");
@@ -461,6 +477,9 @@ void  dynwave_close()
     FREE(SubCap.branchP3);                                                //TRITON
     FREE(VolCap.ownArea);                                                 //TRITON
     FREE(VolCap.trialDV);                                                 //TRITON
+    FREE(VolCap.trialAgree);                                              //TRITON
+    FREE(VolCap.agreeMax);                                                //TRITON
+    FREE(VolCap.agreeOver);                                               //TRITON
     FREE(VolCap.trialDY);                                                 //TRITON
     FREE(VolCap.trialShare);                                              //TRITON
     FREE(VolCap.trialBranch);                                             //TRITON
@@ -585,6 +604,8 @@ int dynwave_execute(double tStep)
             if ( VolCap.trialBranch[k] == 2 )      VolCap.nFlooded[k]++;
             else if ( VolCap.trialBranch[k] == 1 ) VolCap.nSurcharged[k]++;
             else                                   VolCap.nNormal[k]++;
+            VolCap.agreeMax[k] = MAX(VolCap.agreeMax[k], VolCap.trialAgree[k]);
+            if ( VolCap.trialAgree[k] > AGREEMENT_LIMIT_FT3 ) VolCap.agreeOver[k]++;
             {
                 int t;
                 for ( t = 1; t < VOL_TERMS; t++ )
@@ -1069,7 +1090,7 @@ int findNodeDepths(double dt)
         else if ( DiagPath3[i] < 0.0 ) diagNeg += DiagPath3[i];           //TRITON
 #endif
         Xnode[i].converged = TRUE;
-        if ( fabs(yOld - Node[i].newDepth) > HeadTol )
+        if ( fabs(yOld - Node[i].newDepth) > HeadTol || Xnode[i].storeUnmet ) //TRITON
         {
             Xnode[i].converged = FALSE;
         }
@@ -1120,6 +1141,7 @@ void setNodeDepth(int i, double dt)
     double  dDrop = 0.0;               // capture: store the non-flooded branch released (ft3) //TRITON
     double  cFloor = 0.0;              // capture: volume the flooded branch created (ft3) //TRITON
     double  aEff = 0.0;                // A_eff of a forced-ponded coupling node when switch (a) is on (ft2) //TRITON
+    int     isHeld;                    // TRUE when the implicit ponded step takes this trial //TRITON
 
     // --- see if node can pond water above it
     canPond = (AllowPonding && Node[i].pondedArea > 0.0);
@@ -1138,10 +1160,14 @@ void setNodeDepth(int i, double dt)
     if ( !(TestMinSurfAreaOff && surfArea > 0.0) )                        //TRITON
         surfArea = MAX(surfArea, MinSurfArea);
     if ( aEff > 0.0 && isPonded ) surfArea = aEff;                        //TRITON
+    Xnode[i].storeUnmet = FALSE;                                          //TRITON
     
     // --- determine average net flow volume into node over the time step
     dQ = Node[i].inflow - Node[i].outflow;
     dV = 0.5 * (Node[i].oldNetInflow + dQ) * dt;
+    isHeld = (TestPondedImplicit && aEff > 0.0 &&                         //TRITON
+              (Node[i].oldVolume > Node[i].fullVolume ||
+               Node[i].newDepth > Node[i].fullDepth));
 
     // --- determine if node is EXTRAN surcharged
     if (SurchargeMethod == EXTRAN)
@@ -1160,6 +1186,56 @@ void setNodeDepth(int i, double dt)
         else isSurcharged = (yCrown > 0.0 && yLast > yCrown);
     }
 
+    // --- the engine's own depth estimate, before any stop at the rim or the crown
+    if ( !isHeld )                                                        //TRITON
+    {
+        // --- if node not surcharged, base depth change on surface area
+        if (!isSurcharged)
+        {
+            dy = dV / surfArea;
+            yNew = yOld + dy;
+
+            // --- apply under-relaxation to new depth estimate
+            if ( Steps > 0 && !TestRelaxConverged )
+            {
+                yNew = (1.0 - Omega) * yLast + Omega * yNew;
+            }
+        }
+
+        // --- if node surcharged, base depth change on dqdh
+        //     NOTE: depth change is w.r.t depth from previous
+        //     iteration; also, do not apply under-relaxation.
+        else
+        {
+            // --- apply correction factor for upstream terminal nodes
+            corr = 1.0;
+            if ( Node[i].degree < 0 ) corr = 0.6;
+
+            // --- allow surface area from last non-surcharged condition
+            //     to influence dqdh if depth close to crown depth
+            denom = Xnode[i].sumdqdh;
+            if ( yLast < 1.25 * yCrown && !TestCrownAreaOff )             //TRITON
+            {
+                f = (yLast - yCrown) / yCrown;
+                denom += (Xnode[i].oldSurfArea/dt -
+                          Xnode[i].sumdqdh) * exp(-15.0 * f);
+            }
+
+            // --- compute new estimate of node depth
+            if ( denom == 0.0 ) dy = 0.0;
+            else dy = corr * dQ / denom;
+            yNew = yLast + dy;
+        }
+        yPre = yNew;                                                      //TRITON
+
+        // --- entry: a trial whose estimate would take the node from at or below
+        //     its rim to above it is held too
+        if ( TestPondedImplicit && aEff > 0.0 &&                          //TRITON
+             yLast <= Node[i].fullDepth && yNew > Node[i].fullDepth )
+            isHeld = TRUE;
+    }
+    if ( isHeld ) isSurcharged = FALSE;     // a held node never takes the surcharge branch //TRITON
+
     if ( SubCap.on && SubCap.surcharged )                                 //TRITON
     {
         SubCap.surcharged[i] = isSurcharged;
@@ -1167,21 +1243,28 @@ void setNodeDepth(int i, double dt)
         SubCap.pondClamped[i] = FALSE;
     }
 
-    // --- if node not surcharged, base depth change on surface area        
-    if (!isSurcharged)
+    // --- implicit ponded step: a held node solves the store equation with the link
+    //     flows' response to depth, without under-relaxation, in place of the
+    //     engine's estimate (TRITON)
+    if ( isHeld )                                                         //TRITON
     {
-        dy = dV / surfArea;
-        yNew = yOld + dy;
-
+        double store = Node[i].oldVolume + dV - Node[i].fullVolume;
+        double y = yLast - Node[i].fullDepth;
+        double H = dt * Xnode[i].sumdqdh / 2.0;
+        double yNext = y;
+        if ( y > 0.0 || store > 0.0 )
+            yNext = y + (store - aEff * MAX(0.0, y)) / (aEff + H);
+        else if ( H > 0.0 ) yNext = y + store / H;
+        yPre = Node[i].fullDepth + yNext;
+        // --- a trial that would cross the rim stops at it, on the side it was going to
+        if ( y > 0.0 && yNext < 0.0 ) yNext = -FUDGE;
+        else if ( y < 0.0 && yNext > 0.0 ) yNext = FUDGE;
+        yNew = Node[i].fullDepth + yNext;
+    }
+    else if (!isSurcharged)
+    {
         // --- save non-ponded surface area for use in surcharge algorithm
         if ( !isPonded ) Xnode[i].oldSurfArea = surfArea;
-
-        // --- apply under-relaxation to new depth estimate
-        if ( Steps > 0 && !TestRelaxConverged )
-        {
-            yNew = (1.0 - Omega) * yLast + Omega * yNew;
-        }
-        yPre = yNew;                                                      //TRITON
 
         // --- don't allow a ponded node to drop much below full depth
         if ( isPonded && yNew < Node[i].fullDepth )
@@ -1191,30 +1274,8 @@ void setNodeDepth(int i, double dt)
         }
     }
 
-    // --- if node surcharged, base depth change on dqdh
-    //     NOTE: depth change is w.r.t depth from previous
-    //     iteration; also, do not apply under-relaxation.
     else
     {
-        // --- apply correction factor for upstream terminal nodes
-        corr = 1.0;
-        if ( Node[i].degree < 0 ) corr = 0.6;
-
-        // --- allow surface area from last non-surcharged condition
-        //     to influence dqdh if depth close to crown depth
-        denom = Xnode[i].sumdqdh;
-        if ( yLast < 1.25 * yCrown )
-        {
-            f = (yLast - yCrown) / yCrown;
-            denom += (Xnode[i].oldSurfArea/dt -
-                      Xnode[i].sumdqdh) * exp(-15.0 * f);
-        }
-
-        // --- compute new estimate of node depth
-        if ( denom == 0.0 ) dy = 0.0;
-        else dy = corr * dQ / denom;
-        yNew = yLast + dy;
-        yPre = yNew;                                                      //TRITON
         if ( yNew < yCrown )
         {
             yNew = yCrown - FUDGE;
@@ -1241,10 +1302,12 @@ void setNodeDepth(int i, double dt)
     yMax = Node[i].fullDepth;
     if ( canPond == FALSE ) yMax += Node[i].surDepth;
 
-    // --- find flooded depth & volume
-    if ( yNew > yMax )
+    // --- find flooded depth & volume (a held node always takes this branch and keeps
+    //     the depth of its own step: it is handed A_eff = 0)
+    if ( yNew > yMax || isHeld )                                          //TRITON
     {
-        yNew = getFloodedDepth(i, canPond, dV, yNew, yMax, dt, aEff);
+        yNew = getFloodedDepth(i, canPond, dV, yNew, yMax, dt,
+                               isHeld ? 0.0 : aEff);                      //TRITON
         volBranch = 2;                                                    //TRITON
         if ( SubCap.on && SubCap.flooded ) SubCap.flooded[i] = TRUE;      //TRITON
         if ( canPond && Node[i].oldVolume + dV < Node[i].fullVolume )
@@ -1269,6 +1332,14 @@ void setNodeDepth(int i, double dt)
 
     // --- save new depth for node
     Node[i].newDepth = yNew;
+    // --- implicit ponded step, value 1: a held node converges only when its store
+    //     also agrees with its depth (TRITON)
+    if ( isHeld && TestPondedImplicit == 1 )                              //TRITON
+    {
+        double store = Node[i].oldVolume + dV - Node[i].fullVolume;
+        Xnode[i].storeUnmet = fabs(store - aEff * MAX(0.0, yNew - Node[i].fullDepth))
+                              > aEff * HeadTol;
+    }
 
     // --- per-node volume capture: this trial's values, overwritten by the next
     //     trial and folded into the step's sums by dynwave_execute (TRITON)
@@ -1277,6 +1348,9 @@ void setNodeDepth(int i, double dt)
         VolCap.trialDV[i] = dV;
         VolCap.trialDY[i] = yNew - yOld;
         VolCap.trialShare[i] = Xnode[i].newSurfArea - VolCap.ownArea[i];
+        VolCap.trialAgree[i] = aEff > 0.0 ?
+            fabs(MAX(0.0, Node[i].newVolume - Node[i].fullVolume) -
+                 aEff * MAX(0.0, yNew - Node[i].fullDepth)) : 0.0;
         VolCap.trialBranch[i] = (volBranch == 2) ? 2 : (isSurcharged ? 1 : 0);
         {
             double  latv = Node[i].newLatFlow;
@@ -1364,7 +1438,13 @@ double getFloodedDepth(int i, int canPond, double dV, double yNew,
             MAX(Node[i].oldVolume, Node[i].fullVolume)) / dt;
     }
     if ( canPond && aEff > 0.0 )                                          //TRITON
+    {
         yNew = Node[i].fullDepth + (Node[i].newVolume - Node[i].fullVolume) / aEff;
+        // --- relaxed ponded step: from the second trial on; newDepth still holds
+        //     the last trial's depth here
+        if ( TestPondedRelaxed && Steps > 0 )
+            yNew = (1.0 - Omega) * Node[i].newDepth + Omega * yNew;
+    }
     if ( Node[i].overflow < FUDGE ) Node[i].overflow = 0.0;
     return yNew;
 
@@ -1548,6 +1628,15 @@ void dynwave_resetStepDiagnostics(void)                                   //TRIT
             SubCap.ran = FALSE;
         }
     }
+    if ( VolCap.on && VolCap.trialAgree )                                  //TRITON
+    {
+        for ( i = 0; i < Nobjects[NODE]; i++ )
+        {
+            VolCap.trialAgree[i] = 0.0;
+            VolCap.agreeMax[i] = 0.0;
+            VolCap.agreeOver[i] = 0;
+        }
+    }
     if ( VolCap.on && VolCap.dV && VolCap.trialBranch )                    //TRITON
     {
         for ( i = 0; i < Nobjects[NODE]; i++ )
@@ -1627,6 +1716,25 @@ void dynwave_setTestSwitches(int pondedConsistent, int storeDropBooked,   //TRIT
     TestStoreDropBooked = storeDropBooked ? TRUE : FALSE;
     TestMinSurfAreaOff = minSurfAreaOff ? TRUE : FALSE;
     TestRelaxConverged = relaxConverged ? TRUE : FALSE;
+}
+
+//=============================================================================
+
+void dynwave_setRepairSwitches(int pondedRelaxed, int pondedImplicit,    //TRITON
+                               int crownAreaOff)
+//
+//  Input:   pondedRelaxed, crownAreaOff = 0 or 1; pondedImplicit = 0, 1 or 2
+//  Output:  none
+//  Purpose: the ponding and full-pipe repair test switches. The two ponding
+//           switches act only on a node with A_eff, so under
+//           swmm_test_ponded_state_consistent. Called by
+//           swmm_setRepairSwitches on every open, before any step.
+//           Configuration, not snapshot state.
+//
+{
+    TestPondedRelaxed = pondedRelaxed ? TRUE : FALSE;
+    TestPondedImplicit = pondedImplicit;
+    TestCrownAreaOff = crownAreaOff ? TRUE : FALSE;
 }
 
 //=============================================================================
@@ -1987,6 +2095,39 @@ int dynwave_getNodeVolumeBranches(int* out, int capacity)                 //TRIT
         out[k++] = DiagStepRan ? VolCap.nNormal[i] : 0;
         out[k++] = DiagStepRan ? VolCap.nSurcharged[i] : 0;
         out[k++] = DiagStepRan ? VolCap.nFlooded[i] : 0;
+    }
+    return n;
+}
+
+//=============================================================================
+
+int dynwave_getNodeVolumeAgreement(double* maxFt3, int* nOver,            //TRITON
+                                   int capacity)
+//
+//  Input:   maxFt3, nOver = caller buffers; capacity = their length
+//  Output:  returns the number of non-outfall nodes written, or -1 if the
+//           capture is off, routing is not dynamic wave, or a buffer is NULL or
+//           shorter than that count (nothing is written then)
+//  Purpose: per NON-OUTFALL node in SWMM node-index order, over the routing
+//           steps of the swmm_step that just returned: the largest |stored
+//           volume above full - A_eff x depth above the rim| (ft3) of an accepted
+//           step, and the number of steps above 0.003 m3. Zero at a node without
+//           A_eff, and if dynwave_execute did not run.
+//
+{
+    int i, k = 0, n = 0;
+
+    if ( !VolCap.on || Xnode == NULL || VolCap.agreeMax == NULL ||
+         maxFt3 == NULL || nOver == NULL ) return -1;
+    for ( i = 0; i < Nobjects[NODE]; i++ )
+        if ( Node[i].type != OUTFALL ) n++;
+    if ( capacity < n ) return -1;
+    for ( i = 0; i < Nobjects[NODE]; i++ )
+    {
+        if ( Node[i].type == OUTFALL ) continue;
+        maxFt3[k] = DiagStepRan ? VolCap.agreeMax[i] : 0.0;
+        nOver[k] = DiagStepRan ? VolCap.agreeOver[i] : 0;
+        k++;
     }
     return n;
 }

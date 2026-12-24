@@ -20,6 +20,10 @@
 # Case N18 (the driven-outfall exchange under swmm_substep=1) runs the variant model
 # test/coupled_case_driven_outfall/swmm/hydraulics.inp laid over a copy of test/coupled_case_outfall/ with
 # both outfalls driven. Case N19 (the conservation bound) runs the N16 variant with swmm_substep=1 against 0.
+# Case N20 (the coupled check of the ponding, full-pipe and shared-step switches) has four parts: every new switch off
+# against the baseline, with and without the reference run's records; test_print_step_shared=1 read from dt_limiter.bin;
+# each swmm_test_* switch of the landing on a copy of the case with MAX_TRIALS 8 must change the result; and the refusals.
+# results.txt carries one row N20/part1..part4 beside the rows of its arms. N8 shows that the comparison can fail.
 #
 # A byte difference in a hydraulic output at any case reclassifies the failing capture as possibly
 # hydraulics-affecting: the merge stops until the developer rules. The suite reports it and never
@@ -43,7 +47,7 @@ set -u
 THIS=$(readlink -f "$0")
 REPO=$(cd "$(dirname "$THIS")/.." && pwd)
 BASE_SHA=""; TEST_SHA=""; GPU_FLAGS_FILE=""; CPU_FLAGS_FILE=""; WORK=""; KOKKOS_DIR=""
-CASES="N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19"; NP_BIG=8; NO_GPU=0; KEEP_GOING=1; SEC_FLOOR=0.05; BUILD_ONLY=0; N6_PART=all
+CASES="N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20"; NP_BIG=8; NO_GPU=0; KEEP_GOING=1; SEC_FLOOR=0.05; BUILD_ONLY=0; N6_PART=all
 while [ $# -gt 0 ]; do
   case "$1" in
     --baseline-sha) BASE_SHA=$2; shift 2;;
@@ -1559,9 +1563,91 @@ case_N19() {
     $CMP "$NEUT" conservation-check --out "$on" --off "$off"
 }
 
+# ------------------------------------------------------------------ N20: the ponding, full-pipe and shared-step switches
+N20_OFF="swmm_test_ponded_relaxed=0 swmm_test_ponded_implicit=0 swmm_test_crown_area_off=0 test_print_step_shared=0"
+
+# n20_chk ID DESC cmd... : one row from the command's exit status (0 PASS, 1 FAIL, else ERROR), with the figures it printed
+n20_chk() {
+  local id=$1 desc=$2; shift 2
+  local lg="$LOGS/$(echo "$id" | tr '/ ()' '____').log" rc st fig
+  "$@" > "$lg" 2>&1; rc=$?
+  case $rc in 0) st=PASS;; 1) st=FAIL;; *) st=ERROR;; esac
+  fig=$(grep -aE '^(compare |figures:|  DIFFERENCE:|ERROR)' "$lg" | sed 's/^compare a=[^ ]* b=[^:]*: //; s/^  *//' | head -4 | paste -sd';' -)
+  rec "$id" "$st" "$desc: $fig"
+}
+# n20_part K ARMS : the row of part K, PASS only when all ARMS rows N20/K/... are PASS
+n20_part() {
+  local k=$1 arms=$2 n
+  n=$(awk -F'\t' -v p="N20/$k/" 'index($1,p)==1 && $2=="PASS"' "$RESULTS" | wc -l)
+  if [ "$BUILD_ONLY" = 1 ]; then rec "N20/part$k" SKIP "--build-only"
+  elif [ "$n" -eq "$arms" ]; then rec "N20/part$k" PASS "$n of $arms arm(s) passed"
+  else rec "N20/part$k" FAIL "$n of $arms arm(s) passed"; fi
+}
+
+case_N20() {
+  local k
+  need_cpu || { for k in 1 2 3 4; do rec "N20/part$k" ERROR "the CPU builds failed"; done; return 1; }
+  local saved=$CASE_SRC np off
+  local TB="$WORK/n20"; mkdir -p "$TB"
+  printf 'J1\nJ3\n' > "$TB/trace_nodes.txt"
+  # the records of the reference run: toggle_coupling_diagnostics, node volume, conduit attribution and node trace
+  local rec_keys="swmm_diag_steps=1 $CAP_SURF swmm_diag_node_volume=1 swmm_diag_conduit_attribution=1 swmm_diag_node_trace=$TB/trace_nodes.txt"
+
+  # part 1: every new switch off, against the baseline
+  for np in 1 "$NP_BIG"; do
+    base_run cpu "$np" "" && branch_run "n20_off_np$np" cpu "$np" $N20_OFF && \
+      HYD=1 n20_chk "N20/1/np$np" "every new switch off, CPU np$np, branch against the baseline" $CMP "$NEUT" compare --a "$BASE_OUT" --b "$ARM_OUT"
+    base_run cpu "$np" "_rec" $rec_keys && branch_run "n20_rec_np$np" cpu "$np" $rec_keys $N20_OFF && \
+      HYD=1 n20_chk "N20/1/records_np$np" "every new switch off with the reference run's records on, CPU np$np, swmm_node_volume.bin included" \
+        $CMP "$NEUT" compare --a "$BASE_OUT" --b "$ARM_OUT" --captures swmm_node_volume.bin
+  done
+  n20_part 1 4
+
+  # part 2: shared short steps
+  for np in 1 "$NP_BIG"; do
+    branch_run "n20_steps_off_np$np" cpu "$np" diag_dt_limiter=1 || continue
+    off=$ARM_OUT
+    branch_run "n20_steps_on_np$np" cpu "$np" diag_dt_limiter=1 test_print_step_shared=1 || continue
+    HYD=0 n20_chk "N20/2/np$np" "test_print_step_shared=1, CPU np$np" $CMP "$NEUT" print-steps --on "$ARM_OUT" --off "$off" --print-interval "$PRINT"
+  done
+  n20_part 2 2
+
+  # part 3: each engine switch of the landing changes the result, on a copy of the model with MAX_TRIALS 8
+  local d="$WORK/src/n20_case" law="swmm_test_ponded_state_consistent=1"
+  rm -rf "$d"; mkdir -p "$d"; cp -r "$saved"/. "$d/"
+  sed -i 's/^\(MAX_TRIALS[[:space:]]*\)[0-9]*/\18/' "$d/swmm/hydraulics.inp"
+  if grep -Eq '^MAX_TRIALS[[:space:]]+8[[:space:]]*$' "$d/swmm/hydraulics.inp"; then
+    CASE_SRC=$d
+    local plain="" lawed=""
+    branch_run n20_sw_none cpu 1 && plain=$ARM_OUT
+    branch_run n20_sw_law cpu 1 $law && lawed=$ARM_OUT
+    [ -n "$lawed" ] && branch_run n20_sw_relaxed cpu 1 $law swmm_test_ponded_relaxed=1 && \
+      HYD=0 n20_chk "N20/3/ponded_relaxed" "swmm_test_ponded_relaxed=1 differs from the run with $law" ofl_differ "$lawed" "$ARM_OUT"
+    [ -n "$lawed" ] && branch_run n20_sw_implicit cpu 1 $law swmm_test_ponded_implicit=1 && \
+      HYD=0 n20_chk "N20/3/ponded_implicit" "swmm_test_ponded_implicit=1 differs from the run with $law" ofl_differ "$lawed" "$ARM_OUT"
+    [ -n "$plain" ] && branch_run n20_sw_crown cpu 1 swmm_test_crown_area_off=1 && \
+      HYD=0 n20_chk "N20/3/crown_area_off" "swmm_test_crown_area_off=1 differs from the run without it" ofl_differ "$plain" "$ARM_OUT"
+    CASE_SRC=$saved
+  else
+    rec "N20/3/model" ERROR "the copy of the model does not carry MAX_TRIALS 8"
+  fi
+  n20_part 3 3
+
+  # part 4: refusals
+  refusal_arm "N20/4/value_shared" "test_print_step_shared=2" "test_print_step_shared must be 0 or 1" no_edit test_print_step_shared=2
+  refusal_arm "N20/4/value_relaxed" "swmm_test_ponded_relaxed=2" "swmm_test_ponded_relaxed must be 0 or 1" no_edit $law swmm_test_ponded_relaxed=2
+  refusal_arm "N20/4/value_implicit" "swmm_test_ponded_implicit=3" "swmm_test_ponded_implicit must be 0, 1 or 2" no_edit $law swmm_test_ponded_implicit=3
+  refusal_arm "N20/4/value_crown" "swmm_test_crown_area_off=2" "swmm_test_crown_area_off must be 0 or 1" no_edit swmm_test_crown_area_off=2
+  refusal_arm "N20/4/relaxed_alone" "swmm_test_ponded_relaxed=1 without $law" "need swmm_test_ponded_state_consistent=1" no_edit swmm_test_ponded_relaxed=1
+  refusal_arm "N20/4/implicit_alone" "swmm_test_ponded_implicit=1 without $law" "need swmm_test_ponded_state_consistent=1" no_edit swmm_test_ponded_implicit=1
+  refusal_arm "N20/4/both_ponding" "both ponding switches" "cannot both be on" no_edit $law swmm_test_ponded_relaxed=1 swmm_test_ponded_implicit=1
+  refusal_arm "N20/4/shared_fixed_step" "test_print_step_shared=1 with time_increment_fixed=1" "test_print_step_shared=1 needs time_increment_fixed=0" no_edit test_print_step_shared=1 time_increment_fixed=1
+  n20_part 4 8
+}
+
 # ------------------------------------------------------------------ run
 case_coverage || true
-for c in N1 N2 N3 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19; do
+for c in N1 N2 N3 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20; do
   if want "$c"; then say "=============== $c ==============="; "case_$c"; fi
 done
 

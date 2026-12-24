@@ -82,6 +82,12 @@
  * driver still writes ONE swmm_step_diag.bin record per recorded record, DSP2 with n_substeps N when N > 1.
  * Without the option, or with N = 1, the run is the recorded arm.
  *
+ * --test-ponded-relaxed, --test-ponded-implicit and --test-crown-area-off (default 0) are the coupled
+ * solver's swmm_test_ponded_relaxed (0 or 1), swmm_test_ponded_implicit (0, 1 or 2) and
+ * swmm_test_crown_area_off (0 or 1), handed to swmm_setRepairSwitches. The two ponding switches need
+ * --test-ponded-state-consistent 1 and exclude each other; with either on, swmm_node_volume.bin is DNV3
+ * (8 + 112n bytes a record), DNV2 plus the two agreement columns of swmm_getNodeVolumeAgreement.
+ *
  * Permutation arms (M5). --exchange-circshift K, --exchange-reverse, --exchange-frontload and
  * --exchange-backload reorder the recorded exchange in time inside each print window W (the records
  * between two print instants, the --print-interval windows the capture closes) at every coupling node, one
@@ -144,6 +150,7 @@ enum { ARM_RECORDED, ARM_SUBSTEP4, ARM_PONDING, ARM_ZEROEXCH };
 #define MAGIC_DSP1 0x44535031
 #define MAGIC_DSP2 0x44535032
 #define MAGIC_DNV2 0x444E5632
+#define MAGIC_DNV3 0x444E5633    /* DNV2 plus the two agreement columns, when a ponding switch is on */
 #define MAGIC_DCA1 0x44434131
 #define MAGIC_DEA1 0x44454131
 #define DEA1_HEADER_BYTES 24
@@ -163,6 +170,10 @@ static struct
     int *ordbuf;                 /* swmm_getNonConvergedNodes */
     double *sum;                 /* interval sums, 11 columns of n (dv, dvol, dlink, vin, vout, q_lost, d_drop, c_floor, gind_link, gind_lateral, gind_exchange) */
     int32_t *brsum;              /* interval sums, 3 columns of n (normal, surcharged, flooded) */
+    int agree;                   /* swmm_node_volume.bin carries DNV3 records */
+    double *abuf, *amax;         /* swmm_getNodeVolumeAgreement and the interval's largest, one per node */
+    int *nbuf;                   /* swmm_getNodeVolumeAgreement: steps over, one per node */
+    int32_t *aover;              /* the interval's steps over, one per node */
     unsigned char *nc;           /* nodes non-converged in any step of the current record */
     long vsteps;                 /* swmm_steps added to the interval sums */
     int trials, nc_steps, nsub, ncsub;
@@ -215,7 +226,7 @@ static void out_dir(const char *outpath, char *dir, size_t size)
 }
 
 /* Opens the four files in the directory of the SWMM .out file; call after swmm_start. */
-static void cap_open(const char *outpath, int dsp2)
+static void cap_open(const char *outpath, int dsp2, int agree)
 {
     char dir[4096], path[4600];
     out_dir(outpath, dir, sizeof dir);
@@ -230,6 +241,11 @@ static void cap_open(const char *outpath, int dsp2)
     cap.sum = (double *)calloc(11 * (size_t)cap.n, sizeof(double));
     cap.brsum = (int32_t *)calloc(3 * (size_t)cap.n, sizeof(int32_t));
     cap.nc = (unsigned char *)calloc((size_t)cap.n, 1);
+    cap.agree = agree;
+    cap.abuf = (double *)calloc((size_t)cap.n, sizeof(double));
+    cap.amax = (double *)calloc((size_t)cap.n, sizeof(double));
+    cap.nbuf = (int *)calloc((size_t)cap.n, sizeof(int));
+    cap.aover = (int32_t *)calloc((size_t)cap.n, sizeof(int32_t));
     cap_write_sidecars(dir);
     snprintf(path, sizeof path, "%s/swmm_step_diag.bin", dir);
     cap.fstep = fopen(path, "wb");
@@ -237,7 +253,7 @@ static void cap_open(const char *outpath, int dsp2)
     cap.fvol = fopen(path, "wb");
     if (!cap.fstep || !cap.fvol) die("cannot write a capture file");
     put_header(cap.fstep, dsp2 ? MAGIC_DSP2 : MAGIC_DSP1, 0);
-    put_header(cap.fvol, MAGIC_DNV2, cap.n);
+    put_header(cap.fvol, agree ? MAGIC_DNV3 : MAGIC_DNV2, cap.n);
 }
 
 static void cap_begin_record(void)
@@ -287,6 +303,21 @@ static void cap_after_step(void)
         for (j = 0; j < 5; ++j) cap.sum[(size_t)j * n + k] += cap.vbuf[5 * k + j];
         for (j = 0; j < 6; ++j) cap.sum[(size_t)(5 + j) * n + k] += cap.tbuf[6 * k + j];
         for (j = 0; j < 3; ++j) cap.brsum[(size_t)j * n + k] += cap.brbuf[3 * k + j];
+    }
+    if (cap.agree)
+    {
+        w = swmm_getNodeVolumeAgreement(cap.abuf, cap.nbuf, n);
+        if (w < 0)                       /* no dynamic wave solution: zero by contract */
+        {
+            memset(cap.abuf, 0, (size_t)n * sizeof(double));
+            memset(cap.nbuf, 0, (size_t)n * sizeof(int));
+        }
+        else if (w != n) { fprintf(stderr, "swmm_getNodeVolumeAgreement wrote %d of %d nodes\n", w, n); exit(3); }
+        for (k = 0; k < n; ++k)
+        {
+            if (cap.abuf[k] > cap.amax[k]) cap.amax[k] = cap.abuf[k];
+            cap.aover[k] += cap.nbuf[k];
+        }
     }
     ++cap.vsteps;
 }
@@ -511,13 +542,20 @@ static void ea_close(void)
 }
 
 /* One swmm_node_volume.bin record (DNV2): the interval's end time, then the eleven volume columns
-   (ft3) and three branch-count columns, each over the n nodes; the sums restart at zero. The
-   conduit attribution record closes with it. */
+   (ft3) and three branch-count columns, each over the n nodes, and under DNV3 the two agreement
+   columns; the sums restart at zero. The conduit attribution record closes with it. */
 static void cap_flush_interval(double t_end)
 {
     put(cap.fvol, &t_end, 8);
     put(cap.fvol, cap.sum, 11 * (size_t)cap.n * sizeof(double));
     put(cap.fvol, cap.brsum, 3 * (size_t)cap.n * sizeof(int32_t));
+    if (cap.agree)
+    {
+        put(cap.fvol, cap.amax, (size_t)cap.n * sizeof(double));
+        put(cap.fvol, cap.aover, (size_t)cap.n * sizeof(int32_t));
+        memset(cap.amax, 0, (size_t)cap.n * sizeof(double));
+        memset(cap.aover, 0, (size_t)cap.n * sizeof(int32_t));
+    }
     memset(cap.sum, 0, 11 * (size_t)cap.n * sizeof(double));
     memset(cap.brsum, 0, 3 * (size_t)cap.n * sizeof(int32_t));
     cap.vsteps = 0;
@@ -845,6 +883,7 @@ int main(int argc, char **argv)
     long shift = 0, pid_g = 0;
     size_t wcap = 0, wm = 0;
     double *wdt = NULL, *wte = NULL, *wq = NULL, *wstg = NULL;
+    int test_prelaxed = 0, test_pimplicit = 0, test_crown = 0;
     int series_end = 0;
     sha256_t shs;
 
@@ -881,6 +920,9 @@ int main(int argc, char **argv)
         else if (!strcmp(key, "--test-store-drop-booked")) test_drop = atoi(argv[i + 1]);
         else if (!strcmp(key, "--test-min-surfarea-off")) test_minsurf = atoi(argv[i + 1]);
         else if (!strcmp(key, "--test-relaxation-converged")) test_relax = atoi(argv[i + 1]);
+        else if (!strcmp(key, "--test-ponded-relaxed")) test_prelaxed = atoi(argv[i + 1]);
+        else if (!strcmp(key, "--test-ponded-implicit")) test_pimplicit = atoi(argv[i + 1]);
+        else if (!strcmp(key, "--test-crown-area-off")) test_crown = atoi(argv[i + 1]);
         else if (!strcmp(key, "--manhole-diameter")) manhole_diameter = atof(argv[i + 1]);
         else if (!strcmp(key, "--exchange-circshift")) { select_perm(&perm, PERM_CIRCSHIFT); shift = atol(argv[i + 1]); }
         else if (!strcmp(key, "--substeps")) substeps_opt = atoi(argv[i + 1]);
@@ -949,6 +991,12 @@ int main(int argc, char **argv)
     if (test_ponded && !(manhole_diameter > 0.0)) die("--test-ponded-state-consistent needs --manhole-diameter above zero");
     rc = swmm_setTestSwitches(test_ponded, test_drop, test_minsurf, test_relax);
     if (rc != 0) fail_engine("swmm_setTestSwitches", rc);
+    if ((test_prelaxed | test_crown) & ~1) die("--test-ponded-relaxed and --test-crown-area-off are 0 or 1");
+    if (test_pimplicit < 0 || test_pimplicit > 2) die("--test-ponded-implicit is 0, 1 or 2");
+    if ((test_prelaxed || test_pimplicit) && !test_ponded) die("--test-ponded-relaxed and --test-ponded-implicit need --test-ponded-state-consistent 1");
+    if (test_prelaxed && test_pimplicit) die("--test-ponded-relaxed and --test-ponded-implicit cannot both be on");
+    rc = swmm_setRepairSwitches(test_prelaxed, test_pimplicit, test_crown);
+    if (rc != 0) fail_engine("swmm_setRepairSwitches", rc);
     if (manhole_diameter > 0.0)
     {
         double *a_eff = (double *)malloc((size_t)n * sizeof(double));
@@ -958,7 +1006,7 @@ int main(int argc, char **argv)
         if (rc != 0) fail_engine("swmm_setNodeEffectiveArea", rc);
     }
     swmm_setNodeVolumeCapture(1);                       /* records only; no hydraulic value changes */
-    cap_open(out, substep || nsub > 1);
+    cap_open(out, substep || nsub > 1, test_prelaxed || test_pimplicit);
     if (trace_file) trace_open(out, trace_file);
     if (cond_attr) ca_open(out);
     ea_open(out, n);

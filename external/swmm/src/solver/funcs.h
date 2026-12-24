@@ -341,6 +341,14 @@ void    dynwave_setStockPonding(int on);                                  //TRIT
 // pi d^2 / 4 (ft2) per coupling node, read only under the ponded-state switch.
 void    dynwave_setTestSwitches(int pondedConsistent, int storeDropBooked,
                                 int minSurfAreaOff, int relaxConverged);  //TRITON
+
+// Ponding and full-pipe repair switches (swmm_test_ponded_relaxed, _implicit,
+// swmm_test_crown_area_off), each default off; and the two ponded agreement columns
+// (largest store-law gap, accepted steps above 0.003 m3) per non-outfall node.
+void    dynwave_setRepairSwitches(int pondedRelaxed, int pondedImplicit,
+                                  int crownAreaOff);                      //TRITON
+int     dynwave_getNodeVolumeAgreement(double* maxFt3, int* nOver,
+                                       int capacity);                     //TRITON
 int     dynwave_setNodeEffectiveArea(const int* nodeIndex,
                                      const double* areaFt2, int n);       //TRITON
 

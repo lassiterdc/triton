@@ -90,6 +90,7 @@ namespace diag_log
 	static constexpr int32_t MAGIC_SWMM_SUBSTEP_DIAG = 0x44535331;    // "DSS1" swmm_substep_diag.bin
 	static constexpr int32_t MAGIC_SWMM_SUBSTEP_NODE_P3 = 0x44534E31; // "DSN1" swmm_substep_node_p3.bin
 	static constexpr int32_t MAGIC_SWMM_NODE_VOLUME = 0x444E5632;     // "DNV2" swmm_node_volume.bin
+	static constexpr int32_t MAGIC_SWMM_NODE_VOLUME_V3 = 0x444E5633;  // "DNV3" the same file when a ponding switch is on
 	static constexpr int32_t MAGIC_SWMM_NODE_TRACE = 0x444E5431;      // "DNT1" swmm_node_trace.bin
 	static constexpr int32_t MAGIC_SWMM_CONDUIT_ATTRIBUTION = 0x44434131; // "DCA1" swmm_conduit_attribution.bin
 	// DEA1 is the open-loop driver's applied-exchange capture swmm_exchange_applied.bin (test/openloop/openloop_driver.c,
