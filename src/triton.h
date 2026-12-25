@@ -510,6 +510,7 @@ namespace Triton
       if (!shared_err.empty())
       {
         if (rank == 0) std::cerr << ERROR << shared_err << std::endl;
+        MPI_Barrier(ENSIFY_COMM_WORLD); // every cfg refusal: no rank aborts before rank 0 has printed why
         MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
       }
     }
@@ -534,6 +535,7 @@ namespace Triton
       if (!coupling_cfg_err.empty())
       {
         if (rank == 0) std::cerr << ERROR << coupling_cfg_err << std::endl;
+        MPI_Barrier(ENSIFY_COMM_WORLD);
         MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
       }
       swmm_model.coupling_interval.configure(arglist.swmm_coupling_interval, arglist.swmm_coupling_lag);
@@ -549,6 +551,7 @@ namespace Triton
       if (!substep_cfg_err.empty())
       {
         if (rank == 0) std::cerr << ERROR << substep_cfg_err << std::endl;
+        MPI_Barrier(ENSIFY_COMM_WORLD);
         MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
       }
       swmm_model.coupled_substep = arglist.swmm_substep;
@@ -561,6 +564,7 @@ namespace Triton
       if (!book_cfg_err.empty())
       {
         if (rank == 0) std::cerr << ERROR << book_cfg_err << std::endl;
+        MPI_Barrier(ENSIFY_COMM_WORLD);
         MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
       }
       swmm_model.coupled_book_surface_flood = arglist.swmm_book_surface_flood;
@@ -573,6 +577,7 @@ namespace Triton
       if (!ponding_cfg_err.empty())
       {
         if (rank == 0) std::cerr << ERROR << ponding_cfg_err << std::endl;
+        MPI_Barrier(ENSIFY_COMM_WORLD);
         MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
       }
       swmm_model.coupled_stock_ponding = arglist.swmm_stock_ponding;
@@ -603,6 +608,7 @@ namespace Triton
       if (!sw_err.empty())
       {
         if (rank == 0) std::cerr << ERROR << sw_err << std::endl;
+        MPI_Barrier(ENSIFY_COMM_WORLD);
         MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
       }
       if (arglist.swmm_test_ponded_state_consistent == 1 && arglist.swmm_stock_ponding == 1)
@@ -610,6 +616,7 @@ namespace Triton
         if (rank == 0) std::cerr << ERROR << "swmm_test_ponded_state_consistent acts on a node the fork forces to pond "
                                              "(pondedArea 0); swmm_stock_ponding=1 gives stock SWMM's rule, under which no "
                                              "such node exists, so the switch would change nothing. Use one or the other." << std::endl;
+        MPI_Barrier(ENSIFY_COMM_WORLD);
         MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
       }
       swmm_model.coupled_test_ponded_state_consistent = arglist.swmm_test_ponded_state_consistent;
@@ -630,6 +637,7 @@ namespace Triton
       if (!diag_sub_cfg_err.empty())
       {
         if (rank == 0) std::cerr << ERROR << diag_sub_cfg_err << std::endl;
+        MPI_Barrier(ENSIFY_COMM_WORLD);
         MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
       }
     }
@@ -657,6 +665,7 @@ namespace Triton
       if (!hold_err.empty())
       {
         if (rank == 0) std::cerr << ERROR << hold_err << std::endl;
+        MPI_Barrier(ENSIFY_COMM_WORLD);
         MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
       }
     }
