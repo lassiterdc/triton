@@ -598,11 +598,22 @@ run_threads() { # run_threads NAME BUILD THREADS KEYS... -> ARM_OUT
   local d; d=$(rundir "$name" "$b"); set_threads "$d" "$th"
   mkcfg "$d" arm.cfg out "$@"
   ARM_DIR=$d; ARM_OUT="$d/out"
-  ( cd "$d" && ./build/triton.exe arm.cfg > run.log 2>&1 ); local rc=$?
+  # SWMM caps THREADS at the OpenMP maximum. Kokkos sets that maximum to its own pool size, so both are 8 here, in every N7 arm.
+  ( cd "$d" && OMP_NUM_THREADS=8 ./build/triton.exe arm.cfg > run.log 2>&1 ); local rc=$?
   if [ $rc -ne 0 ] || ! grep -aq "Simulation ends" "$d/run.log"; then rec "RUN/$name" ERROR "exit $rc (see $d/run.log)"; return 1; fi
 }
-case_N7() {
+case_N7() { # on the threaded model: SWMM drops to one thread below 4 links a thread, and the fixed case has 4 links
   need_cpu || return 1
+  local saved=$CASE_SRC d="$WORK/src/n7_case"
+  rm -rf "$d"; mkdir -p "$d"
+  cp -r "$TEST_SRC/test/coupled_case"/. "$d/"
+  cp "$TEST_SRC/test/coupled_case_threads/swmm/hydraulics.inp" "$d/swmm/hydraulics.inp"
+  CASE_SRC=$d
+  n7_body; local rc=$?
+  CASE_SRC=$saved
+  return $rc
+}
+n7_body() {
   build cpu_tr "$TEST_SRC" cpu "" "-DTRITON_DIAG_TEST_OMP_REDUCTION" on
   local th
   for th in 1 8; do

@@ -1,0 +1,179 @@
+[TITLE]
+Case N7: the fixed case with every conduit cut into 10, so SWMM keeps 8 threads (it drops to 1 below 4 links a thread)
+
+[OPTIONS]
+FLOW_UNITS           CMS
+INFILTRATION         HORTON
+FLOW_ROUTING         DYNWAVE
+LINK_OFFSETS         DEPTH
+IGNORE_QUALITY       YES
+START_DATE           01/01/2000
+START_TIME           00:00:00
+REPORT_START_DATE    01/01/2000
+REPORT_START_TIME    00:00:00
+END_DATE             01/01/2000
+END_TIME             01:00:00
+REPORT_STEP          00:01:00
+WET_STEP             00:00:10
+DRY_STEP             00:01:00
+ROUTING_STEP         00:00:01
+MAX_TRIALS           1
+HEAD_TOLERANCE       0.0000001
+
+[JUNCTIONS]
+;;Name  InvertElev  MaxDepth  InitDepth  SurchargeDepth  PondedArea
+J1      1.3696      1.0       0          0               0
+J2      1.1143      1.0       0          0               0
+J3      1.2427      1.0       0          0               0
+J4      0.9873      1.0       0          0               0
+C1_1    1.3441      1.0       0          0               0
+C1_2    1.3185      1.0       0          0               0
+C1_3    1.2930      1.0       0          0               0
+C1_4    1.2675      1.0       0          0               0
+C1_5    1.2420      1.0       0          0               0
+C1_6    1.2164      1.0       0          0               0
+C1_7    1.1909      1.0       0          0               0
+C1_8    1.1654      1.0       0          0               0
+C1_9    1.1398      1.0       0          0               0
+C2_1    1.0843      1.0       0          0               0
+C2_2    1.0543      1.0       0          0               0
+C2_3    1.0243      1.0       0          0               0
+C2_4    0.9943      1.0       0          0               0
+C2_5    0.9643      1.0       0          0               0
+C2_6    0.9343      1.0       0          0               0
+C2_7    0.9043      1.0       0          0               0
+C2_8    0.8743      1.0       0          0               0
+C2_9    0.8443      1.0       0          0               0
+C3_1    1.2172      1.0       0          0               0
+C3_2    1.1916      1.0       0          0               0
+C3_3    1.1661      1.0       0          0               0
+C3_4    1.1405      1.0       0          0               0
+C3_5    1.1150      1.0       0          0               0
+C3_6    1.0895      1.0       0          0               0
+C3_7    1.0639      1.0       0          0               0
+C3_8    1.0384      1.0       0          0               0
+C3_9    1.0128      1.0       0          0               0
+C4_1    0.9573      1.0       0          0               0
+C4_2    0.9273      1.0       0          0               0
+C4_3    0.8973      1.0       0          0               0
+C4_4    0.8673      1.0       0          0               0
+C4_5    0.8373      1.0       0          0               0
+C4_6    0.8073      1.0       0          0               0
+C4_7    0.7773      1.0       0          0               0
+C4_8    0.7473      1.0       0          0               0
+C4_9    0.7173      1.0       0          0               0
+
+[OUTFALLS]
+;;Name  InvertElev  Type
+O1      0.8143      FREE
+O2      0.6873      FREE
+
+[CONDUITS]
+;;Name  From  To  Length  Roughness  InOffset  OutOffset  InitFlow  MaxFlow
+C1_1    J1      C1_1    4       0.013      0      0      0      0
+C1_2    C1_1    C1_2    4       0.013      0      0      0      0
+C1_3    C1_2    C1_3    4       0.013      0      0      0      0
+C1_4    C1_3    C1_4    4       0.013      0      0      0      0
+C1_5    C1_4    C1_5    4       0.013      0      0      0      0
+C1_6    C1_5    C1_6    4       0.013      0      0      0      0
+C1_7    C1_6    C1_7    4       0.013      0      0      0      0
+C1_8    C1_7    C1_8    4       0.013      0      0      0      0
+C1_9    C1_8    C1_9    4       0.013      0      0      0      0
+C1_10   C1_9    J2      4       0.013      0      0      0      0
+C2_1    J2      C2_1    4       0.013      0      0      0      0
+C2_2    C2_1    C2_2    4       0.013      0      0      0      0
+C2_3    C2_2    C2_3    4       0.013      0      0      0      0
+C2_4    C2_3    C2_4    4       0.013      0      0      0      0
+C2_5    C2_4    C2_5    4       0.013      0      0      0      0
+C2_6    C2_5    C2_6    4       0.013      0      0      0      0
+C2_7    C2_6    C2_7    4       0.013      0      0      0      0
+C2_8    C2_7    C2_8    4       0.013      0      0      0      0
+C2_9    C2_8    C2_9    4       0.013      0      0      0      0
+C2_10   C2_9    O1      4       0.013      0      0      0      0
+C3_1    J3      C3_1    4       0.013      0      0      0      0
+C3_2    C3_1    C3_2    4       0.013      0      0      0      0
+C3_3    C3_2    C3_3    4       0.013      0      0      0      0
+C3_4    C3_3    C3_4    4       0.013      0      0      0      0
+C3_5    C3_4    C3_5    4       0.013      0      0      0      0
+C3_6    C3_5    C3_6    4       0.013      0      0      0      0
+C3_7    C3_6    C3_7    4       0.013      0      0      0      0
+C3_8    C3_7    C3_8    4       0.013      0      0      0      0
+C3_9    C3_8    C3_9    4       0.013      0      0      0      0
+C3_10   C3_9    J4      4       0.013      0      0      0      0
+C4_1    J4      C4_1    4       0.013      0      0      0      0
+C4_2    C4_1    C4_2    4       0.013      0      0      0      0
+C4_3    C4_2    C4_3    4       0.013      0      0      0      0
+C4_4    C4_3    C4_4    4       0.013      0      0      0      0
+C4_5    C4_4    C4_5    4       0.013      0      0      0      0
+C4_6    C4_5    C4_6    4       0.013      0      0      0      0
+C4_7    C4_6    C4_7    4       0.013      0      0      0      0
+C4_8    C4_7    C4_8    4       0.013      0      0      0      0
+C4_9    C4_8    C4_9    4       0.013      0      0      0      0
+C4_10   C4_9    O2      4       0.013      0      0      0      0
+
+[XSECTIONS]
+;;Link  Shape     Geom1  Geom2  Geom3  Geom4  Barrels
+C1_1    CIRCULAR    0.5    0    0    0    1
+C1_2    CIRCULAR    0.5    0    0    0    1
+C1_3    CIRCULAR    0.5    0    0    0    1
+C1_4    CIRCULAR    0.5    0    0    0    1
+C1_5    CIRCULAR    0.5    0    0    0    1
+C1_6    CIRCULAR    0.5    0    0    0    1
+C1_7    CIRCULAR    0.5    0    0    0    1
+C1_8    CIRCULAR    0.5    0    0    0    1
+C1_9    CIRCULAR    0.5    0    0    0    1
+C1_10   CIRCULAR    0.5    0    0    0    1
+C2_1    CIRCULAR    0.5    0    0    0    1
+C2_2    CIRCULAR    0.5    0    0    0    1
+C2_3    CIRCULAR    0.5    0    0    0    1
+C2_4    CIRCULAR    0.5    0    0    0    1
+C2_5    CIRCULAR    0.5    0    0    0    1
+C2_6    CIRCULAR    0.5    0    0    0    1
+C2_7    CIRCULAR    0.5    0    0    0    1
+C2_8    CIRCULAR    0.5    0    0    0    1
+C2_9    CIRCULAR    0.5    0    0    0    1
+C2_10   CIRCULAR    0.5    0    0    0    1
+C3_1    CIRCULAR    0.5    0    0    0    1
+C3_2    CIRCULAR    0.5    0    0    0    1
+C3_3    CIRCULAR    0.5    0    0    0    1
+C3_4    CIRCULAR    0.5    0    0    0    1
+C3_5    CIRCULAR    0.5    0    0    0    1
+C3_6    CIRCULAR    0.5    0    0    0    1
+C3_7    CIRCULAR    0.5    0    0    0    1
+C3_8    CIRCULAR    0.5    0    0    0    1
+C3_9    CIRCULAR    0.5    0    0    0    1
+C3_10   CIRCULAR    0.5    0    0    0    1
+C4_1    CIRCULAR    0.5    0    0    0    1
+C4_2    CIRCULAR    0.5    0    0    0    1
+C4_3    CIRCULAR    0.5    0    0    0    1
+C4_4    CIRCULAR    0.5    0    0    0    1
+C4_5    CIRCULAR    0.5    0    0    0    1
+C4_6    CIRCULAR    0.5    0    0    0    1
+C4_7    CIRCULAR    0.5    0    0    0    1
+C4_8    CIRCULAR    0.5    0    0    0    1
+C4_9    CIRCULAR    0.5    0    0    0    1
+C4_10   CIRCULAR    0.5    0    0    0    1
+
+[TIMESERIES]
+;;Name  File
+TS1     FILE "dats/inflow.dat"
+
+[INFLOWS]
+;;Node  Constituent  TimeSeries  Type  Mfactor  Sfactor  Baseline
+J1      FLOW         TS1         FLOW  1.0      1        0
+J3      FLOW         ""          FLOW  1.0      1        0.4
+
+[REPORT]
+INPUT      NO
+CONTROLS   NO
+NODES ALL
+LINKS ALL
+
+[COORDINATES]
+;;Node  X      Y
+J1      100.0  160.0 
+J2      140.0  160.0 
+J3      100.0  200.0 
+J4      140.0  200.0 
+O1      180.0  160.0 
+O2      180.0  200.0 
