@@ -162,6 +162,14 @@ namespace ConfigUtils
 		int
 		swmm_stock_ponding;
 
+		/**< 0 (absent key) is off; 1 caps each coupling node's head at its full depth plus
+		*   the water depth of its cell (with the step's exchange put back), and returns the
+		*   water that does not fit to that cell. Any other value stops the run at startup,
+		*   as do the settings that set the rule at the rim in another way. A resume must use
+		*   the value the run started with and needs the SWMM state snapshot. */
+		int
+		swmm_flood_head_cap;
+
 		/**< T1 capture of the SWMM step (rank 0): 1 writes swmm_step_diag.bin (per
 		*   coupled SWMM step: trials, non-converged nodes, domain path-3 volume sums,
 		*   link volume) and swmm_node_path3.bin (per print interval, per node). 0
@@ -727,6 +735,7 @@ namespace ConfigUtils
 		arglist.swmm_substep = atoi((argsd("swmm_substep", argmap, "0")).c_str());
 		arglist.swmm_book_surface_flood = atoi((argsd("swmm_book_surface_flood", argmap, "0")).c_str());
 		arglist.swmm_stock_ponding = atoi((argsd("swmm_stock_ponding", argmap, "0")).c_str());
+		arglist.swmm_flood_head_cap = atoi((argsd("swmm_flood_head_cap", argmap, "0")).c_str());
 		arglist.swmm_diag_steps = atoi((argsd("swmm_diag_steps", argmap, "0")).c_str());
 		arglist.swmm_diag_exchange_hold = atoi((argsd("swmm_diag_exchange_hold", argmap, "0")).c_str());
 		arglist.swmm_diag_node_path3_per_step = atoi((argsd("swmm_diag_node_path3_per_step", argmap, "0")).c_str());

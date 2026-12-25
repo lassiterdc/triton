@@ -432,6 +432,43 @@ for route in snapshot replay; do
     bad "I3 resume@$MID with swmm_substep=0 on the $route route was not refused with coupling_flags_mismatch (rc=$rc; see $D/mis_$route.log)"
   fi
 done
+
+# ---------- J. swmm_flood_head_cap=1: resume from the snapshot, and the two refusals ----------
+RESUME_LAUNCHER=""
+say "--- J: swmm_flood_head_cap=1, resume@$MID from the snapshot, np1 and np8; replay and changed key refused ---"
+J_KEYS="swmm_flood_head_cap=1 diag_domain_balance=1 swmm_snapshot_keep_all=1"
+for np in 1 8; do
+  D="$ROOT/cap$np"; run_case cap$np true
+  make_cfg "$D/case_c.cfg" out_c $J_KEYS
+  L=""; [ $np -gt 1 ] && L="mpirun --allow-run-as-root --oversubscribe -np $np"
+  ( cd "$D" && $L ./build/triton.exe case_c.cfg > c.log 2>&1 ) || bad "J clean leg np$np (swmm_flood_head_cap=1)"
+  RESUME_LAUNCHER=$L
+  resume "$D" out_c $MID
+  grep -aq "path=snapshot" "$D/res$MID.log" && ok "J1 np$np: resume@$MID took the snapshot route" || bad "J1 np$np route"
+  compare cap$np/out_c cap$np/out_c_res$MID "$D/res$MID.log" \
+    && { cmp -s "$D/out_c/domain_balance.csv" "$D/out_c_res$MID/domain_balance.csv" \
+         && ok "J1 np$np: the resumed domain_balance.csv equals the clean run's" || bad "J1 np$np domain_balance.csv differs"; }
+done
+RESUME_LAUNCHER=""
+D="$ROOT/cap1"
+# refused <name> <text the log must carry> <cfg line...>: resume a copy of out_c with the cfg changed
+refused() {
+  local name=$1 needle=$2; shift 2
+  rm -rf "$D/out_c_$name"; cp -r "$D/out_c" "$D/out_c_$name"
+  local c="$D/out_c_$name/cfg/config_$MID.cfg" kv
+  sed -i "s|^output_folder=.*|output_folder=\"out_c_$name\"|" "$c"
+  for kv in "$@"; do sed -i "/^${kv%%=*}=/d" "$c"; echo "$kv" >> "$c"; done
+  ( cd "$D" && ./build/triton.exe "out_c_$name/cfg/config_$MID.cfg" > "$name.log" 2>&1 ); local rc=$?
+  if [ $rc -ne 0 ] && grep -aqF -- "$needle" "$D/$name.log" && grep -aq "swmm_flood_head_cap" "$D/$name.log" \
+       && ! grep -aq "Simulation ends" "$D/$name.log"; then
+    ok "J $name: refused by name"
+  else
+    bad "J $name was not refused with '$needle' (rc=$rc; see $D/$name.log)"
+  fi
+}
+refused replay "needs the SWMM state snapshot" swmm_snapshot_disable=1
+refused key_snapshot coupling_flags_mismatch swmm_flood_head_cap=0
+refused key_replay coupling_flags_mismatch swmm_flood_head_cap=0 swmm_snapshot_disable=1
 say ""
 say "=== suite result: $PASS passed, $FAIL failed ==="
 [ -n "$FAILED_CASES" ] && say "$FAILED_CASES"

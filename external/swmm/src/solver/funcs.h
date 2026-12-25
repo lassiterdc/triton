@@ -336,6 +336,12 @@ void    dynwave_getSubstepCounts(int* nSub, int* nNonConvSub);            //TRIT
 // setNodeDepth; 1 gives stock SWMM's canPond = AllowPonding && pondedArea > 0.
 void    dynwave_setStockPonding(int on);                                  //TRITON
 
+// Flood head cap (swmm_flood_head_cap=1). Per exchange slot: the host sets the highest
+// depth above full depth (ft) before every swmm_step and reads the step's flooding
+// volume (ft3) after it; a capped coupling node cannot pond. n = 0 is off.
+int     dynwave_setFloodCap(const double* capFt, int n);                  //TRITON
+int     dynwave_getFloodSpill(double* volFt3, int n);                     //TRITON
+
 // M4 test switches (swmm_test_*), each default off and each changing one term of
 // setNodeDepth or getFloodedDepth; the effective-area call hands the engine A_eff =
 // pi d^2 / 4 (ft2) per coupling node, read only under the ponded-state switch.

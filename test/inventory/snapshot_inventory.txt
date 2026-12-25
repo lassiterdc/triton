@@ -277,7 +277,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #   contributes culvert.c: writes through a global
 #   contributes datetime.c: declares 1 non-const file-scope static(s)
 #   contributes dwflow.c: declares 1 non-const file-scope static(s)
-#   contributes dynwave.c: declares 30 non-const file-scope static(s)
+#   contributes dynwave.c: declares 33 non-const file-scope static(s)
 #   contributes error.c: defines 1 file-scope global(s)
 #   contributes exfil.c: writes through a global
 #   EXCLUDED    findroot.c: declares no mutable state and writes no global
@@ -316,7 +316,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #   none -- every declared exclusion holds at this pin
 #
 # scalar-scope census -- a row key is the bare NAME:
-#   none -- each of the 172 file-scope statics the walk reaches is owned by exactly one unit, and none shadows a global
+#   none -- each of the 175 file-scope statics the walk reaches is owned by exactly one unit, and none shadows a global
 # SCALAR-SCOPE COLLISIONS: 0
 #
 # TRIAGE -- object<TAB>field<TAB>liveness<TAB>disposition<TAB>reason
@@ -363,6 +363,9 @@ TotalStepCount	-	long	no	globals.h	extern
 -	EvapRate	LIVE	EXCLUDED	derived within the step: `EvapRate = Evap.rate` (lid.c:1636) is the first step event on this row, so no value crosses the boundary
 -	ExceptionCount	LIVE	EXCLUDED	engine lifecycle counter, reset by swmm_start; carrying a prior segment's exception count would misreport the resumed run
 -	FirstInlet	LIVE	EXCLUDED	pointer/array name: the value is a heap address produced during open/init, meaningless to carry between processes; any state behind it is carried on its own axis
+-	FloodCap	LIVE	EXCLUDED	pointer/array name: `static double* FloodCap` (dynwave.c) is a heap address allocated by dynwave_setFloodCap, meaningless to carry between processes. The limits behind it are written by the host before every swmm_step, from the restored surface depths on a resume, so no value crosses a step boundary
+-	FloodSlots	LIVE	EXCLUDED	configuration, not resume state: the count of capped coupling slots, set by dynwave_setFloodCap through swmm_setNodeHeadCap before every swmm_step (cfg swmm_flood_head_cap=1) and zeroed by dynwave_close, so a resumed run re-derives it before its first step
+-	FloodSpill	LIVE	EXCLUDED	pointer/array name: `static double* FloodSpill` (dynwave.c) is a heap address allocated by dynwave_setFloodCap, meaningless to carry between processes. The volumes behind it are zeroed at the top of every swmm_step by dynwave_resetStepDiagnostics, added by dynwave_addNodeLostVolume and read by the host after the step, so no value crosses a step boundary and no routing statement reads them
 -	ForceMainEqn	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 -	FracPerv	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
 -	Fumax	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
@@ -747,4 +750,4 @@ TTable.file	objects.h member of TTable	EXCLUDED	per-time-series cursor. It SELF-
 # TFILE-TRIAGE ADMITTED: 1 (an empty admitted set is a PASSING result)
 # TFILE-TRIAGE UNTRIAGED COUNT: 0
 #
-# CRITERION P ROWS: 413
+# CRITERION P ROWS: 416

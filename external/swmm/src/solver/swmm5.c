@@ -1030,6 +1030,35 @@ int DLLEXPORT swmm_setStockPonding(int on) //TRITON
     return 0;
 }
 
+
+int DLLEXPORT swmm_setNodeHeadCap(const double *capFt, int n) //TRITON
+//
+//  Input:   capFt = per exchange slot, the highest depth above the node's full
+//           depth (ft); n = the slot count, 0 to switch the cap off
+//  Output:  returns 0, 1 for a NULL list or no memory, or an API error code
+//  Purpose: swmm_flood_head_cap. Called by the host before every swmm_step; a
+//           capped coupling node cannot pond. The limit stays fixed over the
+//           step's sub-steps.
+//
+{
+    if ( !IsOpenFlag ) return ERR_API_NOT_OPEN;
+    return dynwave_setFloodCap(capFt, n);
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_getNodeSpillVolume(double *volFt3, int n) //TRITON
+//
+//  Input:   n = the slot count given to swmm_setNodeHeadCap
+//  Output:  volFt3 = per exchange slot, the flooding volume (ft3) of the
+//           swmm_step that just returned, over all its sub-steps; returns 0,
+//           1 for a NULL list or another slot count, or an API error code
+//
+{
+    if ( !IsOpenFlag || !IsStartedFlag ) return ERR_API_NOT_STARTED;
+    return dynwave_getFloodSpill(volFt3, n);
+}
+
 //=============================================================================
 
 int DLLEXPORT swmm_setTestSwitches(int pondedConsistent, int storeDropBooked,

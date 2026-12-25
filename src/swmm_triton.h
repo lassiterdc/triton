@@ -77,6 +77,7 @@ namespace SWMM_triton
 	static constexpr int32_t EXCHANGE_LOG_MAGIC_V2 = 0x53574D32;     // ASCII "SWM2"
 	static constexpr int32_t EXCHANGE_LOG_MAGIC_V3 = 0x53574D33;     // ASCII "SWM3": V2 plus an int32 coupling_flags word
 	static constexpr int32_t EXCHANGE_LOG_FLAG_SUBSTEP = 1;          // coupling_flags bit 0: cfg swmm_substep=1
+	static constexpr int32_t EXCHANGE_LOG_FLAG_FLOOD_CAP = 2;        // coupling_flags bit 1: cfg swmm_flood_head_cap=1
 	static constexpr int32_t EXCHANGE_LOG_VALUE_WIDTH = static_cast<int32_t>(sizeof(value_t));
 	static constexpr std::size_t EXCHANGE_LOG_HEADER_BYTES = 3 * sizeof(int32_t);
 	static constexpr std::size_t EXCHANGE_LOG_HEADER_BYTES_V3 = 4 * sizeof(int32_t);
@@ -105,7 +106,7 @@ namespace SWMM_triton
 		int32_t magic       = 0;
 		int32_t num_nodes   = 0;
 		int32_t value_width = 0;
-		int32_t coupling_flags = 0;    ///< V3 only: bit 0 = sub-stepping
+		int32_t coupling_flags = 0;    ///< V3 only: bit 0 = sub-stepping, bit 1 = flood head cap
 		bool    complete    = false;   ///< false when the file ended mid-header; fields read in full are kept
 
 		/// Bytes the header occupies on disk, i.e. the offset of the first record.
@@ -123,7 +124,7 @@ namespace SWMM_triton
 		node_count_mismatch,   ///< the .inp / coupling changed between runs
 		value_width_mismatch,  ///< written by a build whose value_t differs from this one
 		unknown_coupling_flags, ///< a V3 flags word sets a bit this build does not know
-		coupling_flags_mismatch ///< the run's swmm_substep differs from the one the file was written under
+		coupling_flags_mismatch ///< the run's swmm_substep or swmm_flood_head_cap differs from the file's
 	};
 
 	/** @brief Reads the V2 header, leaving fields that cannot be read in full at 0 and
@@ -164,7 +165,7 @@ namespace SWMM_triton
 		                                          return exchange_header_status::bad_magic;
 		if (h.num_nodes != expected_nodes)        return exchange_header_status::node_count_mismatch;
 		if (h.value_width != running_value_width) return exchange_header_status::value_width_mismatch;
-		if ((h.coupling_flags & ~EXCHANGE_LOG_FLAG_SUBSTEP) != 0)
+		if ((h.coupling_flags & ~(EXCHANGE_LOG_FLAG_SUBSTEP | EXCHANGE_LOG_FLAG_FLOOD_CAP)) != 0)
 		                                          return exchange_header_status::unknown_coupling_flags;
 		if (h.coupling_flags != running_coupling_flags)
 		                                          return exchange_header_status::coupling_flags_mismatch;
@@ -796,6 +797,76 @@ namespace SWMM_triton
 		if (v != 0 && v != 1)
 			return "swmm_stock_ponding must be 0 or 1, read " + std::to_string(v);
 		return std::string();
+	}
+
+	/** @brief Refusal text for swmm_flood_head_cap, or an empty string. The key takes 0 or 1.
+	 *  With 1 it is refused beside every setting that sets the rule at the rim in another way
+	 *  (stock ponding and four ponding test switches), beside the surface-flood booking (the
+	 *  returned water would mix with the booked exchange) and beside a coupling lag (the limit
+	 *  would belong to another step than the head). */
+	static inline std::string flood_head_cap_cfg_error(int cap, int stock_ponding, int ponded_consistent,
+		int store_drop_booked, int ponded_relaxed, int ponded_implicit, int book_surface_flood, int lag)
+	{
+		if (cap != 0 && cap != 1)
+			return "swmm_flood_head_cap must be 0 or 1, read " + std::to_string(cap);
+		if (cap == 0)
+			return std::string();
+		const std::pair<const char*, int> others[] = {
+			{"swmm_stock_ponding", stock_ponding},
+			{"swmm_test_ponded_state_consistent", ponded_consistent},
+			{"swmm_test_store_drop_booked", store_drop_booked},
+			{"swmm_test_ponded_relaxed", ponded_relaxed},
+			{"swmm_test_ponded_implicit", ponded_implicit},
+			{"swmm_book_surface_flood", book_surface_flood},
+			{"swmm_coupling_lag", lag}};
+		std::string with;
+		for (const auto& o : others)
+			if (o.second != 0)
+				with += std::string(with.empty() ? "" : ", ") + o.first + "=" + std::to_string(o.second);
+		if (with.empty())
+			return std::string();
+		return "swmm_flood_head_cap=1 cannot be combined with " + with;
+	}
+
+	// ---------------------------------------------------------------------------
+	// Flood head cap (cfg swmm_flood_head_cap=1): the pure per-cell arithmetic of one
+	// rank's coupling cells. triton.h owns the kernels and the collectives.
+	// ---------------------------------------------------------------------------
+
+	/** @brief The limit of each coupling node's head above its full depth (m): the depth of
+	 *  its cell after the exchange, with the volume all nodes of the cell exchanged since the
+	 *  last SWMM step put back, and never below 0.
+	 *  @param depth_cell    per cell, the depth after this step's exchange (m)
+	 *  @param to_surface_m3 per node, the volume exchanged since the last SWMM step, positive
+	 *                       from the sewer to the surface (m3)
+	 *  @param limit         per node, out (m) */
+	static inline void flood_cap_limits(const std::vector<int>& cell_start, const std::vector<int>& cell_nodes,
+		int ncells, const value_t* depth_cell, const double* to_surface_m3, double cell_area, value_t* limit)
+	{
+		for (int c = 0; c < ncells; ++c)
+		{
+			double given = 0.0;
+			for (int k = cell_start[c]; k < cell_start[c + 1]; ++k) given += to_surface_m3[cell_nodes[k]];
+			const double before = static_cast<double>(depth_cell[c]) - given / cell_area;
+			const value_t cap = static_cast<value_t>(before > 0.0 ? before : 0.0);
+			for (int k = cell_start[c]; k < cell_start[c + 1]; ++k) limit[cell_nodes[k]] = cap;
+		}
+	}
+
+	/** @brief The depth each coupling cell gains from the returned water of its nodes (m),
+	 *  and the returned volume of all of them (m3, the return value). */
+	static inline double flood_return_depths(const std::vector<int>& cell_start, const std::vector<int>& cell_nodes,
+		int ncells, const value_t* spill_m3, double cell_area, value_t* depth_cell)
+	{
+		double total = 0.0;
+		for (int c = 0; c < ncells; ++c)
+		{
+			double cell = 0.0;
+			for (int k = cell_start[c]; k < cell_start[c + 1]; ++k) cell += static_cast<double>(spill_m3[cell_nodes[k]]);
+			depth_cell[c] = static_cast<value_t>(cell / cell_area);
+			total += cell;
+		}
+		return total;
 	}
 
 	/// Refusal text for a test switch (swmm_test_*) value outside 0..max_value (max_value 1,
@@ -2092,6 +2163,28 @@ namespace SWMM_triton
 		/// the gather buffers and the file's path (beside the exchange side-file).
 		void prepare_exchange_hold();
 
+		// --- flood head cap (cfg swmm_flood_head_cap=1) ------------------------------
+		/// Called by every rank after initialize(), with the key on: sizes the per-rank
+		/// arrays and, on rank 0, the gather buffers.
+		void prepare_flood_cap();
+
+		/// Rank 0, before swmm_step: aux_global_flood holds the gathered limits (m, rank
+		/// order); they go to the engine in slot order and in feet.
+		void set_flood_cap_engine();
+
+		/// Rank 0, after swmm_step: reads each slot's flooding volume of the step and
+		/// leaves it in aux_global_flood (m3, rank order) for the scatter.
+		void read_flood_spill_engine();
+
+		/// Per local coupling node: the limit handed to the engine (m), the returned water
+		/// of the step (m3) and the volume exchanged since the last SWMM step, positive to
+		/// the surface (m3). flood_cell is per local coupling cell, the kernels' array.
+		std::vector<value_t> flood_limit, flood_spill, flood_cell;
+		std::vector<double> flood_to_surface;
+		/// Rank 0: the gather and scatter buffers, global_num_of_swmm_links long.
+		std::vector<value_t> aux_global_flood, global_flood;
+		std::vector<double> flood_engine;
+
 		/// Rank 0, right after log_exchange_step: maps the gathered arrays to slot order
 		/// (slot k is line k of the coupling-node file) and appends the step's record.
 		/// simtime_end is simtime + dt of the TRITON step, the side-file's stamp.
@@ -2209,6 +2302,18 @@ namespace SWMM_triton
 		/// 1 gives stock SWMM's rule. Not written to the side-file header: a resume must use
 		/// the value the run started with, as for swmm_book_surface_flood.
 		int coupled_stock_ponding = 0;
+
+		/// cfg swmm_flood_head_cap (0 or 1), set and checked by triton.h before initialize.
+		/// With 1 the engine caps each coupling node (dynwave.c), the side-file header
+		/// carries flag bit 1, and a resume needs the SWMM snapshot.
+		int coupled_flood_head_cap = 0;
+
+		/// The exchange side-file's coupling_flags word of this run.
+		int32_t running_coupling_flags() const
+		{
+			return (coupled_substep != 0 ? EXCHANGE_LOG_FLAG_SUBSTEP : 0)
+			     | (coupled_flood_head_cap != 0 ? EXCHANGE_LOG_FLAG_FLOOD_CAP : 0);
+		}
 
 		/// cfg swmm_test_ponded_state_consistent, swmm_test_store_drop_booked,
 		/// swmm_test_min_surfarea_off and swmm_test_relaxation_converged (each 0 or 1), set by
@@ -3153,7 +3258,7 @@ namespace SWMM_triton
 			exit(EXIT_FAILURE);
 		}
 		write_exchange_log_header(exchange_log, static_cast<int32_t>(exchange_num_nodes),
-		                          coupled_substep != 0 ? EXCHANGE_LOG_FLAG_SUBSTEP : 0);
+		                          running_coupling_flags());
 		exchange_log.flush();
 		// Clean start of the declared capture files, beside the side-file's own.
 		diag_log::open_clean_all(diag_files);
@@ -3264,6 +3369,38 @@ namespace SWMM_triton
 		if (exchange_log.is_open()) { exchange_log.flush(); exchange_log.close(); }
 		if (outfall_stage_log_.is_open()) { outfall_stage_log_.flush(); outfall_stage_log_.close(); }
 		if (exchange_hold_log_.is_open()) { exchange_hold_log_.flush(); exchange_hold_log_.close(); }
+	}
+
+
+	void swmm_triton::prepare_flood_cap()
+	{
+		const std::size_t n = static_cast<std::size_t>(num_of_swmm_links);
+		flood_limit.assign(n, (value_t)0.0);
+		flood_spill.assign(n, (value_t)0.0);
+		flood_to_surface.assign(n, 0.0);
+		flood_cell.assign(static_cast<std::size_t>(num_of_swmm_cells), (value_t)0.0);
+		if (rank_ != 0) return;
+		aux_global_flood.assign(static_cast<std::size_t>(global_num_of_swmm_links), (value_t)0.0);
+		global_flood.assign(static_cast<std::size_t>(global_num_of_swmm_links), (value_t)0.0);
+		flood_engine.assign(static_cast<std::size_t>(global_num_of_swmm_links), 0.0);
+	}
+
+	void swmm_triton::set_flood_cap_engine()
+	{
+		local_to_global(aux_global_flood.data(), global_flood.data(), node_to_rank_dict);
+		for (int k = 0; k < global_num_of_swmm_links; ++k)
+			flood_engine[k] = static_cast<double>(global_flood[k]) / FT_TO_M_FACTOR;
+		stop_on_swmm_error(swmm_setNodeHeadCap(flood_engine.data(), global_num_of_swmm_links),
+		                   "swmm_setNodeHeadCap", "during a coupled timestep");
+	}
+
+	void swmm_triton::read_flood_spill_engine()
+	{
+		stop_on_swmm_error(swmm_getNodeSpillVolume(flood_engine.data(), global_num_of_swmm_links),
+		                   "swmm_getNodeSpillVolume", "during a coupled timestep");
+		for (int k = 0; k < global_num_of_swmm_links; ++k)
+			global_flood[k] = static_cast<value_t>(flood_engine[k] * FT3_TO_M3_FACTOR);
+		global_to_local(global_flood.data(), aux_global_flood.data(), node_to_rank_dict);
 	}
 
 
@@ -4201,7 +4338,7 @@ namespace SWMM_triton
 			validate_exchange_log_header(hdr,
 			                             static_cast<int32_t>(exchange_num_nodes),
 			                             EXCHANGE_LOG_VALUE_WIDTH,
-			                             coupled_substep != 0 ? EXCHANGE_LOG_FLAG_SUBSTEP : 0);
+			                             running_coupling_flags());
 
 		if (st == exchange_header_status::bad_magic)
 		{
@@ -4242,7 +4379,10 @@ namespace SWMM_triton
 		{
 			std::cerr << ERROR "Exchange-replay side-file was written with swmm_substep="
 			          << ((hdr.coupling_flags & EXCHANGE_LOG_FLAG_SUBSTEP) != 0 ? 1 : 0)
+			          << ", swmm_flood_head_cap="
+			          << ((hdr.coupling_flags & EXCHANGE_LOG_FLAG_FLOOD_CAP) != 0 ? 1 : 0)
 			          << " but this run has swmm_substep=" << coupled_substep
+			          << ", swmm_flood_head_cap=" << coupled_flood_head_cap
 			          << ". A resume must use the cfg the run started with; replaying under the other"
 			          << " setting would rebuild another SWMM state. coupling_flags_mismatch." << std::endl;
 			exit(EXIT_FAILURE);
@@ -4975,6 +5115,28 @@ namespace SWMM_triton
 			exchange_one_coupled_cell(c, cell_start, cell_nodes, dx, dt, h_arr, qx_arr, qy_arr, hextra, pos_arr,
 			                          swmm_loss, swmm_d, swmm_max_depth, swmm_new_depth, exchange_q,
 			                          hold_out, new_depth_out, scale_out);
+		});
+	}
+
+	/** @brief Flood head cap: copies each coupling cell's depth into depth_cell. */
+	template<typename T>
+	void read_coupled_cell_depths(int ncells, const int *cell_start, const int *cell_nodes, const int *pos_arr,
+	                              const T *h_arr, T *depth_cell)
+	{
+		#include "kokkos_utils.h"
+		triton::parallel_for( AUTO_LABEL() , ncells , KOKKOS_LAMBDA (int c) {
+			depth_cell[c] = h_arr[pos_arr[cell_nodes[cell_start[c]]]];
+		});
+	}
+
+	/** @brief Flood head cap: adds the returned water's depth to each coupling cell. */
+	template<typename T>
+	void add_coupled_cell_depths(int ncells, const int *cell_start, const int *cell_nodes, const int *pos_arr,
+	                             const T *depth_cell, T *h_arr)
+	{
+		#include "kokkos_utils.h"
+		triton::parallel_for( AUTO_LABEL() , ncells , KOKKOS_LAMBDA (int c) {
+			h_arr[pos_arr[cell_nodes[cell_start[c]]]] += depth_cell[c];
 		});
 	}
 

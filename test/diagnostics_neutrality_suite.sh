@@ -24,6 +24,8 @@
 # against the baseline, with and without the reference run's records; test_print_step_shared=1 read from dt_limiter.bin;
 # each swmm_test_* switch of the landing on a copy of the case with MAX_TRIALS 8 must change the result; and the refusals.
 # results.txt carries one row N20/part1..part4 beside the rows of its arms. N8 shows that the comparison can fail.
+# Case N21 (cfg key swmm_flood_head_cap) runs the base case, which floods, with the surface balance on: with the key
+# absent and at 0 every output equals the baseline's, and at 1 the results differ, on 1 and NP_BIG ranks.
 #
 # A byte difference in a hydraulic output at any case reclassifies the failing capture as possibly
 # hydraulics-affecting: the merge stops until the developer rules. The suite reports it and never
@@ -47,7 +49,7 @@ set -u
 THIS=$(readlink -f "$0")
 REPO=$(cd "$(dirname "$THIS")/.." && pwd)
 BASE_SHA=""; TEST_SHA=""; GPU_FLAGS_FILE=""; CPU_FLAGS_FILE=""; WORK=""; KOKKOS_DIR=""
-CASES="N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20"; NP_BIG=8; NO_GPU=0; KEEP_GOING=1; SEC_FLOOR=0.05; BUILD_ONLY=0; N6_PART=all
+CASES="N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21"; NP_BIG=8; NO_GPU=0; KEEP_GOING=1; SEC_FLOOR=0.05; BUILD_ONLY=0; N6_PART=all
 while [ $# -gt 0 ]; do
   case "$1" in
     --baseline-sha) BASE_SHA=$2; shift 2;;
@@ -1645,9 +1647,24 @@ case_N20() {
   n20_part 4 8
 }
 
+# ------------------------------------------------------------------ N21: swmm_flood_head_cap
+case_N21() {
+  need_cpu || return 1
+  local np
+  for np in 1 "$NP_BIG"; do
+    base_run cpu "$np" "_n21" $CAP_SURF || continue
+    branch_run "n21_absent_np$np" cpu "$np" $CAP_SURF && \
+      cmp_arm "N21/absent/np$np" 0 "swmm_flood_head_cap absent, CPU np$np: branch against the baseline, byte for byte" "$BASE_OUT" "$ARM_OUT" "$SURFFILES"
+    branch_run "n21_zero_np$np" cpu "$np" $CAP_SURF swmm_flood_head_cap=0 && \
+      cmp_arm "N21/zero/np$np" 0 "swmm_flood_head_cap=0, CPU np$np: branch against the baseline, byte for byte" "$BASE_OUT" "$ARM_OUT" "$SURFFILES"
+    branch_run "n21_on_np$np" cpu "$np" $CAP_SURF swmm_flood_head_cap=1 && \
+      HYD=0 chk "N21/on/np$np" 0 "swmm_flood_head_cap=1 on the flooding case, CPU np$np: other results than the baseline's" ofl_differ "$BASE_OUT" "$ARM_OUT"
+  done
+}
+
 # ------------------------------------------------------------------ run
 case_coverage || true
-for c in N1 N2 N3 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20; do
+for c in N1 N2 N3 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20 N21; do
   if want "$c"; then say "=============== $c ==============="; "case_$c"; fi
 done
 

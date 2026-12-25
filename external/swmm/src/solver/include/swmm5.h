@@ -149,6 +149,12 @@ int    DLLEXPORT swmm_getNodeStepDiagnostics(double *path3, int capacity); //TRI
 int    DLLEXPORT swmm_getNonConvergedNodes(int *ordinals, int capacity);   //TRITON
 int    DLLEXPORT swmm_setCoupledSubstep(int on);                    //TRITON
 int    DLLEXPORT swmm_setStockPonding(int on);                      //TRITON
+// --- flood head cap (TRITON; cfg swmm_flood_head_cap), by exchange slot. The host calls
+//     swmm_setNodeHeadCap before every swmm_step with each coupling node's highest depth
+//     above full depth (ft); such a node cannot pond. swmm_getNodeSpillVolume reads the
+//     flooding volume (ft3) of the swmm_step that just returned.
+int    DLLEXPORT swmm_setNodeHeadCap(const double *capFt, int n);   //TRITON
+int    DLLEXPORT swmm_getNodeSpillVolume(double *volFt3, int n);    //TRITON
 int    DLLEXPORT swmm_setTestSwitches(int pondedConsistent, int storeDropBooked,
                  int minSurfAreaOff, int relaxConverged);           //TRITON
 // --- ponding and full-pipe repair switches, set like swmm_setTestSwitches.

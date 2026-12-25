@@ -108,6 +108,15 @@ static double  DiagTestP3Neg;          // test-only: thread-order sum of negativ
 static int     SubstepDiagOn = FALSE;  // TRUE when swmm_substep=1 //TRITON
 static int     StockPonding = FALSE;   // TRUE when swmm_stock_ponding=1: canPond follows AllowPonding and pondedArea //TRITON
 
+// --- flood head cap (swmm_flood_head_cap=1; TRITON). The host hands the limit of each
+//     coupling node before every swmm_step (FloodCap, ft, by exchange slot) and reads
+//     the flooding volume back afterwards (FloodSpill, ft3, by slot, summed over the
+//     step's routing sub-steps). FloodSlots 0 is the option off. Both are per-step
+//     values, not snapshot state.
+static int     FloodSlots = 0;         // number of coupling slots capped; 0 = off //TRITON
+static double* FloodCap;               // per slot: limit of the depth above full depth (ft) //TRITON
+static double* FloodSpill;             // per slot: flooding volume of this swmm_step (ft3) //TRITON
+
 // --- M4 test switches (swmm_test_*; TRITON). Default off: every statement they guard is skipped
 //     with all four FALSE, so the build reproduces the previous landing bitwise. Each changes one
 //     term of setNodeDepth or getFloodedDepth. EffArea holds A_eff = pi d^2 / 4 (ft2) per coupling
@@ -468,6 +477,9 @@ void  dynwave_close()
 {
     FREE(Xnode);
     FREE(EffArea);                                                        //TRITON
+    FREE(FloodCap);                                                       //TRITON
+    FREE(FloodSpill);                                                     //TRITON
+    FloodSlots = 0;                                                       //TRITON
     FREE(DiagPath3);                                                      //TRITON
     FREE(DiagPath3Sum);                                                   //TRITON
     FREE(DiagNonConvAny);                                                 //TRITON
@@ -764,11 +776,14 @@ void initNodeStates()
 //
 {
     int i;
+    int slot;                                                             //TRITON
 
     for (i = 0; i < Nobjects[NODE]; i++)
     {
         // --- initialize nodal surface area
-        if ( AllowPonding )
+        // --- a capped coupling node cannot pond, so it keeps its own surface area //TRITON
+        slot = FloodSlots > 0 ? routing_nodeCouplingSlot(i) : -1;         //TRITON
+        if ( AllowPonding && slot < 0 )                                   //TRITON
         {
             Xnode[i].newSurfArea = node_getPondedArea(i, Node[i].newDepth);
         }
@@ -1136,6 +1151,7 @@ void setNodeDepth(int i, double dt)
     double  corr;                      // correction factor
     double  f;                         // relative surcharge depth
     int     volBranch = 0;             // capture: 0 normal, 1 surcharged, 2 flooded //TRITON
+    int     floodSlot = -1;            // exchange slot under the flood head cap, else -1 //TRITON
     int     trFlags = 0;               // capture: node trace flag bits //TRITON
     double  yPre = 0.0;                // capture: depth estimate before the clamps (ft) //TRITON
     double  dDrop = 0.0;               // capture: store the non-flooded branch released (ft3) //TRITON
@@ -1147,6 +1163,12 @@ void setNodeDepth(int i, double dt)
     canPond = (AllowPonding && Node[i].pondedArea > 0.0);
     if ( !StockPonding ) canPond = 1; // TRITON
 	 // Setting canPond to 1 removes the restriction on the "new_depth" variable, allowing it to exceed the maximum depth defined by "max_depth" //TRITON 	 
+    // --- flood head cap: a coupling node is a node that cannot pond          //TRITON
+    if ( FloodSlots > 0 )                                                 //TRITON
+    {                                                                     //TRITON
+        floodSlot = routing_nodeCouplingSlot(i);                          //TRITON
+        if ( floodSlot >= 0 ) canPond = 0;                                //TRITON
+    }                                                                     //TRITON
     isPonded = (canPond && Node[i].newDepth > Node[i].fullDepth);
     if ( TestPondedConsistent && EffArea != NULL && canPond &&
          Node[i].pondedArea <= 0.0 ) aEff = EffArea[i];                   //TRITON
@@ -1300,7 +1322,8 @@ void setNodeDepth(int i, double dt)
 
     // --- determine max. non-flooded depth
     yMax = Node[i].fullDepth;
-    if ( canPond == FALSE ) yMax += Node[i].surDepth;
+    if ( floodSlot >= 0 ) yMax += MAX(Node[i].surDepth, FloodCap[floodSlot]); //TRITON
+    else if ( canPond == FALSE ) yMax += Node[i].surDepth;
 
     // --- find flooded depth & volume (a held node always takes this branch and keeps
     //     the depth of its own step: it is handed A_eff = 0)
@@ -1612,6 +1635,7 @@ void dynwave_resetStepDiagnostics(void)                                   //TRIT
     int i;
 
     DiagStepRan = FALSE;
+    for ( i = 0; i < FloodSlots; i++ ) FloodSpill[i] = 0.0;               //TRITON
     if ( SubstepDiagOn && DiagPath3Sum && DiagNonConvAny )
     {
         for ( i = 0; i < Nobjects[NODE]; i++ )
@@ -1698,6 +1722,50 @@ void dynwave_setStockPonding(int on)                                      //TRIT
 //
 {
     StockPonding = on ? TRUE : FALSE;
+}
+
+int dynwave_setFloodCap(const double* capFt, int n)                       //TRITON
+//
+//  Input:   capFt = per exchange slot, the highest depth above the node's full
+//           depth (ft); n = the slot count (0 switches the cap off)
+//  Output:  returns 0, or 1 if capFt is NULL or memory ran out (cap then off)
+//  Purpose: swmm_flood_head_cap. Called through swmm_setNodeHeadCap before
+//           every swmm_step; the limit stays fixed over the step's sub-steps.
+//
+{
+    int k;
+
+    if ( n > 0 && capFt == NULL ) return 1;
+    if ( n != FloodSlots )
+    {
+        FREE(FloodCap);
+        FREE(FloodSpill);
+        FloodSlots = 0;
+        if ( n <= 0 ) return 0;
+        FloodCap = (double *) calloc(n, sizeof(double));
+        FloodSpill = (double *) calloc(n, sizeof(double));
+        if ( FloodCap == NULL || FloodSpill == NULL ) return 1;
+        FloodSlots = n;
+    }
+    for ( k = 0; k < FloodSlots; k++ ) FloodCap[k] = MAX(0.0, capFt[k]);
+    return 0;
+}
+
+//=============================================================================
+
+int dynwave_getFloodSpill(double* volFt3, int n)                          //TRITON
+//
+//  Input:   n = the slot count
+//  Output:  volFt3 = per exchange slot, the flooding volume of the swmm_step
+//           that just returned (ft3); returns 0, or 1 if volFt3 is NULL or the
+//           cap holds another slot count
+//
+{
+    int k;
+
+    if ( volFt3 == NULL || n != FloodSlots ) return 1;
+    for ( k = 0; k < n; k++ ) volFt3[k] = FloodSpill[k];
+    return 0;
 }
 
 //=============================================================================
@@ -2235,11 +2303,19 @@ void dynwave_addNodeLostVolume(int j, double vol)                         //TRIT
 //  Input:   j = node index; vol = the flooding outflow volume removeOutflows
 //           booked at it this routing step (ft3)
 //  Output:  none
-//  Purpose: adds it to the node's q_lost sum of this swmm_step (DNV2).
+//  Purpose: adds it to the node's q_lost sum of this swmm_step (DNV2) and,
+//           under the flood head cap, to the returned water of its slot.
 //
 {
-    if ( !VolCap.on || VolCap.terms == NULL ) return;
+    int slot;
+
     if ( j < 0 || j >= Nobjects[NODE] ) return;
+    if ( FloodSlots > 0 )                                                  //TRITON
+    {
+        slot = routing_nodeCouplingSlot(j);
+        if ( slot >= 0 && slot < FloodSlots ) FloodSpill[slot] += vol;
+    }
+    if ( !VolCap.on || VolCap.terms == NULL ) return;
     VolCap.terms[(size_t)VOL_TERMS * j + VT_QLOST] += vol;
 }
 

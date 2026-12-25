@@ -233,6 +233,7 @@ namespace Triton
     T* cap_dev_hold_ = nullptr;         /**< Depth of each node's cell before the exchange, on the device */
     T* cap_dev_new_depth_ = nullptr;    /**< Node depth the exchange used, on the device */
     T* cap_dev_scale_ = nullptr;        /**< Outflow scale the exchange applied, on the device */
+    T* flood_dev_cell_ = nullptr;       /**< Flood head cap: one value per coupled cell, on the device */
 #endif
 
     gpuStream_t streams;  /**< Cuda stream */
@@ -300,6 +301,14 @@ namespace Triton
 /** @brief Driven-stage outfalls: this step's backflow terms for the T2 balance.
 */
     void diag_driven_outfall_ledger();
+
+/** @brief Flood head cap: hands the engine each coupling node's limit before a SWMM step. The caller has filled swmm_model.flood_to_surface.
+*/
+    void flood_cap_hand_limits();
+
+/** @brief Flood head cap: returns the step's refused water to the cells of its nodes, after the SWMM step.
+*/
+    void flood_cap_return_water();
 #endif
 
 /** @brief This function is used to get observation data to host. 
@@ -621,6 +630,21 @@ namespace Triton
       swmm_model.coupled_test_crown_area_off = arglist.swmm_test_crown_area_off;
     }
 
+    // Flood head cap: refused for a value other than 0 or 1, and beside the settings that
+    // set the rule at the rim another way, before the SWMM start-up.
+    {
+      const std::string cap_cfg_err = SWMM_triton::flood_head_cap_cfg_error(
+          arglist.swmm_flood_head_cap, arglist.swmm_stock_ponding, arglist.swmm_test_ponded_state_consistent,
+          arglist.swmm_test_store_drop_booked, arglist.swmm_test_ponded_relaxed, arglist.swmm_test_ponded_implicit,
+          arglist.swmm_book_surface_flood, arglist.swmm_coupling_lag);
+      if (!cap_cfg_err.empty())
+      {
+        if (rank == 0) std::cerr << ERROR << cap_cfg_err << std::endl;
+        MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+      }
+      swmm_model.coupled_flood_head_cap = arglist.swmm_flood_head_cap;
+    }
+
     // Per-sub-step capture: refused unless swmm_diag_substeps is 0 or 1, and unless it is
     // paired with swmm_substep=1 (a run that never sub-steps has no sub-step to capture).
     // A node list needs the capture on.
@@ -684,6 +708,8 @@ namespace Triton
     // exchange_q gather uses (the refusals above leave only interval 1, lag 0 and a clean start).
     if (arglist.swmm_diag_exchange_hold == 1 && !arglist.inp_filename.empty() && swmm_model.global_num_of_swmm_links > 0)
       swmm_model.prepare_exchange_hold();
+    if (arglist.swmm_flood_head_cap == 1 && !arglist.inp_filename.empty() && swmm_model.global_num_of_swmm_links > 0)
+      swmm_model.prepare_flood_cap();
 
     // Hotstart-resume support: on a clean start open a fresh exchange-replay side-file;
     // on a resume, rebuild SWMM's state for 0..t_k so its .out/stats cover the full
@@ -721,6 +747,15 @@ namespace Triton
         using SR = SWMM_triton::swmm_triton::SnapshotRestore;
         const SR sr = swmm_model.try_restore_state_snapshot(arglist.checkpoint_id,
                                                             arglist.sim_start_time);
+        // The exchange record holds only step length and exchange, so a replay cannot
+        // repeat the flood head cap's limit: with the key on only the snapshot resumes.
+        if (arglist.swmm_flood_head_cap == 1 && (sr == SR::Absent || sr == SR::FailedWriteReplay)) {
+          std::cerr << ERROR "Coupled resume refused at checkpoint " << arglist.checkpoint_id
+                    << ": swmm_flood_head_cap=1 needs the SWMM state snapshot, and there is none to use. "
+                       "The exchange record cannot repeat the limit. Re-run from a clean start (checkpoint_id=0)."
+                    << std::endl;
+          MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+        }
         if (sr == SR::Absent) {
           swmm_model.replay_exchange_history(
               arglist.sim_start_time, arglist.checkpoint_id,
@@ -940,6 +975,8 @@ namespace Triton
         gpuMalloc((void**)&cap_dev_new_depth_, nbytes_swmm);
         gpuMalloc((void**)&cap_dev_scale_, nbytes_swmm);
       }
+      if (swmm_model.coupled_flood_head_cap != 0)
+        gpuMalloc((void**)&flood_dev_cell_, sizeof(T) * swmm_model.num_of_swmm_cells);
     }
 #endif
   }
@@ -2520,6 +2557,7 @@ namespace Triton
     if (cap_dev_hold_ != nullptr) { gpuFree(cap_dev_hold_); cap_dev_hold_ = nullptr; }
     if (cap_dev_new_depth_ != nullptr) { gpuFree(cap_dev_new_depth_); cap_dev_new_depth_ = nullptr; }
     if (cap_dev_scale_ != nullptr) { gpuFree(cap_dev_scale_); cap_dev_scale_ = nullptr; }
+    if (flood_dev_cell_ != nullptr) { gpuFree(flood_dev_cell_); flood_dev_cell_ = nullptr; }
 #endif
   }
 
@@ -2602,6 +2640,7 @@ namespace Triton
     // listed a node (a key naming an empty list file lists none, and the balance then
     // keeps today's header and rows).
     diag_surface.enable_domain_balance(arglist.diag_domain_balance != 0, swmm_model.driven_active());
+    diag_surface.enable_spill_return(arglist.swmm_flood_head_cap == 1);
 #else
     diag_surface.enable_domain_balance(arglist.diag_domain_balance != 0);
 #endif
@@ -3236,6 +3275,14 @@ namespace Triton
         // gather; rank 0 sets them through the engine's setter before swmm_step.
         if (swmm_model.driven_active()) driven_outfall_set_stage();
 
+        // Flood head cap: the limits, from the depths after this step's exchange with the
+        // interval's exchanged volume put back, reach the engine before swmm_step.
+        if (swmm_model.coupled_flood_head_cap != 0) {
+          for (int i = 0; i < n_local; i++)
+            swmm_model.flood_to_surface[i] = -swmm_model.coupling_interval.acc_qdt[i] * FT3_TO_M3_FACTOR;
+          flood_cap_hand_limits();
+        }
+
         if (rank == 0) {
           st.start(SWMM_STEP);
           swmm_model.local_to_global(swmm_model.aux_global_exchange_q, swmm_model.global_exchange_q,
@@ -3271,6 +3318,7 @@ namespace Triton
         // Driven outfalls: the requested backflow rates reach every rank (the owners keep
         // theirs) after the step's depth scatter; held until the next SWMM step.
         if (swmm_model.driven_active()) driven_outfall_scatter_backflow();
+        if (swmm_model.coupled_flood_head_cap != 0) flood_cap_return_water();
 
         swmm_model.coupling_interval.clear_interval();
       }
@@ -3398,6 +3446,14 @@ namespace Triton
       // gather; rank 0 sets them through the engine's setter before swmm_step.
       if (swmm_model.driven_active()) driven_outfall_set_stage();
 
+      // Flood head cap: the limits, from the depths after this step's exchange with the
+      // step's exchanged volume put back, reach the engine before swmm_step.
+      if (swmm_model.coupled_flood_head_cap != 0) {
+        for (int i = 0; i < swmm_model.num_of_swmm_links; i++)
+          swmm_model.flood_to_surface[i] = -static_cast<double>(swmm_model.exchange_q[i]) * global_dt * FT3_TO_M3_FACTOR;
+        flood_cap_hand_limits();
+      }
+
       // Step SWMM forward on rank 0. SWMM_STEP sits inside the guard so a
       // non-zero rank reports exactly 0.0 for a solve it never performs.
       if (rank == 0) {
@@ -3437,6 +3493,9 @@ namespace Triton
                    MPI_DATA_TYPE, swmm_model.new_depth.data(), swmm_model.num_of_swmm_links,
                    MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
       st.stop(SWMM_MPI);
+
+      // Flood head cap: the refused water goes back to its cells, before wet_dry.
+      if (swmm_model.coupled_flood_head_cap != 0) flood_cap_return_water();
 
       // Driven outfalls: the requested backflow rates reach every rank after the step's depth
       // scatter, and the backflow kernel takes them from the owning cells, before wet_dry
@@ -3706,6 +3765,62 @@ namespace Triton
     st.start(DIAG_TIME);
     diag_surface.add_outfall_backflow(swmm_model.driven.step_applied_m3, swmm_model.driven.step_deficit_m3);
     st.stop(DIAG_TIME);
+  }
+
+
+  // ---------------------------------------------------------------------------------------
+  // Flood head cap (cfg swmm_flood_head_cap=1). Entered only with the key on, by every rank
+  // on each step on which SWMM steps; the brackets are the SWMM_TIME ones of the call sites.
+  // ---------------------------------------------------------------------------------------
+
+  template<typename T>
+  void triton<T>::flood_cap_hand_limits()
+  {
+    const int n = swmm_model.num_of_swmm_links;
+    if (n > 0)
+    {
+      st.start(SWMM_XFER);
+      SWMM_triton::read_coupled_cell_depths(swmm_model.num_of_swmm_cells, device_vec_int[SWMMCELLSTART],
+                                            device_vec_int[SWMMCELLNODES], device_vec_int[SWMMP],
+                                            device_vec[H], flood_dev_cell_);
+      gpuMemcpyAsync(swmm_model.flood_cell.data(), flood_dev_cell_, sizeof(T) * swmm_model.num_of_swmm_cells,
+                     gpuMemcpyDeviceToHost, streams);
+      gpuStreamSynchronize(streams);
+      st.stop(SWMM_XFER);
+      SWMM_triton::flood_cap_limits(swmm_model.swmm_cell_start, swmm_model.swmm_cell_nodes, swmm_model.num_of_swmm_cells,
+                                    swmm_model.flood_cell.data(), swmm_model.flood_to_surface.data(),
+                                    static_cast<double>(cell_size) * cell_size, swmm_model.flood_limit.data());
+    }
+    st.start(SWMM_MPI);
+    MPI_Gatherv(swmm_model.flood_limit.data(), n, MPI_DATA_TYPE, swmm_model.aux_global_flood.data(),
+                swmm_model.counts, swmm_model.displs, MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
+    st.stop(SWMM_MPI);
+    if (rank == 0) swmm_model.set_flood_cap_engine();
+  }
+
+
+  template<typename T>
+  void triton<T>::flood_cap_return_water()
+  {
+    const int n = swmm_model.num_of_swmm_links;
+    if (rank == 0) swmm_model.read_flood_spill_engine();
+    st.start(SWMM_MPI);
+    MPI_Scatterv(swmm_model.aux_global_flood.data(), swmm_model.counts, swmm_model.displs, MPI_DATA_TYPE,
+                 swmm_model.flood_spill.data(), n, MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
+    st.stop(SWMM_MPI);
+    if (n == 0) return;
+    const double total = SWMM_triton::flood_return_depths(
+        swmm_model.swmm_cell_start, swmm_model.swmm_cell_nodes, swmm_model.num_of_swmm_cells,
+        swmm_model.flood_spill.data(), static_cast<double>(cell_size) * cell_size, swmm_model.flood_cell.data());
+    st.start(SWMM_XFER);
+    gpuMemcpyAsync(flood_dev_cell_, swmm_model.flood_cell.data(), sizeof(T) * swmm_model.num_of_swmm_cells,
+                   gpuMemcpyHostToDevice, streams);
+    gpuStreamSynchronize(streams);
+    SWMM_triton::add_coupled_cell_depths(swmm_model.num_of_swmm_cells, device_vec_int[SWMMCELLSTART],
+                                         device_vec_int[SWMMCELLNODES], device_vec_int[SWMMP],
+                                         flood_dev_cell_, device_vec[H]);
+    st.stop(SWMM_XFER);
+    if (diag_surface.domain_balance) diag_surface.add_spill_return(total);
   }
 #endif
 

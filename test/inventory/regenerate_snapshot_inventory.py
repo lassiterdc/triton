@@ -1094,6 +1094,25 @@ EXCLUDED_ROUTING_STATE = {
         'swmm_open and before any step, replay or snapshot restore, so a resumed '
         'run re-derives it from its cfg; a resume must use the value the run '
         'started with',
+    # Added with the flood head cap (swmm_flood_head_cap, dynwave.c).
+    ("-", 'FloodSlots'):
+        'configuration, not resume state: the count of capped coupling slots, set '
+        'by dynwave_setFloodCap through swmm_setNodeHeadCap before every swmm_step '
+        '(cfg swmm_flood_head_cap=1) and zeroed by dynwave_close, so a resumed run '
+        're-derives it before its first step',
+    ("-", 'FloodCap'):
+        'pointer/array name: `static double* FloodCap` (dynwave.c) is a heap '
+        'address allocated by dynwave_setFloodCap, meaningless to carry between '
+        'processes. The limits behind it are written by the host before every '
+        'swmm_step, from the restored surface depths on a resume, so no value '
+        'crosses a step boundary',
+    ("-", 'FloodSpill'):
+        'pointer/array name: `static double* FloodSpill` (dynwave.c) is a heap '
+        'address allocated by dynwave_setFloodCap, meaningless to carry between '
+        'processes. The volumes behind it are zeroed at the top of every '
+        'swmm_step by dynwave_resetStepDiagnostics, added by '
+        'dynwave_addNodeLostVolume and read by the host after the step, so no '
+        'value crosses a step boundary and no routing statement reads them',
     ("-", 'DiagPath3Sum'):
         'pointer/array name: `static double* DiagPath3Sum` (dynwave.c) is a '
         'heap address allocated by dynwave_init, meaningless to carry between '

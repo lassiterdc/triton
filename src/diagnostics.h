@@ -291,6 +291,10 @@ namespace diagnostics
 		// zero, and the balance keeps today's header and rows, when no outfall is listed.
 		bool driven_outfalls = false;
 		double outfall_backflow_m3 = 0.0, outfall_deficit_m3 = 0.0;
+		// Flood head cap (cfg swmm_flood_head_cap=1): the water the capped nodes returned to
+		// their cells, signed into the domain. Its column exists only with the key on.
+		bool spill_return = false;
+		double spill_return_m3 = 0.0;
 		double we_west = 0.0, we_east = 0.0;        ///< the W/E read of the step in progress
 		double ns_north_before = 0.0, ns_south_before = 0.0; ///< rhsh sums before flux_y
 		double extbc_before = 0.0;                   ///< external-boundary depth sum before its kernel
@@ -350,6 +354,9 @@ namespace diagnostics
 		 *  driven-outfall columns to the balance (swmm_driven_outfalls lists a node). */
 		void enable_domain_balance(bool on, bool driven = false) { domain_balance = on; driven_outfalls = driven; }
 
+		/** @brief Adds the swmm_spill_return_m3 column to the balance (cfg swmm_flood_head_cap=1). */
+		void enable_spill_return(bool on) { spill_return = on; }
+
 		/** @brief Switches T5 on or off (cfg diag_wet_cells). */
 		void enable_wet_cells(bool on) { wet_cells = on; }
 
@@ -366,8 +373,11 @@ namespace diagnostics
 				edge_flux_file.declare_binary(dir + DiagWriters::EDGE_FLUX_NAME, diag_log::MAGIC_EDGE_FLUX, 4,
 				                              diag_log::fixed_record_reader(DiagWriters::EDGE_FLUX_RECORD_BYTES));
 				domain_balance_file.declare_text(dir + DiagWriters::DOMAIN_BALANCE_NAME,
-				                                 driven_outfalls ? DiagWriters::DOMAIN_BALANCE_HEADER_DRIVEN
-				                                                 : DiagWriters::DOMAIN_BALANCE_HEADER, 0);
+				                                 spill_return
+				                                     ? (driven_outfalls ? DiagWriters::DOMAIN_BALANCE_HEADER_DRIVEN_SPILL
+				                                                        : DiagWriters::DOMAIN_BALANCE_HEADER_SPILL)
+				                                     : (driven_outfalls ? DiagWriters::DOMAIN_BALANCE_HEADER_DRIVEN
+				                                                        : DiagWriters::DOMAIN_BALANCE_HEADER), 0);
 				files.push_back(&edge_flux_file);
 				files.push_back(&domain_balance_file);
 			}
@@ -493,6 +503,9 @@ namespace diagnostics
 			outfall_deficit_m3 += deficit_m3;
 		}
 
+		/** @brief Adds one step's returned water of this rank's cells (m3). */
+		void add_spill_return(double volume_m3) { spill_return_m3 += volume_m3; }
+
 		// ---- T5 and T6 (the compute_local_dt row) ----
 
 		/** @brief T5 sample: the interior wet-cell count of the state this step starts from,
@@ -599,12 +612,14 @@ namespace diagnostics
 			{
 				const double s_local = stored_volume(rows, cols, dx, h_dev);
 				// With driven outfalls listed the two outfall terms ride the same reduction (slots
-				// 6 and 7); `driven_outfalls` is the cfg's, identical on every rank. Without them
-				// the reduction is the six slots every earlier build ran.
-				const double terms_local[8] = { runoff_m3, inflow_m3, extbc_m3, clamp_m3, exchange_m3, s_local,
-				                                outfall_backflow_m3, outfall_deficit_m3 };
-				double terms[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-				MPI_Reduce(terms_local, terms, driven_outfalls ? 8 : 6, MPI_DOUBLE, MPI_SUM, 0, ENSIFY_COMM_WORLD);
+				// 6 and 7), and with the flood head cap on the returned water does too (slot 8);
+				// `driven_outfalls` and `spill_return` are the cfg's, identical on every rank.
+				// Without them the reduction is the six slots every earlier build ran.
+				const double terms_local[9] = { runoff_m3, inflow_m3, extbc_m3, clamp_m3, exchange_m3, s_local,
+				                                outfall_backflow_m3, outfall_deficit_m3, spill_return_m3 };
+				double terms[9] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+				MPI_Reduce(terms_local, terms, spill_return ? 9 : (driven_outfalls ? 8 : 6), MPI_DOUBLE, MPI_SUM, 0,
+				           ENSIFY_COMM_WORLD);
 				std::vector<double> flux(step_flux.size(), 0.0);
 				MPI_Reduce(step_flux.data(), flux.data(), (int)step_flux.size(), MPI_DOUBLE, MPI_SUM, 0, ENSIFY_COMM_WORLD);
 				if (rank == 0)
@@ -617,23 +632,16 @@ namespace diagnostics
 					}
 					const double s_end = terms[5];
 					const double d_storage = s_end - held_storage;
-					if (driven_outfalls)
-					{
-						// outfall_backflow_m3 (terms[6]) is signed into the domain and closes the
-						// balance with the others; the deficit (terms[7]) is SWMM-side volume the
-						// surface did not supply and is reported beside the sum, not in it.
-						const double residual = d_storage - (terms[0] + terms[1] + terms[2] + terms[3] + terms[4] + terms[6]
-						                                     + edge_m3[0] + edge_m3[1] + edge_m3[2] + edge_m3[3]);
-						DiagWriters::write_domain_balance_row_driven(domain_balance_file, t_end, d_storage, terms[0], terms[1],
-						                         terms[2], terms[3], terms[4], terms[6], terms[7], edge_m3, residual);
-					}
-					else
-					{
-						const double residual = d_storage - (terms[0] + terms[1] + terms[2] + terms[3] + terms[4]
-						                                     + edge_m3[0] + edge_m3[1] + edge_m3[2] + edge_m3[3]);
-						DiagWriters::write_domain_balance_row(domain_balance_file, t_end, d_storage, terms[0], terms[1], terms[2],
-						                         terms[3], terms[4], edge_m3, residual);
-					}
+					// outfall_backflow_m3 (terms[6]) and the returned water (terms[8]) are signed
+					// into the domain and close the balance with the others; the deficit (terms[7])
+					// is SWMM-side volume the surface did not supply and is reported beside the sum,
+					// not in it. terms[6] and terms[8] are zero when their columns are off.
+					const double residual = d_storage - (terms[0] + terms[1] + terms[2] + terms[3] + terms[4] + terms[6]
+					                                     + terms[8] + edge_m3[0] + edge_m3[1] + edge_m3[2] + edge_m3[3]);
+					const double outfall[2] = { terms[6], terms[7] };
+					DiagWriters::write_domain_balance_row(domain_balance_file, t_end, d_storage, terms[0], terms[1], terms[2],
+					                         terms[3], terms[4], driven_outfalls ? outfall : nullptr,
+					                         spill_return ? &terms[8] : nullptr, edge_m3, residual);
 					held_storage = s_end;
 				}
 			}
@@ -659,6 +667,7 @@ namespace diagnostics
 			step_t_end.clear(); step_dt.clear(); step_flux.clear();
 			runoff_m3 = inflow_m3 = extbc_m3 = clamp_m3 = exchange_m3 = 0.0;
 			outfall_backflow_m3 = outfall_deficit_m3 = 0.0;
+			spill_return_m3 = 0.0;
 			wet_sum = 0.0; wet_steps = 0;
 		}
 
