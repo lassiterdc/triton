@@ -40,6 +40,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from build_venue import require_build_venue
+
 BASELINE_SHA = "c48c8cd9782626f5cdfa54470ccc64893053e9e3"   # DR-9: the tree the off path must equal
 SOLVER = "external/swmm/src/solver"
 DT_VARIANT = 0.7          # a TRITON step longer than the variant's ROUTING_STEP of 0.25 s
@@ -104,6 +106,7 @@ def run(cmd, **kw):
 
 def compile_objects(src_dir, obj_dir, only=None):
     """gcc -c every solver .c file of src_dir into obj_dir (or just the files named in `only`)."""
+    require_build_venue()
     obj_dir.mkdir(parents=True, exist_ok=True)
     files = sorted(Path(src_dir).glob("*.c")) if only is None else [Path(src_dir) / f for f in only]
 

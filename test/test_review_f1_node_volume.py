@@ -66,6 +66,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from build_venue import require_build_venue
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SWMM = ROOT / "external" / "swmm"
@@ -213,6 +215,7 @@ def sh(cmd, cwd=None):
 
 def build_solver(tree, build):
     """The SWMM library of the external/swmm tree at tree; returns its directory."""
+    require_build_venue()
     sh([CMAKE, "-S", tree, "-B", build, "-DCMAKE_BUILD_TYPE=Release"])
     sh([CMAKE, "--build", build, "-j", os.cpu_count() or 1])
     lib = Path(build) / "src" / "solver"

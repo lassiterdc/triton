@@ -48,6 +48,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from build_venue import require_build_venue
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SWMM = ROOT / "external" / "swmm"
@@ -124,6 +126,7 @@ def built():
     """Build the library, the runner and the ponding driver once."""
     if _CACHE:
         return _CACHE
+    require_build_venue()
     tmp = tempdir("f2p")
     build = tmp / "build"
     sh([CMAKE, "-S", SWMM, "-B", build, "-DCMAKE_BUILD_TYPE=Release"])

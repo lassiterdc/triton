@@ -61,6 +61,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import test_review_f1_node_volume as f1  # noqa: E402  (the AC-F1-1 comparison and controls)
+from build_venue import require_build_venue  # noqa: E402
 
 ROOT = HERE.parent
 STOCK = HERE / "stock_capture"
@@ -214,6 +215,7 @@ def builds():
     """Configure and build the pristine and the patched SWMM 5.2.4 once; the two build trees."""
     if _BUILD:
         return _BUILD
+    require_build_venue()
     tmp = tempdir("f4b")
     sh([CMAKE, "-S", STOCK, "-B", tmp / "b", "-DSWMM524_GIT_URL=" + GIT_URL,
         "-DCMAKE_C_COMPILER=" + CC])

@@ -42,6 +42,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from build_venue import require_build_venue
+
 HERE = Path(__file__).resolve().parent
 TREE = HERE.parent
 SRC = TREE / "src"
@@ -159,6 +161,7 @@ def node_flow(h, nd, md, loss, d):
 
 
 def run_kernel():
+    require_build_venue()
     src = _TMP / "kernel.cpp"
     exe = _TMP / "kernel"
     src.write_text(HARNESS.replace("%KERNEL%", kernel_text()))
@@ -343,6 +346,7 @@ _BUILD = {}
 def build_receipt():
     if "r" in _BUILD:
         return _BUILD["r"]
+    require_build_venue()
     dest, git = clean_copy_of_head()
     out = _TMP / "out"
     r = subprocess.run(["bash", str(dest / "test/openloop/build_openloop.sh"), str(out)], capture_output=True, text=True)

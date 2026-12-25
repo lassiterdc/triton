@@ -46,6 +46,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from build_venue import require_build_venue
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SWMM = ROOT / "external" / "swmm"
@@ -165,6 +167,7 @@ def built():
     """The SWMM library, the driver and the recorder, built once."""
     if _CACHE:
         return _CACHE
+    require_build_venue()
     tmp = tempdir("f3o")
     build = tmp / "build"
     sh([CMAKE, "-S", SWMM, "-B", build, "-DCMAKE_BUILD_TYPE=Release"])

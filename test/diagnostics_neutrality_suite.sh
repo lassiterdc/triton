@@ -69,6 +69,10 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$BASE_SHA" ] && [ -n "$TEST_SHA" ] || { echo "--baseline-sha and --test-sha are required" >&2; exit 2; }
+if [ "${HHEMT_COMPILE_VENUE:-}" != toolchain ]; then
+  echo "REFUSED: nothing is built unless HHEMT_COMPILE_VENUE=toolchain is set" >&2
+  exit 2
+fi
 [ -n "$WORK" ] || WORK="$PWD/neutrality_run"
 mkdir -p "$WORK"; WORK=$(readlink -f "$WORK")
 LOGS="$WORK/logs"; mkdir -p "$LOGS" "$WORK/build" "$WORK/run" "$WORK/src"

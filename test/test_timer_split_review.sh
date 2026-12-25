@@ -20,6 +20,10 @@ set -u
 
 MODE="--static"
 if [ "${1:-}" = "--static" ] || [ "${1:-}" = "--compile" ]; then MODE="$1"; shift; fi
+if [ "$MODE" = "--compile" ] && [ "${HHEMT_COMPILE_VENUE:-}" != toolchain ]; then
+  echo "REFUSED: nothing is built unless HHEMT_COMPILE_VENUE=toolchain is set" >&2
+  exit 2
+fi
 REPO="$(readlink -f "${1:-$(dirname "$0")/..}")"
 BASE="${2:-02e82ce}"
 

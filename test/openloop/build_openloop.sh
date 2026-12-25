@@ -33,6 +33,12 @@ RECEIPT="$OUT/openloop_build_receipt.json"
 
 rm -f "$RECEIPT"
 
+# Nothing is built unless this machine declares that it may.
+if [ "${HHEMT_COMPILE_VENUE:-}" != toolchain ]; then
+  echo "build_openloop.sh: REFUSED: nothing is built unless HHEMT_COMPILE_VENUE=toolchain is set" >&2
+  exit 2
+fi
+
 dirty="$(git -C "$TREE" status --porcelain -uall)"
 if [ -n "$dirty" ]; then
   echo "build_openloop.sh: refusing to build: the tree $TREE is dirty, so no receipt can name its commit:" >&2
