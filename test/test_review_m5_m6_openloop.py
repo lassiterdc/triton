@@ -342,6 +342,18 @@ def same_files(a, b, names=CAPTURES):
     return [nm for nm in names if read_bytes(a, nm) != read_bytes(b, nm)]
 
 
+def volume_file(res):
+    """swmm_node_volume.bin as the previous landing's DNV1 wrote it: header without its magic, then per record the
+    end time, the five volume columns and the three branch counts. M2 (DNV2, this landing) added six volume columns
+    between the two groups; a DNV2 file is cut back to the shared ones."""
+    raw = read_bytes(res, "swmm_node_volume.bin")
+    magic, _, _, n = struct.unpack_from("<4i", raw, 0)
+    cols = {0x444E5631: 5, 0x444E5632: 11}[magic]
+    size = 8 + 8 * n * cols + 12 * n
+    assert (len(raw) - 16) % size == 0, "the node-volume file ends inside a record"
+    return raw[4:16], [raw[o:o + 8 + 40 * n] + raw[o + size - 12 * n:o + size] for o in range(16, len(raw), size)]
+
+
 def log_records(res):
     """The driver log's records, without its '#' lines."""
     return [ln for ln in (res["dir"] / "log.tsv").read_text().splitlines() if not ln.startswith("#")]
@@ -595,7 +607,8 @@ def test_g_new_options_unset_leave_every_previous_output_as_it_was():
                 tag = "neu_%s_%s_%s" % (name, arm, pi)
                 new = drive(run, tag, arm=arm, print_interval=pi)
                 old = drive(run, tag, arm=arm, print_interval=pi, prev=True)
-                assert same_files(new, old) == [], (name, arm, pi)
+                assert same_files(new, old, [c for c in CAPTURES if c != "swmm_node_volume.bin"]) == [], (name, arm, pi)
+                assert volume_file(new) == volume_file(old), (name, arm, pi)
                 assert f3.rpt_lines(new["dir"] / "o.rpt") == f3.rpt_lines(old["dir"] / "o.rpt"), (name, arm, pi)
                 assert log_records(new) == log_records(old), (name, arm, pi)
 
