@@ -710,9 +710,12 @@ case_N12() {
   }
   # end-of-run arms (E-3/E-6): sim_duration = whole intervals + half of one; T3 on, CPU serial
   local half=$(( (NCP / 2) * ${PRINT%.*} + ${PRINT%.*} / 2 )) whole=$(( (NCP / 2) * ${PRINT%.*} ))
-  for keys in "swmm_coupling_interval=$N" "swmm_coupling_lag=1"; do
-    local lab; lab=$(echo "$keys" | tr '=' '_')
+  # lag alone steps SWMM every TRITON step, so no build without the end drain can differ there: the lag
+  # mutant and its control run with interval N as well.
+  for keys in "swmm_coupling_interval=$N" "swmm_coupling_lag=1" "swmm_coupling_lag=1 swmm_coupling_interval=$N"; do
+    local lab; lab=$(echo "$keys" | tr '= ' '__')
     branch_run "N12_end_$lab" cpu 1 diag_domain_balance=1 $keys sim_duration=$half && chk "N12/end/$lab" 0 "end-of-run arm ($keys, duration $half): the side-file's final cumulative dt equals the run end and SWMM stepped after the last print instant" $CMP "$NEUT" end-drain --out "$ARM_OUT" --sim-duration "$half" --print-interval "${PRINT%.*}"
+    [ "$keys" = "swmm_coupling_lag=1" ] && continue
     run_arm "N12_end_td2_$lab" cpu_td2 1 diag_domain_balance=1 $keys sim_duration=$half && chk "N12/end/$lab/T-D2" 1 "mutant: the same arm on a T-D2 build (no end-of-run drain)" $CMP "$NEUT" end-drain --out "$ARM_OUT" --sim-duration "$half" --print-interval "${PRINT%.*}"
     run_arm "N12_whole_td2_$lab" cpu_td2 1 diag_domain_balance=1 $keys sim_duration=$whole && chk "N12/whole/$lab/T-D2" 0 "control: a whole-interval duration ($whole) passes on a T-D2 build" $CMP "$NEUT" end-drain --out "$ARM_OUT" --sim-duration "$whole" --print-interval "${PRINT%.*}"
   done
