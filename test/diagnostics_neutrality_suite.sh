@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Hydraulics-neutrality suite of the coupling-diagnostics captures.
 #
-# Builds the faba2232 baseline and the branch with the SAME flags and the SAME Kokkos tree, runs
+# Builds the --baseline-sha tree and the branch with the SAME flags and the SAME Kokkos tree, runs
 # both on the fixed coupled case (test/coupled_case/) and compares the hydraulic outputs byte for
 # byte: the H, QX, QY and MH rasters, the exchange side-file, the SWMM .out and the .rpt
 # flow-routing continuity block. Each case that switches a capture on also asserts that every
@@ -336,7 +336,7 @@ GPU_OK=0; [ -n "$GPU_FLAGS" ] && GPU_OK=1
 case_coverage() {
   need_cpu || return 1
   base_run cpu 1 "" || return 1
-  HYD=0 chk "COVER/baseline" 0 "the fixed case on the faba2232 baseline enters every capture branch (non-converged step, flooded node, extbc type-1 cell, nonzero east/north edge flow, S(0) > 0)" \
+  HYD=0 chk "COVER/baseline" 0 "the fixed case on the ${BASE_SHA:0:8} baseline enters every capture branch (non-converged step, flooded node, extbc type-1 cell, nonzero east/north edge flow, S(0) > 0)" \
     $CMP "$NEUT" coverage --out "$BASE_OUT" --dem "$CASE_SRC/elevation.dem" --init-h "$CASE_SRC/init_h.dem" --cell "$CELL" --extbc-rows 14 30
 }
 
@@ -347,7 +347,7 @@ case_N1() {
   for np in 1 "$NP_BIG"; do
     base_run cpu "$np" "" || continue
     branch_run "n1_off_np$np" cpu "$np" || continue
-    cmp_arm "N1/cpu_np$np" 0 "all captures off, CPU np$np: branch against the faba2232 baseline, byte for byte" "$BASE_OUT" "$ARM_OUT"
+    cmp_arm "N1/cpu_np$np" 0 "all captures off, CPU np$np: branch against the ${BASE_SHA:0:8} baseline, byte for byte" "$BASE_OUT" "$ARM_OUT"
     chk "N1/cpu_np$np/absent" 0 "no capture file exists with every capture off (np$np)" $CMP "$NEUT" captures-absent --out "$ARM_OUT"
     [ "$np" = 1 ] && N1_OUT=$ARM_OUT
     # N4: the timers alone; the 17-column performance header of the resume suite's section G
@@ -952,7 +952,7 @@ case_N13() {
   for np in 1 "$NP_BIG"; do
     base_run cpu "$np" "" || return 1; BASEO[$np]=$BASE_OUT
     branch_run "n13_a_np$np" cpu "$np" || return 1; AO[$np]=$ARM_OUT
-    cmp_arm "N13/a/np$np" 0 "(a) swmm_manhole_table absent, CPU np$np: branch against the faba2232 baseline, byte for byte" "${BASEO[$np]}" "${AO[$np]}"
+    cmp_arm "N13/a/np$np" 0 "(a) swmm_manhole_table absent, CPU np$np: branch against the ${BASE_SHA:0:8} baseline, byte for byte" "${BASEO[$np]}" "${AO[$np]}"
   done
   # the coupling nodes as the solver logged them, in its order
   N13_NODES=($(sed -n 's/.*SWMM coupled node \([^:]*\):.*/\1/p' "${BASEO[1]}/../run.log"))
