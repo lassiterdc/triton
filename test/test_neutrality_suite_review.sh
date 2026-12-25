@@ -123,7 +123,7 @@ S_OUT='out = delta > band + allow or delta < -band'
 S_ALLOW='allow = max(diags) - on[r]["DIAG"]'
 S_IF='if c == "MPI":'
 S_DIAGS='diags = [on[k]["DIAG"] for k in on if "DIAG" in on[k]]'
-# id | pattern | replacement | EXPECT (kill or survive-equivalent or survive-testgap) | note
+# id | pattern | replacement | EXPECT (kill or survive-equivalent) | note
 run_mutant() {
   local id=$1 old=$2 new=$3 expect=$4 note=$5
   mkdir -p "$WORK/$id" && cp "$T/test_neutrality_perf_diff.py" "$WORK/$id/"
@@ -137,7 +137,6 @@ run_mutant() {
     else echo "$id KILLED-UNEXPECTEDLY ($failed WRONG rows)  $note"; BAD=$((BAD+1)); fi
   else
     if [ "$expect" = kill ]; then echo "$id SURVIVED  $note"; BAD=$((BAD+1))
-    elif [ "$expect" = survive-testgap ] && [ $prc -eq 0 ]; then echo "$id SURVIVED both the unit test and the probes  $note"; BAD=$((BAD+1))
     else echo "$id SURVIVED-EXPECTED ($expect; $pk)  $note"; fi
   fi
 }
@@ -152,10 +151,10 @@ run_mutant M08 "$S_ALLOW" 'allow = 2.0 * (max(diags) - on[r]["DIAG"])' kill "all
 run_mutant M09 "$S_DIAGS" 'diags = [on[k]["DIAG"] for k in on if k != 0 and "DIAG" in on[k]]' kill "rank 0 left out of the maximum"
 run_mutant M10 "$S_ALLOW" 'allow = min(diags) - on[r]["DIAG"]' kill "minimum in place of the maximum"
 run_mutant M11 "$S_OUT" 'out = delta >= band + allow or delta < -band' survive-equivalent "boundary equality: a measured float never lands on it"
-run_mutant M12 "$S_IF" 'if c in ("MPI", "IO"):' survive-testgap "allowance leaks to IO: the unit test's IO excursion is sized above band + gap, so it cannot see the leak"
-run_mutant M13 "$S_IF" 'if c in ("MPI", "Compute"):' survive-testgap "allowance leaks to Compute: the unit test's Compute excursion is sized above band + gap"
+run_mutant M12 "$S_IF" 'if c in ("MPI", "IO"):' kill "allowance leaks to IO"
+run_mutant M13 "$S_IF" 'if c in ("MPI", "Compute"):' kill "allowance leaks to Compute"
 run_mutant M14 "$S_IF" 'if c in ("MPI", "Other"):' kill "allowance leaks to Other (the unit test's Other excursion is inside band + gap)"
-run_mutant M15 "$S_IF" 'if c in ("MPI", "SWMM_MPI"):' survive-testgap "allowance leaks to SWMM_MPI: the unit test never passes that column, though the suite's N2 and N3 rows do"
+run_mutant M15 "$S_IF" 'if c in ("MPI", "SWMM_MPI"):' kill "allowance leaks to SWMM_MPI"
 
 echo "=== C. synthetic probes of the restated check"
 python3 -I "$WORK/probe.py" "$T/neutrality_compare.py" > "$WORK/C.log" 2>&1; rc=$?
