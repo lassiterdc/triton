@@ -29,6 +29,9 @@
 # (Other on several ranks; SWMM and SWMM_MPI on rank 0, about 0.06 s against the 0.05 s band). The band and the DIAG
 # allowance are unchanged by the developer's ruling, so the row stays FAIL until the cause is found.
 #
+# Run condition for the timer rows: N2/cpu_np8/perf has passed with the job on an exclusive node and --work on
+# node-local memory (/dev/shm), and failed on a shared node with --work on /scratch.
+#
 # A byte difference in a hydraulic output at any case reclassifies the failing capture as possibly
 # hydraulics-affecting: the merge stops until the developer rules. The suite reports it and never
 # scopes it out.
@@ -68,7 +71,7 @@ while [ $# -gt 0 ]; do
     --build-only) BUILD_ONLY=1; shift;;   # build every variant the selected cases need, run nothing (a node without the GPU can check the A100 builds)
     --keep-going) KEEP_GOING=1; shift;;
     --sec-floor) SEC_FLOOR=$2; shift 2;;
-    -h|--help) sed -n '2,48p' "$THIS"; exit 0;;
+    -h|--help) sed -n '2,51p' "$THIS"; exit 0;;
     *) echo "unknown argument: $1" >&2; exit 2;;
   esac
 done
