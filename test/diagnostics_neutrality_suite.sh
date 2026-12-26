@@ -25,6 +25,10 @@
 # each swmm_test_* switch of the landing on a copy of the case with MAX_TRIALS 8 must change the result; and the refusals.
 # results.txt carries one row N20/part1..part4 beside the rows of its arms. N8 shows that the comparison can fail.
 #
+# Known, unexplained slowdown: N3/cpu_np8/perf fails. The timer columns outside the band have differed between runs
+# (Other on several ranks; SWMM and SWMM_MPI on rank 0, about 0.06 s against the 0.05 s band). The band and the DIAG
+# allowance are unchanged by the developer's ruling, so the row stays FAIL until the cause is found.
+#
 # A byte difference in a hydraulic output at any case reclassifies the failing capture as possibly
 # hydraulics-affecting: the merge stops until the developer rules. The suite reports it and never
 # scopes it out.
@@ -64,7 +68,7 @@ while [ $# -gt 0 ]; do
     --build-only) BUILD_ONLY=1; shift;;   # build every variant the selected cases need, run nothing (a node without the GPU can check the A100 builds)
     --keep-going) KEEP_GOING=1; shift;;
     --sec-floor) SEC_FLOOR=$2; shift 2;;
-    -h|--help) sed -n '2,40p' "$THIS"; exit 0;;
+    -h|--help) sed -n '2,48p' "$THIS"; exit 0;;
     *) echo "unknown argument: $1" >&2; exit 2;;
   esac
 done
