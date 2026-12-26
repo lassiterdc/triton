@@ -5,7 +5,7 @@ description: Build and launch the surface-model sample, find its outputs, and ch
 tags: [quickstart, navigation, build, simulation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T05:00:50.446Z
+    at: 2026-12-26T06:46:26.425Z
 sources:
   - id: openwiki-source-ed77bc20b48d193bace3dde6
     resource: repo://.gitmodules
@@ -55,7 +55,7 @@ sources:
     resource: repo://test/test_review_f3_openloop.py
   - id: openwiki-source-7854ec20a28418076ba4d440
     resource: repo://test/test_review_f5_openloop_capture.py
-generated: { by: "omp", at: "2026-12-21T05:00:50.446Z" }
+generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
 ---
 
 # Quickstart and task routing
@@ -129,6 +129,8 @@ For coupled differential checks, use the separate [diagnostics neutrality suite]
 
 For driven-outfall substep exchange and routing continuity, select `--cases N18,N19 --no-gpu` with the same two SHA arguments. N18 checks requested exchange against summed substep link volumes and compares path-3 captures; N19 checks the substep continuity bound on the variant without driven outfalls. See [Driven-outfall exchange and continuity bounds](testing/diagnostics-neutrality.md#driven-outfall-exchange-and-continuity-bounds).
 
+For coupled verification of the ponding, full-pipe and shared-step experiments, use `--cases N20 --no-gpu` with the same SHA arguments. [N20](testing/diagnostics-neutrality.md#n20-ponding-full-pipe-and-shared-print-steps) checks default-off parity with and without reference captures, reads applied timesteps from `dt_limiter.bin`, checks that each repair switch changes the intended fixture result, and verifies invalid cfg refusals. Read `N20/part1` through `N20/part4` in `results.txt`. These checks are separate from the surface smoke test.
+
 Use [SWMM-only verification](testing/swmm-open-loop-and-calibration.md) to isolate engine behavior: replay fixed exchange/stage histories with `openloop_driver`, check the fork's node-volume and ponding behavior, or qualify a separately built stock calibration engine. The top-level CMake project exposes `openloop_driver` in a SWMM-enabled test build, but the driver links to `swmm5` directly and the standalone F3/F5 reviews build it without MPI, Kokkos or the TRITON host. None of these tools is required for the surface smoke test.
 
 For a standalone fork build with provenance, run `bash test/openloop/build_openloop.sh /abs/path/to/build` from a clean checkout, with the destination outside the tree or Git-ignored. The script builds the engine and driver without a TRITON host build, refuses a dirty tree, and writes `openloop_build_receipt.json` with the commit and both binary SHA-256 hashes. See [Build the fork-linked driver and record provenance](testing/swmm-open-loop-and-calibration.md#build-the-fork-linked-driver-and-record-provenance).
@@ -149,10 +151,11 @@ For a standalone fork build with provenance, run `bash test/openloop/build_openl
 | Choose `swmm_coupling_interval` and `swmm_coupling_lag`; understand when they drain | [Gather, step, scatter, enforce](integrations/swmm-coupling.md#gather-step-scatter-enforce) |
 | Enable `swmm_substep` or `swmm_book_surface_flood` (both default off) | [Engine routing substeps, flood accounting, and ponding](integrations/swmm-coupling.md#engine-routing-substeps-flood-accounting-and-ponding) |
 | Select stock ponding instead of the fork default (`swmm_stock_ponding=1`, default `0`) | [Coupled model and optional captures](workflows/configuration-and-inputs.md#coupled-model-and-optional-captures) |
-| Test changes to ponded storage, store-drop booking, minimum area or depth relaxation | [Experimental hydraulic switches](workflows/configuration-and-inputs.md#experimental-hydraulic-switches) |
+| Test ponded storage, store-drop booking, minimum area, depth relaxation, implicit ponding or crown-area removal | [Experimental hydraulic switches](workflows/configuration-and-inputs.md#experimental-hydraulic-switches) |
+| Share the last short adaptive step before raster output (`test_print_step_shared=1`) | [Timing and verification boundary](workflows/configuration-and-inputs.md#timing-and-verification-boundary) and [N20](testing/diagnostics-neutrality.md#n20-ponding-full-pipe-and-shared-print-steps) |
 | Decode DSP1/DSP2 or interpret booked flooding in the SWMM report | [Optional diagnostic captures](workflows/outputs-and-diagnostics.md#optional-diagnostic-captures) and [SWMM report and replay artifacts](workflows/outputs-and-diagnostics.md#swmm-report-and-replay-artifacts) |
 | Decode DSS1 routing substeps or DSN1 node path-3 sums | [Substep, node and conduit records](workflows/outputs-and-diagnostics.md#substep-node-and-conduit-records) |
-| Measure per-node volumes and branch counts over print intervals (`swmm_diag_node_volume=1`, DNV2) | [Substep, node and conduit records](workflows/outputs-and-diagnostics.md#substep-node-and-conduit-records) |
+| Measure per-node volumes and branch counts (`swmm_diag_node_volume=1`); decode DNV2 or the DNV3 agreement columns selected by relaxed or implicit ponding | [Substep, node and conduit records](workflows/outputs-and-diagnostics.md#substep-node-and-conduit-records) |
 | Inspect the last routing trial for selected nodes (`swmm_diag_node_trace=<list>`, DNT1) or conduit storage and attribution over print intervals (`swmm_diag_conduit_attribution=1`, DCA1) | [Substep, node and conduit records](workflows/outputs-and-diagnostics.md#substep-node-and-conduit-records) |
 | Verify or decode the clean-start `EHC1` exchange-hold capture | [Regression, coupling, and resume verification](testing/regression-and-resume.md) and [Pre-exchange depth records](workflows/outputs-and-diagnostics.md#pre-exchange-depth-records) |
 | Set per-node manhole parameters or use DEM rims with node exemptions | [Grid placement, units, and rims](integrations/swmm-coupling.md#grid-placement-units-and-rims) |
@@ -180,9 +183,9 @@ For a standalone fork build with provenance, run `bash test/openloop/build_openl
 - `cmake/util.cmake:23-121`: generated launch/build/test/clean helpers and sample symlink.
 - `input/paraboloid/paraboloid.cfg`, `test/paraboloid.cfg`, `test/CMakeLists.txt:1-12`, `test/CMakeLists.txt:65-89`: sample paths and CTest fixtures.
 - `src/config_utils.h:703-704`, `src/main.cpp:66-104`, `src/output.h:524-719`, `src/triton.h:2200-2403`: default output, runtime lifecycle and artifact scheduling.
-- `test/diagnostics_neutrality_suite.sh:28-67,112-132,1425-1449,1469-1494,1496-1560`: differential suite invocation, shared Kokkos tree, and focused case selection.
-- `src/config_utils.h:669-679`, `test/coupled_resume_suite.sh:401-434`: coupling option defaults and substep resume coverage.
+- [Differential suite options and provisioning](../test/diagnostics_neutrality_suite.sh#L33-L67), [shared Kokkos tree](../test/diagnostics_neutrality_suite.sh#L112-L132), [focused cases N16–N20](../test/diagnostics_neutrality_suite.sh#L1425-L1646).
+- [Coupling and test-switch defaults](../src/config_utils.h#L725-L751), [substep resume coverage](../test/coupled_resume_suite.sh#L401-L434), [shared-step rule](../src/triton.h#L2979-L2992).
 - `CMakeLists.txt:102-107`, `test/CMakeLists.txt:93-110`, `test/exchange_hold_capture_suite.sh:213-237`: coupled CTest and open-loop target registration, and one- and two-rank exchange-hold checks.
 - `test/openloop/CMakeLists.txt:1-11`, `test/openloop/build_openloop.sh:20-70`, `test/stock_capture/README.md:9-24`: direct SWMM linkage, the standalone receipt build, and the separate stock calibration builds.
-- `src/config_utils.h:209-237,723-725`, `src/swmm_triton.h:1151-1159,1269-1275,1390-1397`: coupled node-volume, node-trace and conduit-attribution captures.
+- [Coupled capture defaults](../src/config_utils.h#L730-L738), [DNV2/DNV3 sidecar and format selection](../src/swmm_triton.h#L3595-L3622).
 - `test/openloop/openloop_driver.c:85-111,785-819,1040-1084`: exchange timing controls and applied-exchange capture.

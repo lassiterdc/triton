@@ -5,8 +5,10 @@ description: Use fixed exchange and stage histories to isolate changes on the fo
 tags: [testing, swmm, open-loop, calibration, diagnostics]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T05:00:50.446Z
+    at: 2026-12-26T06:46:26.425Z
 sources:
+  - id: openwiki-source-fc9e2efab2c1eee03bbe9fe5
+    resource: repo://test/coupled_case_ponded_chain/swmm/hydraulics.inp
   - id: openwiki-source-058de92abed64f71f18b7b08
     resource: repo://test/exchange_hold_capture_suite.sh
   - id: openwiki-source-8abeb234843fc26ccaf10aa6
@@ -35,7 +37,9 @@ sources:
     resource: repo://test/test_review_f6_exchange_hold.py
   - id: openwiki-source-00c169c56c46da8a747a8958
     resource: repo://test/test_review_m5_m6_openloop.py
-generated: { by: "omp", at: "2026-12-21T05:00:50.446Z" }
+  - id: openwiki-source-957ffda5c3fe8c8b497e2b14
+    resource: repo://test/test_review_m7_repair_switches.py
+generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
 ---
 
 # SWMM open-loop verification and stock calibration
@@ -69,15 +73,19 @@ When supplied, the coupling list must be in strictly increasing SWMM node-index 
 
 With a positive `--print-interval`, select at most one of `--exchange-circshift K`, `--exchange-reverse`, `--exchange-frontload`, or `--exchange-backload`. The driver permutes each slot independently within each print window, including the final partial one. Frontload moves positive (into-sewer) volumes first and backload moves them last, preserving order within each group. Durations and driven stages stay in their original positions. The driver moves `q × dt` and divides by the destination duration, retaining the original rate exactly when durations match. This preserves each window's into-sewer and to-surface totals up to rounding; a zero shift leaves rates unchanged. M5/M6 checks mixed durations and both signs, the final partial window, unchanged stages, refusal cases, and the equivalence of `N=1` to recorded and `N=4` to `substep4`.
 
+The fork driver accepts `--test-ponded-relaxed` and `--test-crown-area-off` as 0 or 1, and `--test-ponded-implicit` as 0, 1, or 2. Relaxed and implicit modes are mutually exclusive and require `--test-ponded-state-consistent 1`. That law requires a positive `--manhole-diameter` in metres and is refused with `--arm ponding`; the driver assigns the resulting area to each coupling node. It validates and applies the switches before the first replay step.
+
 ## Interpret the captures
 
 The driver writes `swmm_step_diag.bin`, `swmm_node_diag.nodes`, `swmm_node_volume.bin`, and `swmm_node_volume.nodes` beside `--out`. Both sidecars list non-outfall nodes in SWMM index order. DSP1/DSP2 writes one record per exchange record even when split across calls; DSP2 is selected by the V3 sub-step bit or `N > 1`. Trials and path-3 volumes sum, non-converged node ordinals form a union, and link storage is sampled from the last call. The record stamp is the stage record's end time when present and cumulative exchange duration otherwise.
 
-DNV2 sums eleven volume columns (ft³: five base quantities and six additional terms) and three branch-count columns per node. The first exchange record to reach the next print instant closes the interval; without `--print-interval` every record closes one. A pending final interval is flushed. F5 compares these captures with independent encoders and readers fed by a synthetic engine harness, resolves ordinals through each stream's own sidecar, and checks that shifted intervals, moved ordinals, and swapped names fail. It does not run the coupled host.
+DNV2 sums eleven volume columns (ft³: five base quantities and six additional terms) and three branch-count columns per node. Either ponding repair selects DNV3; the crown-area switch alone leaves DNV2. DNV3 appends a float64 maximum agreement gap in ft³ and an int32 summed over-tolerance step count per node, increasing the record size from `8 + 100n` to `8 + 112n` bytes. The driver takes the maximum and sum respectively over advancing calls and resets both after each flush.
 
-`--node-trace FILE` adds DNT1 (`swmm_node_trace.bin` and `.nodes`) for the selected non-outfall nodes, one record per engine routing step. `--conduit-attribution 1` adds DCA1 (`swmm_conduit_attribution.bin` and `.links`) with conduit start/end snapshots and summed attribution on the DNV2 interval cadence.
+The first completed exchange record to reach the next print instant closes the interval; without `--print-interval` every completed record closes one. On close the driver flushes only if a step is pending, using the last completed exchange record's end stamp. F5 compares DSP and DNV2 captures with independent encoders and readers fed by a synthetic engine harness, resolves ordinals through each stream's own sidecar, and checks that shifted intervals, moved ordinals, and swapped names fail. It does not run the coupled host.
 
-Every arm writes DEA1 (`swmm_exchange_applied.bin`): a 24-byte header with slot, step, and window counts; one timestamped vector of applied rates per advancing engine call; then one row per DNV2 window with separate sums of `max(q,0) × dt` and `max(-q,0) × dt` in model volume units. DEA1 follows coupling-slot order, not the all-non-outfall DNV2 sidecar; it writes no name list of its own.
+`--node-trace FILE` adds DNT1 (`swmm_node_trace.bin` and `.nodes`) for selected non-outfall nodes, one record per engine routing step. `--conduit-attribution 1` adds DCA1 (`swmm_conduit_attribution.bin` and `.links`) with conduit start/end snapshots and summed attribution on the node-volume interval cadence, regardless of node-volume format.
+
+Every arm writes DEA1 (`swmm_exchange_applied.bin`): a 24-byte header with slot, step, and window counts; one timestamped vector of applied rates per advancing engine call; then one row per node-volume window with separate sums of `max(q,0) × dt` and `max(-q,0) × dt` in model volume units. The final header counts are written at close. DEA1 follows coupling-slot order, not the all-non-outfall node-volume sidecar; it writes no name list of its own.
 
 `python3 test/test_review_f5_node_volume_sidecar.py` separately checks that the nonblank names in `swmm_node_volume.nodes` match the binary header's item count; missing and short lists are negative controls. By default the output under test is the open-loop driver's. To check the coupled writer, point `TRITON_CAPTURE_DIR` at the directory containing `swmm_node_volume.bin` from a coupled run with `swmm_diag_node_volume=1`; without that variable the coupled leg is skipped.
 
@@ -89,9 +97,13 @@ F1 compares each node and interval with independent engine reads at `1e-9` relat
 
 `python3 test/test_review_f2_stock_ponding.py` separately checks the ponding switch: an unponded fixture node rises above its rim under the fork default, clamps at the rim and overflows under the stock rule, and gives bit-identical depth and overflow for explicit off versus unset. Its `runswmm --lengthening-report` review checks a separate diagnostic for conduit lengthening without running the simulation.
 
+`python3 test/test_review_m7_repair_switches.py` exercises the repair modes on Rivanna. Its five-junction ponded chain uses zero exchange and an outfall stage series that fills the stores in the first 600 s, then drains and refills them. The review requires implicit mode 2 to be `NOT QUALIFIED` in the filled phase; it reports, rather than presupposes, the mode-1 verdict. It checks both implicit modes' DNV3 stride, agreement gap and count against getter values aggregated over the same 60 s windows. With the new switches off, the driver must match revision `4166fd0d` (or `M7_PREVIOUS_REV`) for the `.out`, step and node-volume binaries and the report body, both with and without the consistent ponded-state law. These are fork tests, not stock calibration evidence.
+
 ## Pair the stock calibration builds
 
 `cmake -S test/stock_capture -B <build>` and `cmake --build <build>` build two copies of EPA SWMM 5.2.4 at `7952ca837988b1c32f791812eccc9fd64547e093` by default, using the same compiler, flags and Release configuration. `SWMM524_GIT_URL` can point at a local clone. `swmm524_unpatched` is the pristine control; `swmm524_capture` applies the record-only patch to four solver files. The patch exposes the five base node-volume terms and three branch counts through stock-engine getters. It does not produce the fork driver's eleven-column DNV2 stream, add fork sub-stepping, or force ponding.
+
+The stock patch exposes getters for the base quantities; it does not write the fork's DNV2 or DNV3 stream or provide the DNV3 agreement fields. Use the paired stock build and its own harness for calibration rather than treating a fork format or the `ponding` arm as a stock reference.
 
 The F4 oracle checks version `52004`, the paired build inputs and changed-file scope, then compares patched and pristine `.out` and `.rpt` through the library and `runswmm`; it strips analysis begin/end and elapsed-time lines from reports. It checks the API with capture on and off and uses deliberate output corruption to challenge the comparator. Both the unmodified fixture and a ponding-enabled variant are identity arms. The capture identity oracle uses the ponding variant so all branches can be exercised under stock rules.
 

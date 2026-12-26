@@ -5,7 +5,7 @@ description: How TRITON distributes raster rows, stages device state, exchanges 
 tags: [mpi, parallelism, gpu, decomposition]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T05:00:50.446Z
+    at: 2026-12-26T06:46:26.425Z
 sources:
   - id: openwiki-source-99a4d4e1b6f34174c1134d7f
     resource: repo://src/constants.h
@@ -25,7 +25,7 @@ sources:
     resource: repo://test/substep_source_check.py
   - id: openwiki-source-c0c9e3840da0f06d67f05b32
     resource: repo://test/test_swmm_guard_predicate_closure.py
-generated: { by: "omp", at: "2026-12-21T05:00:50.446Z" }
+generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
 ---
 
 # MPI decomposition and device execution
@@ -50,13 +50,13 @@ Sources: [buffer ownership](../../src/triton.h#L2085-L2215), [initial transfers]
 
 ## Step synchronization and halo exchange
 
-With adaptive timesteps, each rank computes a local stable timestep. Multi-rank runs reduce it using `MPI_Allreduce(MPI_MIN)`; the result is bounded by the next raster-output time. Fixed-step runs bypass this calculation. After the local hydrodynamic update and any sewer exchange, `wet_dry` runs before the halo stage.
+With adaptive timesteps, each rank computes a local stable timestep. Multi-rank runs reduce it using `MPI_Allreduce(MPI_MIN)` on `ENSIFY_COMM_WORLD`. After the dry-step fallback, `test_print_step_shared=1` takes half the time remaining to the next print instant if that interval lies strictly between one and two candidate steps. Every rank uses the same reduced step and print schedule. The ordinary clamp still caps overshoot at the print instant. Fixed-step runs bypass both operations. After the local hydrodynamic update and any sewer exchange, `wet_dry` runs before the halo stage.
 
 For multiple ranks, `halo_copy_from_gpu` packs boundary values. With `gpu_direct_flag`, the code fences and passes the device halo pointer directly to MPI. Otherwise it copies the bundle to host, exchanges there, and copies it back. Both paths unpack into state arrays and run `wet_dry_qy_halo` to enforce the cross-strip Y-momentum constraint. GPU-direct operation therefore requires an MPI installation capable of handling that execution-space pointer; the flag is a branch selection, not a capability probe.
 
 `MpiUtils::exchange` uses nonblocking sends/receives followed by waits, first towards the next rank and then towards the previous rank. Edge ranks omit nonexistent neighbors. `USE_HALO` interprets the compact bundle differently from full-matrix exchange.
 
-Sources: [step loop](../../src/triton.h#L2476-L2510), [global timestep](../../src/triton.h#L2781-L2818), [halo schedule](../../src/triton.h#L3388-L3426), [neighbor communication](../../src/mpi_utils.h#L125-L185).
+Sources: [step loop](../../src/triton.h#L2619-L2644), [global timestep](../../src/triton.h#L2945-L2993), [halo schedule](../../src/triton.h#L3471-L3509), [neighbor communication](../../src/mpi_utils.h#L125-L185).
 
 ## Coupled participation: global versus local guards
 

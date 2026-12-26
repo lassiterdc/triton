@@ -5,7 +5,7 @@ description: End-to-end control flow from MPI and Kokkos startup through model i
 tags: [architecture, lifecycle, simulation, state]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T05:00:50.446Z
+    at: 2026-12-26T06:46:26.425Z
 sources:
   - id: openwiki-source-d44494ef3e497fea81240ef8
     resource: repo://CMakeLists.txt
@@ -17,7 +17,7 @@ sources:
     resource: repo://src/swmm_triton.h
   - id: openwiki-source-5e2a25d978c214969fec8491
     resource: repo://src/triton.h
-generated: { by: "omp", at: "2026-12-21T05:00:50.446Z" }
+generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
 ---
 
 # Simulation ownership and lifecycle
@@ -46,13 +46,13 @@ Sources: [model interface and ownership](../../src/triton.h#L37-L164), [host tab
 2. Load forcing series. Hydrograph times become seconds; runoff additionally converts hourly rates and millimetres to SI rate units.
 3. Read DEM geometry, then load sequential rasters when selected. Establish the static partition or restore saved dynamic partition dimensions.
 4. Map sources, observations, and external boundaries to the partition. Distribute sequential input or read parallel input, then prepare runoff arrays.
-5. In a coupled build, validate the coupling interval, lag, `swmm_substep`, `swmm_book_surface_flood`, `swmm_stock_ponding`, the four `swmm_test_*` switches, and substep capture settings even without `inp_filename`. `swmm_test_ponded_state_consistent=1` and `swmm_stock_ponding=1` are mutually exclusive. Start SWMM only when `inp_filename` is nonempty; otherwise rank zero warns and the run continues surface-only. The adapter installs coupling-node slots before applying the substep, booking, ponding, and test-switch settings, all before any live step, replay, or snapshot restore. On coupled resume, rank zero restores or replays SWMM according to the restart policy, and all ranks participate in scattering the restored node depths.
+5. Validate `test_print_step_shared` in both build variants: only 0 and 1 are accepted, and fixed timesteps require 0. In a coupled build, validate interval, lag, `swmm_substep`, `swmm_book_surface_flood`, `swmm_stock_ponding`, all seven `swmm_test_*` switches, and substep capture settings even without `inp_filename`. The relaxed and implicit ponding repairs each require ponded-state consistency and cannot be combined; ponded-state consistency itself excludes stock ponding. Start SWMM only when `inp_filename` is nonempty; otherwise rank zero warns and the run continues surface-only. The adapter installs coupling-node slots before applying the substep, booking, ponding, and test-switch settings, all before any live step, replay, or snapshot restore. On coupled resume, rank zero restores or replays SWMM according to the restart policy, and all ranks participate in scattering the restored node depths.
    Pre-exchange depth capture (`swmm_diag_exchange_hold=1`) has a separate check gated on a nonempty `inp_filename`: it requires interval 1, lag 0, and no positive checkpoint ID. Validation precedes SWMM startup. After ownership is established, every rank prepares its capture buffers if there are globally coupled nodes; on a clean start rank zero opens `exchange_hold.bin` alongside the exchange history.
 6. Allocate host auxiliaries, construct pointer tables, and create/copy device arrays. Optional DEM-derived node rims are checked collectively before the per-rank SWMM buffers are appended and copied.
 
 The geometry and partition therefore precede both spatial input mapping and coupling ownership; the host DEM precedes DEM-derived rim calculation. Resume state must reach the coupling buffers before the first post-resume exchange.
 
-Sources: [initialization order](../../src/triton.h#L451-L501), [flag validation and engine start](../../src/triton.h#L503-L653), [engine setup](../../src/swmm_triton.h#L2931-L2952), [restore and depth scatter](../../src/triton.h#L669-L746).
+Sources: [initialization order](../../src/triton.h#L451-L501), [flag validation and engine start](../../src/triton.h#L502-L681), [ponding constraints](../../src/swmm_triton.h#L810-L819), [engine setup](../../src/swmm_triton.h#L2977-L3003), [restore and depth scatter](../../src/triton.h#L701-L775).
 
 ## Simulation setup and timestep loop
 

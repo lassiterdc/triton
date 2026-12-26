@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6b5b15c7eb91295ace3fd9f1175c912bb90c249794385b2c537116d725bfd957",
+  "pageVersion": "sha256:988d6f5192b3d6586d80b2cff25a72815b8464bade3116660935a940c0e36ffe",
   "claims": [
     {
       "id": "claim_d46759721c2c400ebd8338cb41b5e90f",
@@ -185,7 +185,7 @@
       "statement": "The standalone T1 consistency test, called by neutrality case N2, compares independently derived capture timestamps, counts, values and units; full mode adds restart parity, partial-record recovery and capture-off checks.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L384-L396",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L388-L400",
           "version": "repo-lines-v1:sha256:aca60460f098d4fd0c456f4f86291c2678062e1f3cf11c9f9229ad329f8fa66d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkMzUxMmZlYTdlNTJlOWE5N2FiMjRmODYyNmYxMDg4MDc1MjBlN2FmZTZhM2Q4NjliOTk2Zjk2OGU1ZWVkZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2ZjBhNzk2MDRhZWU0ZWMyMjNiNzQ3NzA1ZDYzZGNhOGRmMzUxMmE5MzA4OTMwMWYzZmZmMGVhZWQ0MzE4ZjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2ZmM0YjYzNjk0ZjVkYmMxYTM4Y2QwODFlMGQ3NWRjOTViNGVkZDY0YTQxODYzZTU0ZDcxMGYxMmMwYWJhNTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1MmU2NTQ5OGQwNzgwYTllYjRhYjg4ODE1YzgwMmM4YWU5NjBjNzVhMTQwYjk3MDdmODc3YzU2OGFmNzQ4OGYifQ"
         },
         {
@@ -351,10 +351,70 @@
           "version": "repo-lines-v1:sha256:33a129c8e49a00700990e4c69f0435108c9f085d3c22ba4f7a9759bf775c010e:eyJzZWxlY3RlZExpbmVDb3VudCI6OTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4MWFjMDk4OWUzMmY2NTVlZTQxN2E2NTI0Y2MxMjJlMTFhZjBhNjdkN2E4OGUxZDQ0YjRmNTAzNjNhOWU5MWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2NTBhOGRmMzU3YjM4MGRkNDEyYTNlNzRjMmZiNDRjOTlmY2M3ODAzZGU0NTkwNTE2ODlkMjhiODA4OWZhODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyOWZjYWYwYmIxNzhmMzgzZmQ2NWU2M2JkOTFjMTMyYWJkYmE2YTdkODVhODMzNjFmYmYwMjAxYThlMmJlMzAifQ"
         }
       ]
+    },
+    {
+      "id": "claim_4a6a7f998495417e918b36911d4d431e",
+      "statement": "The standalone Rivanna M7 review builds current and previous SWMM/open-loop code without MPI or a TRITON host and checks repair-switch hydraulic laws against a hand-derived full-pipe oracle.",
+      "evidence": [
+        {
+          "resource": "repo://test/test_review_m7_repair_switches.py#L2-L34",
+          "version": "repo-lines-v1:sha256:eb21393107200d8803f7986651a0b90721389e19ef5bd3752a48a4773b48df15:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0ODc1ZjQ1MGM2OTAyOTdiZmMzNWQ3M2RlYWVkNzUzODBlM2JiODAzNGY2OGZiYmM4N2EzYWZmZmRkOWNkMWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwYWUwMDkxN2Y0ZTJiYzRhZjk3ZmNlOGY1NDkxYTAyOWM5NmNjODc0NjNjMjNmNjFlNTYwMGRhZmMyYTgyMDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2ODJjYmRiNGM4YjA3NTE4YmY0ODZjNTg5OTBmYzM5MTc4M2FhMjBhOTE2YmZiMjdhZDIxMWViMWQ1YzM2NDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyZDgwNDBlMTVlODZjNjc4YWUxMDJlNzgwMTQ5Njg5NTk3MDg1MWJjMzUzZWY2OThlMDk1MDhhY2VjNzE2MDcifQ"
+        },
+        {
+          "resource": "repo://test/test_review_m7_repair_switches.py#L46-L75",
+          "version": "repo-lines-v1:sha256:4ed6c18beb8c9ca7ea83010710c99c3762b692c919e6370cea189a09c8a64f54:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmMjE4NWVmN2UwYjFkZTllZDZiMWIyMTM1YjgxM2EzODhjMzM1M2U4YzdmNTUxYjQ0NzcwNTJmZjRhYzFiNDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlMTg0OGRkNDMzMDQzZTI0MGM3OWJiZjFhZTViNDIwOWUyODUzMGY1OGIyODhmNTcwYTI2ZTI3MzYxMTNhMzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5ZjFiZmEyMjNiOGU0OGIwMTRmNzY1MjIxZWMxNDM0Zjk3NWNiMjVmNGVjMzYzMjkwNjcxNzk4NWIxMDY0MzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzZDYxZjY2YTI1NTlmNzgxMGYzOGFhODI4YWQyOGYyMjViY2YxZjdiYTRjNGIzZTE4ZjExNjJlZWQ4ZGM3OGYifQ"
+        },
+        {
+          "resource": "repo://test/test_review_m7_repair_switches.py#L529-L546",
+          "version": "repo-lines-v1:sha256:223bb2ab5a7938a03ccd7a27a63b1995a79f1cf57c394c70f6c97bb7c535f98f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyYWQwYWMwZjIwMTM0YjNjMzNkMjg3M2VhMjUwMTUyYzFlMDEzMGNhY2UzYTRlNGQ1MTk4MzYzYTU3M2RiYjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmYTA3NjEwMjc0NjgwZGIzZmIzZDllNjE4YjE4ZWNmNTY0MWQ5Y2M1NTY1MWIzMTFmNGE1Mzg5NmFjZjI1OTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmNzg5YWMwMTA3M2I2MDk0ZjE5ZDgxNzI5YmZlMGM3MzZkNjkzMGIyY2JiNTAwOTFiZjAwZDE5MjUyYTUzNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzNTU0ZWFiZTFiZWQxNjE5ZDYyOWE0YzE0NTAxMDQwNjRjMDNmZTFlMzY5MzVjMDNjYTAxNjAwNDQyMjEwYTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_68eb730597c442b1863b895c0efb9b36",
+      "statement": "M7's ponded-chain controls require exercised ponding and emptying, reject implicit mode 2 in the filled phase, and require the below-rim mode-1 start to preserve last-trial depths and branches until ponding begins.",
+      "evidence": [
+        {
+          "resource": "repo://test/test_review_m7_repair_switches.py#L470-L522",
+          "version": "repo-lines-v1:sha256:f6c2dd37e1a2d80284792430e4bbbb8ebe603f91e2b0e39d2c27aea73dbfdf5c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1YmJmYTRmYmExNjRkMWFjYWJlZjA1NzVkYzRjNWYyMzExODQ3YWE4NmQ0ODhlNzhhZTdmMTVjNzljODM2OWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwNjc3ZGQzZjQ1NThmODI1YzBmNmIxMTIwZDYzMDZkYzM2NjA2MDRkNzI2ZjFhMTE2NDUwNTA4YzgwOWVlZWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2NjljMjQ1OGU5YjE4ZDQyOWY3NDJhYmJlNjAyODU5NTc4NTc2MjI5OTQzN2Y0MjM0NjY4NTlkZDdlYWQ4NzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhYzM5ZDU1YjFjNDA5YWVlN2MzMThhZThmZWU0ZjEyOWVlODM1OWViMjczNjU3NWJlYmI4MDcxN2E1Mzk2OWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7035db9751e342a39deeb25df5f15d92",
+      "statement": "M7 compares DNV3 window aggregation with engine getters, requires DNV2 without ponding switches and prior-revision byte parity with all new switches off, and tests open-loop flag refusals rather than coupled startup.",
+      "evidence": [
+        {
+          "resource": "repo://test/test_review_m7_repair_switches.py#L27-L34",
+          "version": "repo-lines-v1:sha256:3bede600cf0ff8f66db68b96dee1a4b3f3fe73bdeea78a49eccd6a322cb8d6ba:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ5OGU0NTI3MmM1NjQwNjExMjZjYTBkYmZkZGVjZmE5OGQ3OTg3Njk4MGJmOTdmYWIzYzhjMDVmMGM2NTkxYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTBhZTAwOTE3ZjRlMmJjNGFmOTdmY2U4ZjU0OTFhMDI5Yzk2Y2M4NzQ2M2MyM2Y2MWU1NjAwZGFmYzJhODIwMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmFkMWNmMmRjYTZjNjY0YzdkMGRkYWRhOWFiZTI4YWQwNTM0NzUxY2Y1OWI1NzUwM2EzZDQ3YmQxZmM4ZTlhZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzJkODA0MGUxNWU4NmM2NzhhZTEwMmU3ODAxNDk2ODk1OTcwODUxYmMzNTNlZjY5OGUwOTUwOGFjZWM3MTYwNyJ9"
+        },
+        {
+          "resource": "repo://test/test_review_m7_repair_switches.py#L573-L638",
+          "version": "repo-lines-v1:sha256:a587928238b5c6f6af90f21c4ec1577e004c070adf24e808c3d07c20683508bd:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyNTBmMmUxZjk5OTJjOWViZmNlMDZjYzE0MjU5ODhkM2IwYmE1NDJmNzQ1MjhjNjcyMWVhNzUwMDNmZDgxMWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3ZDg2NGMzMTZjZmZhZWYxNTk1MGMwM2UwYmFhMjcwMmU2MmViZmYzOWUxZjJhODJjMTVlYTU4OWYwOTQzMGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExZWFjODU4YWJhNGQ5Njk0OTE1Yzg4ZTYyNDM2YzU3YjljYmEwOTNhMjhmZWNmZTZjYWQyMzhmMTY3MDJkZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNDEzNDBjYzIzOWExNTljZTliNjAyMmU5ZjYzMjI4MzJlMmVhZDc2Y2FlOWU0NzU0ZDIxMGViOGZiNmQ1ZTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3f47d12d98fd4be5b5cbc33ad3c8bac5",
+      "statement": "The standalone print-step comparator review uses synthetic timestep streams, including tolerance, incomplete-tail and switch-off controls, without building a solver; coupled N20 part 2 instead feeds actual solver timestep captures to the comparator.",
+      "evidence": [
+        {
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1606-L1613",
+          "version": "repo-lines-v1:sha256:778671feaad94c52eb4039088696780fb29cd25244c0409c0fe7a63da7eec93f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ1NGVjNzNiODdmMGQ2YWJkMmI5MDA5ZGNlZjMxZjE3MzY0ZTJiNjVmM2IwMTJkM2NkOGUwMmJhY2QzMjQxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGNjYTM0ZDA5ZWFkZjVmYzFkZmUzYTAwODFkOGM0YWM2ZDg5N2I1ZWVmYTk1M2JhYmRhMWI3OWVlM2M2MjU3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDgwODljYTk2YTM3ZTlhNWU0NTAwODFiNDBmY2JkODg5NzExZjYyMzU1MGEwNjgwM2JiNGY1MTYzZTdhMTc0MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODg0ZTI1OTkxODdiNDAzYjJhMGUzM2M0NzYxZjRhZDZkYzIzZDlhZDZmNjNhZmJiZWNkYjVhMjRjYmNjMzBjNCJ9"
+        },
+        {
+          "resource": "repo://test/test_neutrality_print_steps.py#L2-L12",
+          "version": "repo-lines-v1:sha256:1e917b49b5b919536e28ed387e2c0923b4f9537575648515fad4ecb9346f5707:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjMTI5Y2M2MDgwMGYyZTYxNjVkOGQ4MWIwNjM0ZTQ5ZTA4MWUxMGJmNzVmMGNiMjNmNDZkMjEwZWUwNmJhY2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2M2UwNGQyMzQ2M2Q0MmUzMzU3YzMxNWUwMGE0NzdmOTI4NjdlZWQ1MTEyYjMxZTVkMzZhNzA0MjFhYWUzM2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2ODJjYmRiNGM4YjA3NTE4YmY0ODZjNTg5OTBmYzM5MTc4M2FhMjBhOTE2YmZiMjdhZDIxMWViMWQ1YzM2NDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhMWZlMmM5OTNiODA2M2NlYzg5NzcwMGY2MjM3ZTNiZjZjNDYwZmUzMzk5NTk1OWE2ZGRhNTNmMmQ3NGQyY2QifQ"
+        },
+        {
+          "resource": "repo://test/test_neutrality_print_steps.py#L77-L148",
+          "version": "repo-lines-v1:sha256:aaabd0f6b5d9ae32d70b0482213421698001abfc940895c7b333dae998d75257:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkMzU2YzlhY2Q5YTM3NjIwOTBmYzY1MGExMTFkNDdlOThjMjNhMDA1YjM3ODRiNTU4ZTc2MTUzMTNlNzZiNzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmYjUyZWU1YjliZGYyMTEyNzI3ZTQ5YTRiMzFjNjRkMTNiMjFiNDNlYmU1YjZhYzA2MGI4ZjhlYWJjYzZmMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjMThhZTk0MmM5OTlkZTZiMWQwNmUwMTU5MDBiY2JjZWU4MmIxZGIyYTkxYWI3ZGIxYTkwYTNjYzBmNzFiY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlODNiOGQ3YWNiMjFhODdjYTlkMDQzOGZjN2UzZTZlNTgwOWRlMWRlZGM3N2RlMmI4MTVjZGM5ZWE4YzE4MzkifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-21T05:00:50.446Z"
+    "at": "2026-12-26T06:46:26.425Z"
   }
 }

@@ -5,8 +5,10 @@ description: Compare matched baseline and candidate builds for hydraulic neutral
 tags: [testing, diagnostics, neutrality, swmm, mpi]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-16T06:14:01.826Z
+    at: 2026-12-26T06:46:26.425Z
 sources:
+  - id: openwiki-source-34648547d88511ebf4f3016d
+    resource: repo://src/config_utils.h
   - id: openwiki-source-4b8e7dce368774e92d99ea30
     resource: repo://test/CMakeLists.txt
   - id: openwiki-source-96962a0a57da6539dc104ebc
@@ -23,7 +25,7 @@ sources:
     resource: repo://test/neutrality_compare.py
   - id: openwiki-source-ee76cd5b04a58226b5c21ad5
     resource: repo://test/test_review_1a2_driven_outfall.py
-generated: { by: "omp", at: "2026-12-16T06:14:01.826Z" }
+generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
 ---
 
 # Diagnostics neutrality and differential verification
@@ -60,6 +62,25 @@ For N13–N15, cross-rank-count byte comparisons of the changed hydraulics are i
 - **N18 — driven outfalls with sub-stepping:** On one CPU rank, drive O1 and O2 with the outfall variant (`ROUTING_STEP 0.25`, `VARIABLE_STEP 0.75`). For each outfall, `driven-check` compares the signed link volumes summed from `swmm_substep_diag.bin` with the signed **requested** exchange $\sum q_\mathrm{out}\,dt$ from `outfall_stage.bin`. It reports the difference between requested and applied backflow as a cap deficit, not a failure: available surface water can limit what TRITON applies. The oracle requires more sub-step records than exchange records and at least one outfall with 0.1 m³ of gross link volume so a vacuous run cannot pass.
 - **N18 — cross-stream agreement and controls:** With `swmm_diag_substep_nodes=ALL`, the run-wide net path-3 sum in ft³ must agree across the sub-step capture, `swmm_step_diag.bin`, and `swmm_substep_node_p3.bin`. The exchange and path-3 comparisons use a `1e-9` relative tolerance with a `1e-12` gross-volume allowance for cancellation. Turning off sub-step capture while keeping sub-stepping on must leave the coupled hydraulic outputs byte-identical. A mutant using only the final sub-step's link rate must fail the exchange oracle; enabling sub-step capture without sub-stepping must be refused at startup.
 - **N18 and N19 — paired continuity:** Both checks parse the printed Flow Routing Continuity Error and require $|\mathrm{err}_{on}|\le\max(0.5,2|\mathrm{err}_{off}|)$ in percent. Missing or unparseable values fail. N19 applies the same bound to the N16 variant without driven outfalls, so the bound is tested independently of that exchange. These fixtures and synthetic comparator rejection tests do not validate cluster inputs: surcharge and ponding on larger models can exercise residuals the small fixtures do not.
+
+## N20: ponding, full-pipe, and shared print steps
+
+N20 is in the default matrix; use `--cases N20` to select it alone, or add `N8` to exercise the byte comparator's corrupted-raster control. `results.txt` lists individual arms and `N20/part1` through `N20/part4`. A part passes only with all its expected arms passing; build-only marks parts `SKIP`, and failed CPU builds mark them `ERROR`. Comparison arms classify exit 0 as `PASS`, 1 as `FAIL`, and other exits as `ERROR`.
+
+| Part | What it checks |
+| --- | --- |
+| 1 — switches off | Four CPU comparisons against the baseline: one rank and `--np-big`, each with captures off and with SWMM step and surface diagnostics, node volume, conduit attribution, and node tracing for J1 and J3 enabled. The capture-on arms explicitly include `swmm_node_volume.bin` in the byte comparison. |
+| 2 — shared print steps | Two same-revision CPU off/on pairs, one rank and `--np-big`, both with `diag_dt_limiter=1`. `test_print_step_shared=1` splits the remainder into equal steps when it lies between one and two proposed adaptive steps. The oracle checks the step sequence, not hydraulic byte equality. |
+| 3 — hydraulic effects | Three one-rank CPU comparisons use a copy of the fixture with `MAX_TRIALS 8`. Under-relaxed and implicit ponded depth each must differ from `swmm_test_ponded_state_consistent=1` alone. Removing old surface area from the surcharge denominator just above the crown must differ from the plain run. The comparator must identify a first differing byte; identical outputs or a failed comparison without that evidence do not pass. |
+| 4 — refusals | Eight `--np-big` runs reject out-of-range values for the four switches, either ponding switch without the consistent ponded-state law, both ponding switches together, and shared steps with fixed timesteps. Refusal requires nonzero exit before stepping, the expected diagnostic, no depth rasters, and no rank left running. Implicit mode 2 is valid for testing and keeps the engine's own convergence test; part 3 uses mode 1. |
+
+`neutrality_compare.py print-steps` reads whole `dt_limiter.bin` records and groups them at end times within $10^{-6}$ s of a print instant. It counts but excludes the incomplete tail. Three criteria must all hold:
+
+1. With the switch on, at least one complete interval has two or more steps, and none ends with a step shorter than its predecessor by more than $10^{-9}$ s.
+2. With the switch on, at least one interval ends with two steps equal within $10^{-9}$ s, both more than $10^{-6}$ s shorter than the preceding step.
+3. With the switch off, at least one interval ends with a step shorter than its predecessor by more than $10^{-9}$ s. Without this control the fixture has not demonstrated the problem the switch addresses.
+
+The comparator exits 1 if a criterion fails and 2 for missing or malformed input or no complete interval in either run. `test/test_neutrality_print_steps.py` exercises the tolerances, single-step intervals, and incomplete tails with synthetic records; it is not a coupled solver run.
 
 ## Pre-exchange depth capture: focused local check
 

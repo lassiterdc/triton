@@ -5,7 +5,7 @@ description: Trace TRITON raster and observation writers, resumable diagnostic c
 tags: [outputs, diagnostics, rasters, timing, checkpoints]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T05:00:50.446Z
+    at: 2026-12-26T06:46:26.425Z
 sources:
   - id: openwiki-source-99a4d4e1b6f34174c1134d7f
     resource: repo://src/constants.h
@@ -33,6 +33,8 @@ sources:
     resource: repo://test/paraboloid_ens1.cfg
   - id: openwiki-source-e986da68a11185a1505484bb
     resource: repo://test/review_1b1_booking.py
+  - id: openwiki-source-2ff5c82977367a514db8da9b
+    resource: repo://test/stock_capture/README.md
   - id: openwiki-source-d93509fefb71bbf0edfea14c
     resource: repo://test/test_neutrality_perf_diff.py
   - id: openwiki-source-1a96a0f8d6f29ed85c23ad2d
@@ -41,7 +43,9 @@ sources:
     resource: repo://test/test_review_m1_node_trace.py
   - id: openwiki-source-c6edff1e573ed2d8c4ea2a5e
     resource: repo://test/test_review_m2_volume_v2.py
-generated: { by: "omp", at: "2026-12-21T05:00:50.446Z" }
+  - id: openwiki-source-957ffda5c3fe8c8b497e2b14
+    resource: repo://test/test_review_m7_repair_switches.py
+generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
 ---
 
 # Output artifacts and runtime diagnostics
@@ -125,7 +129,7 @@ Captures are off by default. Surface captures work in all builds: ranks collect 
 | `swmm_diag_links=ALL` or a one-name-per-line list | `swmm_link_flow_diag.bin`, end time followed by flows in cfs, signed by link direction, at each completed SWMM call. `ALL` uses engine link order; a list uses its requested order. |
 | `swmm_diag_substeps=1` with `swmm_substep=1` | `swmm_substep_diag.bin` (`DSS1`), one record per solved routing substep, stamped with the end of that substep on the SWMM routing clock. |
 | `swmm_diag_substep_nodes=ALL` or a one-name-per-line list, with substep capture enabled | `swmm_substep_node_p3.bin` (`DSN1`), one record per completed SWMM call, aggregating the selected non-outfall nodes' path-3 volumes across its substeps. |
-| `swmm_diag_node_volume=1` | `swmm_node_volume.bin` (`DNV2`), eleven volume terms and three branch counts summed over each print interval for every non-outfall node. No substep prerequisite. |
+| Nonzero `swmm_diag_node_volume` | `swmm_node_volume.bin` (`DNV2` or `DNV3`), eleven volume terms and three branch counts summed over each print interval for every non-outfall node. DNV3 adds two agreement columns. No substep prerequisite. |
 | `swmm_diag_node_trace=<list>` | `swmm_node_trace.bin` (`DNT1`), one last-trial record per solved SWMM routing step, including individual substeps, for the selected non-outfall nodes. |
 | `swmm_diag_conduit_attribution=1` | `swmm_conduit_attribution.bin` (`DCA1`), one attribution and storage record per print interval for all conduits. |
 
@@ -149,16 +153,21 @@ In these layouts `n` is the item count in the header. Fields are in file order, 
 | `DSS1` | `48 + 8*n` | `f64 clock_s, f64 h_s, i32 trials, i32 n_nonconv, f64 p3_pos, f64 p3_neg, i32 n_surcharged, i32 n_pond_clamped, f64[n] driven_link_vol_m3`. `h_s` is the substep duration. Path-3 sums are in ft³ over non-outfall nodes. The driven link volumes are positive into the outfall, in `outfall_stage.nodes` order; `n=0` without driven outfalls. |
 | `DSN1` | `8 + 24*n` | `f64 end_time_s` on the triggering surface clock, then `f64[3*n]` in node-major triples: normal, surcharged, flooded path-3 volumes in ft³, grouped by each substep's final depth-update branch. `swmm_substep_node_p3.nodes` gives column order: SWMM index order for `ALL`, list order otherwise. |
 | `DNV2` | `8 + 100*n` | `f64 t_end`, eleven `f64[n]` columns in ft³: `dv`, `dvol`, `dlink`, `vin`, `vout`, `q_lost`, `d_drop`, `c_floor`, `gind_link`, `gind_lateral`, `gind_exchange`; then three `i32[n]` count columns: normal, surcharged, flooded. All columns follow non-outfall SWMM node-index order. |
+| `DNV3` | `8 + 112*n` | The complete DNV2 record, then `f64[n] agreement_max` (ft³) and `i32[n] steps_over`, in the same node order. |
 | `DNT1` | `24 + 152*n` | `f64 t_end, f64 dt, i32 trials, i32 reserved`; then one block per node in `swmm_node_trace.nodes` list order: `i32 branch, i32 flags, f64[18]` last-trial values. Time and duration are in seconds on SWMM's routing clock. |
 | `DCA1` | `16 + 72*n` | `f64 t_end, i32 n_steps, i32 reserved`; then nine `f64[n]` columns in ft³: `v_start`, `v_end`, `h1_start`, `h1_end`, `h2_start`, `h2_end`, `attrib_end1`, `attrib_end2`, `abs_q_dt`. Columns follow `swmm_conduit_attribution.links`; `n_steps` counts routing steps, not adapter calls. |
 
-**DNV2.** The first five volumes are net inflow, node storage change, link-attributed storage change, and gross inflow/outflow. `q_lost` is flooding volume actually booked as system outflow; `d_drop` is store released by the non-flooded branch and `c_floor` is volume created by the flooded branch. The `gind_*` columns separately integrate unsigned link throughput, lateral flow excluding exchange, and applied exchange. The closure residual is `dv - dvol - dlink - q_lost`; `vin + vout = gind_link + gind_lateral + gind_exchange` is the independent gross-throughput identity checked by M2. Writing the interval resets its sums. Use `swmm_node_volume.nodes` even when step capture is off. Legacy DNV1 has a different magic and stride (`8 + 52*n`); do not decode or resume it as DNV2.
+**DNV2 and DNV3.** The first five volumes are net inflow, node storage change, link-attributed storage change, and gross inflow/outflow. `q_lost` is flooding volume actually booked as system outflow; `d_drop` is store released by the non-flooded branch and `c_floor` is volume created by the flooded branch. The `gind_*` columns separately integrate unsigned link throughput, lateral flow excluding exchange, and applied exchange. The closure residual is `dv - dvol - dlink - q_lost`; `vin + vout = gind_link + gind_lateral + gind_exchange` is the independent gross-throughput identity checked by M2.
+
+Select the layout by header magic, not version: DNV2 is `0x444E5632` and DNV3 is `0x444E5633`; both have version `1` and value width `8`. The coupled writer and fork open-loop driver choose DNV3 when either relaxed or implicit ponding is on. Crown-area removal alone does not select it. `agreement_max` is the interval maximum of the absolute gap between stored volume and effective area times ponded depth on accepted routing steps. `steps_over` counts those steps whose gap strictly exceeds `0.003 m³`. If the engine reports no dynamic-wave solution, the writer contributes zeros, not the previous call's values. Each interval write resets the sums, maximum and count. Legacy DNV1 differs in magic and stride (`8 + 52*n`); it is not interchangeable with either layout.
+
+Use the dedicated `swmm_node_volume.nodes` sidecar for both layouts; it follows non-outfall SWMM index order and is written even when `swmm_diag_steps` is off. For resume, keep the model and hydraulic settings unchanged. The writer positions an existing binary with the declared magic and stride: it refuses a DNV2/DNV3 mismatch rather than converting the stream. Interval accumulators start at zero after the checkpoint.
 
 **DNT1.** Branch codes `0/1/2` mean normal/surcharged/flooded. Flag bits `0–7` are `canPond`, `isPonded`, `converged`, `clamp_ponded_drop`, `clamp_crown`, `clamp_newly_ponded`, `clamp_zero`, and `floor_created`. The 18 doubles, in order, are `dV`, `oldVolume`, `newVolume`, `yOld`, `yLast`, `yNew_before_clamps`, `yNew`, `surfArea_S`, `newSurfArea`, `ownArea`, `overflow`, `q_lost`, `q_link_in`, `q_link_out`, `q_lateral`, `q_exchange_applied`, `d_link_volume`, `head_increment`. The engine reports volumes in ft³, depths and head increments in ft, areas in ft², and flows in cfs. The host writes no DNT1 record when the engine reports no routing step.
 
 **DCA1.** `v_*` are link-storage snapshots and `h1_*`/`h2_*` are geometric half-volume snapshots at each end, not depths. Subtract start from end to derive changes. The end-attribution sums integrate end-node depth change times the conduit-contributed area and barrel count; M2 compares the sum over attached conduit ends with node `dlink`. `abs_q_dt` integrates absolute conduit flow. The writer clears the attribution sums at print while carrying the end snapshot into the next interval within the same process; [resume positioning](checkpoint-and-resume.md#coupled-restore-snapshot-first-exchange-history-always) does not reseed that host snapshot.
 
-The [open-loop driver](../testing/swmm-open-loop-and-calibration.md) writes corresponding node sidecars beside its `.out` and closes DNV2 after each exchange record unless a print interval is supplied. It alone writes DEA1 (applied exchange by call and directional volume by window); DEA1 is not a coupled artifact and does not use the common 16-byte header.
+The [fork open-loop driver](../testing/swmm-open-loop-and-calibration.md) writes both node sidecars beside its `.out` and closes a DNV2 or DNV3 interval at each exchange record unless `--print-interval` is positive. The separate stock EPA SWMM 5.2.4 calibration patch provides per-step volume, branch-count, and path-3 getters for its harness; it does not implement the coupled or fork driver's DNV3 agreement stream. The fork open-loop driver alone writes DEA1 (applied exchange by call and directional volume by window); DEA1 is not a coupled artifact and does not use the common 16-byte header.
 
 ### Pre-exchange depth records
 
@@ -170,7 +179,7 @@ The [open-loop driver](../testing/swmm-open-loop-and-calibration.md) writes corr
 
 ### Flush, resume and tail
 
-Clean start truncates enabled captures. Resume requires compatible existing streams; it keeps complete records through the checkpoint (1 µs tolerance), discards later or partial records, and reopens for append. `EHC1` flushes with the exchange journal but cannot resume. The substep callback does not write during prefix replay because the capture file is closed. Checkpoint interval writes precede capture flush and cfg publication; positioning, append or flush failures abort. At normal close the host emits pending surface intervals and pending SWMM path-3, DNV2, and DCA1 intervals at the final time. The SWMM tail requires a call since the last print. It is not another raster or checkpoint, and DNT1 has no interval accumulator to flush into a tail record.
+Clean start truncates enabled captures. Resume requires compatible existing streams; it keeps complete records through the checkpoint (1 µs tolerance), discards later or partial records, and reopens for append. `EHC1` flushes with the exchange journal but cannot resume. The substep callback does not write during prefix replay because the capture file is closed. Checkpoint interval writes precede capture flush and cfg publication; positioning, append or flush failures abort. At normal close the host emits pending surface intervals and pending SWMM path-3, node-volume (DNV2 or DNV3), and DCA1 intervals at the final time. The SWMM tail requires a call since the last print. It is not another raster or checkpoint, and DNT1 has no interval accumulator to flush into a tail record.
 
 ### SWMM report and replay artifacts
 
@@ -219,9 +228,10 @@ Section G of the coupled resume suite checks the exact header, nonnegative `SWMM
 - `src/output.h:384-520`, `src/output.h:1440-1565`: observation mapping/appends and cfg rewriting.
 - `src/output.h:1570-1768`, `src/output.h:1799-1994`: performance reports, partition metadata and run logs.
 - [`src/triton.h`](../../src/triton.h#L2592-L2848), [variable-step clipping](../../src/triton.h#L2949-L2956): scheduling, flush ordering and close.
-- [`src/diag_log.h`](../../src/diag_log.h#L59-L112), [DSP writers](../../src/swmm_triton.h#L951-L1012), [DNV2/DCA1/DNT1 writers](../../src/swmm_triton.h#L1151-L1426): capture headers and layouts.
+- [Capture magic](../../src/diag_log.h#L81-L96), [header validation](../../src/diag_log.h#L161-L170), [node-volume format and interval state](../../src/swmm_triton.h#L1164-L1305), [node-volume declaration and capture](../../src/swmm_triton.h#L3595-L3661).
 - [Batched timers](../../src/triton.h#L3207-L3263), [unbatched timers](../../src/triton.h#L3370-L3425), [`test/neutrality_compare.py`](../../test/neutrality_compare.py#L461-L470): call sites, scopes, and DSP2 decoding.
 - [F1 volume reader](../../test/test_review_f1_node_volume.py#L93-L151), [M2 volume and conduit oracle](../../test/test_review_m2_volume_v2.py#L12-L57), [M1 trace oracle](../../test/test_review_m1_node_trace.py#L10-L40), [volume sidecar check](../../test/test_review_f5_node_volume_sidecar.py#L36-L49).
+- [Fork open-loop interval writer](../../test/openloop/openloop_driver.c#L544-L582), [DNV3 getter/driver oracle](../../test/test_review_m7_repair_switches.py#L573-L617), [stock calibration capture](../../test/stock_capture/README.md#L26-L46).
 - [`src/swmm_triton.h`](../../src/swmm_triton.h#L2822-L2835), [`src/triton.h`](../../src/triton.h#L3293-L3338), [`test/test_review_f6_exchange_hold.py`](../../test/test_review_f6_exchange_hold.py#L281-L310): EHC1 header, gathering, append timing, and refusal checks.
 - `src/swmm_triton.h:71-100,156-171,2407-2410,2519-2575`, `test/neutrality_compare.py:589-666`, `test/review_1b1_booking.py:267-315`: replay format, booking handoff and report checks.
 - `src/triton.h:2966-3103`, `src/supertimer.h:269-300`, `test/coupled_resume_suite.sh:297-369`, `test/neutrality_compare.py:351-405`: timer scopes, printed accounting and capture-on/off comparison.

@@ -5,7 +5,7 @@ description: Build gates, fixture ordering, focused CTest entrypoints, and stand
 tags: [testing, ctest, swmm, restart]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T05:00:50.446Z
+    at: 2026-12-26T06:46:26.425Z
 sources:
   - id: openwiki-source-8a69e9dd86720528c61788e4
     resource: repo://cmake/util.cmake
@@ -35,6 +35,8 @@ sources:
     resource: repo://test/snapshot/test_state_snapshot.cpp
   - id: openwiki-source-441d62ebd8201cfbd330c293
     resource: repo://test/substep_source_check.py
+  - id: openwiki-source-5c60efd4e0aaf293b98149a5
+    resource: repo://test/test_neutrality_print_steps.py
   - id: openwiki-source-b77c4c1d9caf3490a270d766
     resource: repo://test/test_review_f3_openloop.py
   - id: openwiki-source-8b647cf483ffaf98ad58033c
@@ -51,6 +53,8 @@ sources:
     resource: repo://test/test_review_m4_switches.py
   - id: openwiki-source-00c169c56c46da8a747a8958
     resource: repo://test/test_review_m5_m6_openloop.py
+  - id: openwiki-source-957ffda5c3fe8c8b497e2b14
+    resource: repo://test/test_review_m7_repair_switches.py
   - id: openwiki-source-c0c9e3840da0f06d67f05b32
     resource: repo://test/test_swmm_guard_predicate_closure.py
   - id: openwiki-source-067d862a7f99c83abd27847f
@@ -65,7 +69,7 @@ sources:
     resource: repo://test/unit/test_quality_resume.py
   - id: openwiki-source-56d2799c89ed33060f1c34bf
     resource: repo://test/unit/test_zero_node_refusal.py
-generated: { by: "omp", at: "2026-12-21T05:00:50.446Z" }
+generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
 ---
 
 # Regression, coupling, and resume verification
@@ -178,6 +182,13 @@ These standalone reviews build SWMM and/or the open-loop driver without the MPI/
 | [M2 volume and conduit attribution](../../test/test_review_m2_volume_v2.py#L20-L59) | `DNV2` term identities, stock-ponding spill, and `DCA1` conduit-end attribution (including barrels and substeps); checks start/end continuity between adjacent open-loop intervals, not a coupled restart. |
 | [M4 hydraulic switches](../../test/test_review_m4_switches.py#L384-L471) | Each switch's last-trial trace relation and all-off comparisons against no setters and the preceding build. |
 | [M5/M6 open-loop arms](../../test/test_review_m5_m6_openloop.py#L20-L47) | `DEA1` applied exchange, window-local ordering with directional volumes preserved, equal subdivision, and unchanged driven stage series. |
+| [M7 repair switches](../../test/test_review_m7_repair_switches.py) | Hand-derived ponded-depth, convergence, relaxation, and crown-band checks; filled and emptying chain controls; open-loop `DNV3` aggregation, `DNV2` compatibility, and flag refusals. |
+
+Run `python3 test/test_review_m7_repair_switches.py` on Rivanna. It needs `cc`, CMake, Git, and tar to build SWMM and the open-loop driver at the current and preceding revisions (`4166fd0d` by default, overridable with `M7_PREVIOUS_REV`). The one-node fixture uses a short, nearly frictionless full pipe to a fixed-stage outfall so the hydraulic gain is calculable independently. The five-junction ponded chain reports filled and emptying results for implicit modes 1 and 2; the filled mode-2 arm must read `NOT QUALIFIED`. A separate below-rim start requires mode 1 to match the area-law-only run in last-trial node depth and branch until the first flooded or above-rim step.
+
+The open-loop arm checks the `DNV3` record stride, per-window maximum agreement gap, and summed over-tolerance counts against engine getters. It checks that leaving the ponding switches off retains `DNV2`, including a crown-only run, and compares the all-new-switches-off `.out` and binary captures byte for byte with the preceding revision. Bad flag values and incompatible combinations must be refused by the driver. This does not exercise the coupled configuration, capture writer, or MPI refusal path; those require the actual host.
+
+Run `python3 test/test_neutrality_print_steps.py` separately to test the [N20 part 2 comparator](diagnostics-neutrality.md#n20-ponding-full-pipe-and-shared-print-steps) without building a solver. It generates paired `dt_limiter.bin` streams and checks exit status and individual verdicts and counts for accepted and rejected cases, including tolerance boundaries, incomplete tails, and a non-vacuous switch-off case. Neither this script nor M7 is a CTest entry or an arm of N20; N20 uses coupled solver output.
 
 ## Standalone coupled-resume suite
 

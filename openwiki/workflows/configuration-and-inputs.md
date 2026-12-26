@@ -5,7 +5,7 @@ description: Prepare a cfg and compatible grid/forcing inputs using the actual p
 tags: [configuration, inputs, rasters, forcing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T05:00:50.446Z
+    at: 2026-12-26T06:46:26.425Z
 sources:
   - id: openwiki-source-aa1ee9798c4a664b9278054e
     resource: repo://doc/configuration_reference.rst
@@ -13,6 +13,8 @@ sources:
     resource: repo://src/config_utils.h
   - id: openwiki-source-f7749a16559cdcc937155ed0
     resource: repo://src/dem_utils.h
+  - id: openwiki-source-6e0be7200d0fd23df741e948
+    resource: repo://src/diag_log.h
   - id: openwiki-source-31bb4be3ac28853eaf5bca8e
     resource: repo://src/extbc.h
   - id: openwiki-source-bdbe4d036fb8d6bb3ba39aff
@@ -51,7 +53,9 @@ sources:
     resource: repo://test/test_review_f2_stock_ponding.py
   - id: openwiki-source-dabb28f368ed3b144d31e1fc
     resource: repo://test/test_review_m4_switches.py
-generated: { by: "omp", at: "2026-12-21T05:00:50.446Z" }
+  - id: openwiki-source-957ffda5c3fe8c8b497e2b14
+    resource: repo://test/test_review_m7_repair_switches.py
+generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
 ---
 
 # Preparing configuration, rasters, and forcing
@@ -88,7 +92,7 @@ This is not an INI, YAML, or general quoted-string parser:
 
 Selected real defaults include `checkpoint_id=0`, `it_count=0`, `it_print=10000`, empty optional paths, `input_folder=input`, `output_folder=output`, and observation print interval falling back to the raster print interval. Empty/missing `input_option` becomes `SEQ` for legacy cfgs. SWMM-specific keys are parsed only in a coupled build; snapshot policy and DEM-rim booleans default off, while `swmm_coupling_nodes` defaults empty. Use [SWMM coupling](../integrations/swmm-coupling.md) for that separate input contract.
 
-Evidence: [missing-key defaults](../../src/config_utils.h#L399-L415), [typed cfg population](../../src/config_utils.h#L648-L754), [legacy distribution default](../../src/config_utils.h#L782-L784), [untrimmed split](../../src/string_utils.h#L197-L213).
+Evidence: [missing-key defaults](../../src/config_utils.h#L412-L435), [typed cfg population](../../src/config_utils.h#L661-L751), [legacy distribution default](../../src/config_utils.h#L799-L801), [untrimmed split](../../src/string_utils.h#L197-L213).
 
 ## Paths: input filenames are not relative to the cfg
 
@@ -98,7 +102,7 @@ Output/checkpoint paths use an executable-derived project root. `get_root_dir` m
 
 The test cfgs deliberately use paths such as `../input/...`, matching their configured working directory. A cfg copied elsewhere does not carry its own path base with it. See [checkpoint and resume](checkpoint-and-resume.md) before moving output trees.
 
-Evidence: [cfg opening](../../src/triton.h#L784-L803), [direct forcing and DEM opens](../../src/triton.h#L840-L891), [coordinate reader](../../src/config_utils.h#L376-L437), [boundary path join](../../src/config_utils.h#L526-L533), [project root](../../src/config_utils.h#L712-L750).
+Evidence: [coordinate reader and boundary parsing](../../src/config_utils.h#L467-L644), [project root](../../src/config_utils.h#L833-L853).
 
 ## Raster encoding and distribution
 
@@ -191,7 +195,7 @@ Omit `inp_filename` for a surface-only run, even in a SWMM-enabled build. A supp
 | `swmm_diag_steps`, `swmm_diag_node_path3_per_step`, `swmm_diag_links` | Off by default. The first two are numeric toggles for SWMM step/interval capture and per-step node capture respectively. For link flow use `ALL` or a nonempty list of distinct valid link names; lists preserve file order. |
 | `swmm_diag_exchange_hold` | Default `0`. Only a parsed value of `1` with a supplied SWMM model enables the pre-exchange depth capture. It requires `swmm_coupling_interval=1`, `swmm_coupling_lag=0`, and a clean start (no positive `checkpoint_id`). It does not require `swmm_diag_steps`. |
 | `swmm_diag_substeps`, `swmm_diag_substep_nodes` | Default `0` and empty. Capture accepts parsed integer `0` or `1`; `1` requires `swmm_substep=1`. Leave the node selector empty for substep records only. Use `ALL` for all non-outfall nodes or a nonempty list file of distinct non-outfall node names, in file order, for the additional node stream. A nonempty selector requires capture on. |
-| `swmm_diag_node_volume` | Default `0`. Any nonzero parsed integer enables volume-closure and throughput records summed per print interval for all non-outfall nodes in SWMM node-index order, with no node selector or substep prerequisite. |
+| `swmm_diag_node_volume` | Default `0`. Any nonzero parsed integer enables print-interval volume terms and branch counts for all non-outfall nodes in SWMM node-index order, with no selector or substep prerequisite. The binary is DNV2 unless relaxed or implicit ponding is on; either selects DNV3, which adds an agreement maximum and count per node. Crown-area removal alone leaves DNV2. |
 | `swmm_diag_node_trace` | Empty disables DNT1. Otherwise give a path to a nonempty list of distinct non-outfall node names. Matching is case-insensitive; records and the `.nodes` sidecar follow list order. Unknown names, outfalls, and repeats are refused. There is no `ALL` selector or substep prerequisite. |
 | `swmm_diag_conduit_attribution` | Default `0`. Any nonzero parsed integer enables DCA1 for all conduits, in engine getter order, with one record per print interval and a `.links` sidecar. Refused if the model has no conduits. No node/link selector or substep prerequisite. |
 | `diag_domain_balance`, `diag_wet_cells`, `diag_dt_limiter` | Off by default, available with or without SWMM coupling. A nonzero value enables its capture; the timestep-limiter stream has no records for fixed timesteps. |
@@ -202,24 +206,33 @@ With a model, initialization applies the routing switches after installing the c
 
 ### Experimental hydraulic switches
 
-These are not capture options. Each defaults to `0`, accepts only parsed `0` or `1`, and changes one engine rule when enabled:
+These are not capture options. All default to `0` (off) and accept parsed `0` or `1`, except `swmm_test_ponded_implicit`, which also accepts `2`.
 
-| Key | Effect at `1` |
+| Key | Effect when enabled |
 |---|---|
 | `swmm_test_ponded_state_consistent` | Uses the effective area from manhole diameter ($\pi d^2/4$) for forced-ponded storage/depth consistency. Requires a positive diameter at every coupling node and is incompatible with `swmm_stock_ponding=1`. |
 | `swmm_test_store_drop_booked` | Books the ponded store drop as overflow on the non-flooded branch, subject to the engine's small-flow threshold. |
 | `swmm_test_min_surfarea_off` | Skips the `MIN_SURFAREA` floor where the computed surface area is positive. |
 | `swmm_test_relaxation_converged` | Removes under-relaxation from the normal-branch depth update. |
+| `swmm_test_ponded_relaxed` | On a flooded effective-area node, blends the previous trial depth and the storage-law depth equally after the first trial. |
+| `swmm_test_ponded_implicit` | Uses an implicit depth step for held effective-area nodes. Both `1` and `2` are accepted; the M7 chain oracle distinguishes them and expects value `2` not to qualify in its filled phase. Acceptance is not qualification. |
+| `swmm_test_crown_area_off` | Removes the crown-area blend from the surcharge denominator just above the crown, leaving `sumdqdh`. This switch can be used without the effective-area law. |
 
-Keep these switches, ponding, flood booking, and manhole inputs unchanged across a restart. The exchange header enforces the substep flag, not all settings reapplied from cfg.
+Relaxed and implicit ponding each require `swmm_test_ponded_state_consistent=1` and cannot be enabled together. The effective-area law in turn requires `swmm_stock_ponding=0` and a positive manhole diameter at every coupling node. Invalid values or incompatible switch settings abort startup; the value and combination checks run even in a SWMM-enabled build with no model.
+
+Keep the hydraulic switches, ponding, flood booking, and manhole inputs unchanged across a restart. The exchange header enforces the substep flag, not all settings reapplied from cfg. With node-volume capture enabled, changing between DNV2 and DNV3 also prevents the active file from being positioned for continuation.
 
 See [SWMM coupling](../integrations/swmm-coupling.md) for the exchange mechanism and [outputs and diagnostics](outputs-and-diagnostics.md) for artifact names and formats. Preserve model inputs, name ordering, and enabled streams when [resuming a checkpoint](checkpoint-and-resume.md).
 
-Evidence: [defaults](../../src/config_utils.h#L699-L734), [startup validation](../../src/triton.h#L512-L633), [startup declarations](../../src/triton.h#L673-L695), [engine switch installation](../../src/swmm_triton.h#L2940-L2972), [link selection](../../src/swmm_triton.h#L1471-L1498), [substep node selection](../../src/swmm_triton.h#L3473-L3507), [volume/trace/conduit declarations](../../src/swmm_triton.h#L3544-L3675), [trace oracle](../../test/test_review_m1_node_trace.py#L10-L40), [hydraulic switch oracle](../../test/test_review_m4_switches.py#L18-L38).
+Evidence: [defaults](../../src/config_utils.h#L712-L751), [startup validation](../../src/triton.h#L518-L660), [engine switch installation](../../src/swmm_triton.h#L2977-L3023), [link selection](../../src/swmm_triton.h#L1501-L1535), [node-volume declaration](../../src/swmm_triton.h#L3595-L3622), [capture header check](../../src/diag_log.h#L157-L169), [hydraulic repair oracle](../../test/test_review_m7_repair_switches.py#L15-L34).
 
 ## Timing and verification boundary
 
 Simulation control uses seconds after input conversion. `sim_duration` is the ending simulation time, not an extra duration added to `sim_start_time`; checkpoint restarts retain that distinction. `time_increment_fixed`, `time_step`, `courant`, and `hextra` affect the solver and wet/dry path; see [shallow-water numerics](../concepts/shallow-water-numerics.md). Output naming, selected fields, and print intervals are covered by [outputs and diagnostics](outputs-and-diagnostics.md).
+
+`test_print_step_shared` is a surface timestep experiment, not a SWMM or diagnostic prerequisite. It defaults to `0`, accepts only parsed `0` or `1`, and is refused at `1` with fixed stepping. After selecting the adaptive global step `dt`, the solver takes half the time remaining to the next print instant only when `dt < remaining < 2*dt`; the usual clipping still applies. It recomputes the next adaptive step normally rather than reserving a second half. With `diag_dt_limiter` on, the file records the final step actually taken. Keep the switch unchanged across a restart to preserve the timestep policy.
+
+Evidence: [shared-step default](../../src/config_utils.h#L748-L751), [startup refusal](../../src/triton.h#L501-L515), [adaptive split and clip](../../src/triton.h#L2974-L2993), [limiter write](../../src/triton.h#L2624-L2636).
 
 Evidence: [time keys](../../src/config_utils.h#L697-L701), [time initialization](../../src/triton.h#L450-L459), [forcing conversion](../../src/triton.h#L840-L865), [run-loop condition](../../src/triton.h#L2506-L2514).
 

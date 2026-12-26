@@ -5,7 +5,7 @@ description: How source-derived report and routing inventories, explicit triage,
 tags: [testing, swmm, snapshots, inventory]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T05:00:50.446Z
+    at: 2026-12-26T06:46:26.425Z
 sources:
   - id: openwiki-source-c26b636827b23cd5791d2bcb
     resource: repo://src/swmm_triton.h
@@ -25,7 +25,7 @@ sources:
     resource: repo://test/test_snapshot_inventory_closure_modes.py
   - id: openwiki-source-5a3e33c1d6c6fc2379101a5b
     resource: repo://test/test_snapshot_inventory_criterion_p.py
-generated: { by: "omp", at: "2026-12-21T05:00:50.446Z" }
+generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
 ---
 
 # Snapshot inventory and closure checks
@@ -94,15 +94,17 @@ The substep capture sums, counts and per-node flags are excluded as scratch rese
 
 The two ponding switches have different configuration owners: `AllowPonding` comes from the SWMM `.inp`; `StockPonding` comes from `swmm_stock_ponding` and TRITON reapplies it before replay or restore. The triage calls for the same stock-ponding setting on resume. Likewise `SubCap.on` and `VolCap.on` are capture configuration, while their remaining rows describe scratch: sub-step flags and records are overwritten or consumed within the current solve, and node-volume trial fields are overwritten while totals and branch counts reset at step entry. These exclusions do not decide whether TRITON-side capture files or in-progress output intervals can be discarded.
 
-The host declares enabled SubCap and VolCap captures from cfg before choosing a restore or replay route. Rank 0 regenerates `swmm_node_volume.nodes` from the opened model's non-outfall names after checking their count against the binary width. The sidecar is model metadata, not a serialized engine field or a capture cursor. The DNV2 `swmm_node_volume.bin` is a separate host diagnostic stream: TRITON folds the engine's step totals, component terms, and branch counts into a print-interval accumulator. The existing `VolCap` rows document explicit solver-side triage; they do not establish inventory or serializer coverage for the added DNV2 terms, conduit attribution, or node trace.
+The same configuration exclusion applies to the M4 test switches, the relaxed and implicit ponding switches, and the full-pipe crown-area switch: the host reapplies them before stepping, replay, or restore. `EffArea` is reconstructed from manhole diameters, not a retained heap address. In contrast, `Xnode.storeUnmet` is trial-local: the inventory records that `setNodeDepth` writes it each trial and `findNodeDepths` reads it immediately. `VolCap.trialTerms` and `trialAgree` are also overwritten per trial; its term sums and agreement maximum/count reset per step. Conduit attribution and node trace similarly separate rebuilt selection and enablement from step accumulators and trial scratch.
+
+The host declares enabled SubCap and VolCap captures from cfg before choosing a restore or replay route. Rank 0 regenerates `swmm_node_volume.nodes` from the opened model's non-outfall names after checking their count against the binary width. It is model metadata, not a serialized engine field or capture cursor. TRITON folds step totals, component terms and branch counts into a separate print-interval diagnostic. Either ponding repair switch selects `DNV3` instead of `DNV2`: the record adds the maximum agreement gap and summed over-tolerance count per node, 12 additional bytes per node. The crown-area switch alone does not select `DNV3`. This changes the host capture format, not what these inventory exclusions require of the engine snapshot payload.
 
 `exchange_hold.bin` is different: it is a TRITON-side per-step stream, not an engine snapshot field or a resume-positioned diagnostic. Coupled startup rejects enabling it on resume, with an interval other than 1, or with nonzero lag. Its records pair with individual exchanges from a clean start.
 
-Evidence: [startup capture declarations and restore order](../../src/triton.h#L673-L714), [node-volume declaration and folding](../../src/swmm_triton.h#L3544-L3593), [hold startup guard](../../src/triton.h#L609-L633).
+Evidence: [host switch setup](../../src/swmm_triton.h#L2986-L3012), [configuration and scratch triage](../../test/inventory/regenerate_snapshot_inventory.py#L1337-L1427), [startup capture declarations](../../src/triton.h#L701-L719), [node-volume declaration and folding](../../src/swmm_triton.h#L3595-L3662), [agreement aggregation and record layout](../../src/swmm_triton.h#L1263-L1299).
 
 Tracked driven-outfall links are registered again at startup when sub-stepping is enabled. The host reads their just-completed step volumes for exchange, and the sub-step callback can also record their contributions. This is not merely an optional capture: the exchange uses the accumulated volume even without the callback. Neither the generator's explicit tables nor the committed inventory show a tracked-link entry by name; the host calls establish how it uses the data, not how the pruned engine initializes, resets, or serializes it.
 
-Evidence: [host ponding and tracked-link setup](../../src/swmm_triton.h#L2632-L2648), [sub-step callback](../../src/swmm_triton.h#L3108-L3122), [volume-to-exchange conversion](../../src/swmm_triton.h#L3382-L3400), [stage triage](../../test/inventory/regenerate_snapshot_inventory.py#L520-L524), [scalar triage](../../test/inventory/regenerate_snapshot_inventory.py#L1037-L1156), [sub-step and node-volume triage](../../test/inventory/regenerate_snapshot_inventory.py#L1157-L1309), [outfall row](../../test/inventory/snapshot_inventory.txt#L581), [capture rows](../../test/inventory/snapshot_inventory.txt#L618-L661).
+Evidence: [host ponding and tracked-link setup](../../src/swmm_triton.h#L2632-L2648), [sub-step callback](../../src/swmm_triton.h#L3570-L3585), [stage triage](../../test/inventory/regenerate_snapshot_inventory.py#L520-L524), [scalar triage](../../test/inventory/regenerate_snapshot_inventory.py#L1037-L1156), [sub-step and node-volume triage](../../test/inventory/regenerate_snapshot_inventory.py#L1157-L1309), [capture rows](../../test/inventory/snapshot_inventory.txt#L631-L689).
 
 Stream positions have a separate type-keyed `TFILE-TRIAGE` table. Its enumerator scans both global `TFile` declarations and `TFile` members in object types, rather than assuming all streams are globals. These are handle decisions, not `Object.field` payload entries. In particular, the committed `Fout` row admits continuity without storing a raw file offset: the recorded design derives output position from restored `Nperiods` and output-layout information. That row does not add a stream-position field to the snapshot payload.
 

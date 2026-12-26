@@ -5,7 +5,7 @@ description: Coupling-node selection, shared-cell exchange, SWMM routing and pon
 tags: [swmm, coupling, hydraulics, mpi, conservation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T05:00:50.446Z
+    at: 2026-12-26T06:46:26.425Z
 sources:
   - id: openwiki-source-d44494ef3e497fea81240ef8
     resource: repo://CMakeLists.txt
@@ -29,6 +29,8 @@ sources:
     resource: repo://test/test_review_f2_stock_ponding.py
   - id: openwiki-source-dabb28f368ed3b144d31e1fc
     resource: repo://test/test_review_m4_switches.py
+  - id: openwiki-source-957ffda5c3fe8c8b497e2b14
+    resource: repo://test/test_review_m7_repair_switches.py
   - id: openwiki-source-c82914037a426374077d0a2b
     resource: repo://test/unit/test_coupled_cells_review.cpp
   - id: openwiki-source-58de73433e28ad47e92e203c
@@ -39,7 +41,7 @@ sources:
     resource: repo://test/unit/test_coupling_declaration.cpp
   - id: openwiki-source-56d2799c89ed33060f1c34bf
     resource: repo://test/unit/test_zero_node_refusal.py
-generated: { by: "omp", at: "2026-12-21T05:00:50.446Z" }
+generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
 ---
 
 # Surface-sewer coupling contract
@@ -138,7 +140,7 @@ Sources: [defaults](../../src/config_utils.h#L714-L716), [validation](../../src/
 
 ### Experimental hydraulic switches
 
-The four `swmm_test_*` switches are default-off experimental changes to the dynamic-wave calculation, not observation-only captures. A coupled build validates each as `0` or `1` before checking `inp_filename`. At startup, after slot registration, the adapter sends the switches and supplies each positive-diameter coupled node's effective area, `A_eff = πd²/4` in m², using the configured manhole diameter for that node. `swmm_test_ponded_state_consistent=1` requires a positive diameter at every coupling node and cannot be combined with `swmm_stock_ponding=1`.
+The seven `swmm_test_*` switches default to `0` and change dynamic-wave hydraulics, not just capture. A coupled build validates them before checking `inp_filename`: all are binary except `swmm_test_ponded_implicit`, which accepts `0`, `1`, or `2`. After slot registration, the adapter sends the switches and supplies each positive-diameter coupled node's effective area, `A_eff = πd²/4` in m², using that node's configured manhole diameter. `swmm_test_ponded_state_consistent=1` requires a positive diameter at every coupling node and excludes `swmm_stock_ponding=1`. The relaxed and implicit repairs both require `swmm_test_ponded_state_consistent=1` and cannot be enabled together. Keep the switch values unchanged on resume.
 
 The engine-only M4 fixture specifies the switch effects through assertions on last-trial trace values:
 
@@ -151,7 +153,20 @@ The engine-only M4 fixture specifies the switch effects through assertions on la
 
 The fixture exercises the switches individually and compares the all-off arm with not setting the switches, including trace, `.out`, and report comparisons. These are test assertions, not verification of the pruned engine implementation or of end-to-end coupled behavior. The node trace and conduit attribution switches instead read or record diagnostics; see [outputs and diagnostics](../workflows/outputs-and-diagnostics.md).
 
-Sources: [defaults](../../src/config_utils.h#L726-L729), [validation and incompatibility](../../src/triton.h#L566-L594), [effective-area handoff](../../src/swmm_triton.h#L2945-L2972), [trace relations](../../test/test_review_m4_switches.py#L289-L365), [single-switch and all-off comparisons](../../test/test_review_m4_switches.py#L384-L464).
+Sources: [defaults and restart contract](../../src/config_utils.h#L243-L264), [parsed defaults](../../src/config_utils.h#L739-L745), [validation and incompatibilities](../../src/triton.h#L581-L621), [ponding combination checks](../../src/swmm_triton.h#L810-L819), [slot, switch, and effective-area handoff](../../src/swmm_triton.h#L2977-L3022), [M4 trace relations](../../test/test_review_m4_switches.py#L289-L365), [M4 single-switch and all-off comparisons](../../test/test_review_m4_switches.py#L384-L464).
+
+The engine-only M7 fixture specifies the three repair switches:
+
+| Switch | Hydraulic behavior covered by the fixture |
+|---|---|
+| `swmm_test_ponded_relaxed=1` | After the first trial, the flooded depth is halfway between the previous trial depth and the effective-area law depth (`rim + stored volume / A_eff`). |
+| `swmm_test_ponded_implicit=1` | For held ponded nodes in the full-pipe case, the implicit correction uses the storage residual and both effective area and pipe response. The fixture covers existing store, entry across the rim, and an empty store; it checks that a converged held record agrees with the store within `A_eff × head tolerance`. |
+| `swmm_test_ponded_implicit=2` | Uses the implicit step but retains the engine's ordinary convergence test rather than requiring held-store agreement. This is a test mode: the ponded-chain fixture requires it to fail qualification in the filled phase. |
+| `swmm_test_crown_area_off=1` | Removes the old surface-area blend from the surcharge denominator just above the pipe crown, leaving `sumdqdh` in the fixture. It does not require either ponding repair. |
+
+Node-volume capture is separate: when enabled, either ponding repair selects the `DNV3` agreement columns; the crown switch alone leaves `DNV2`. The M7 engine and open-loop checks do not exercise the coupled writer. See [snapshot architecture](../architecture/swmm-state-snapshots.md) for the journal boundary.
+
+Sources: [mode 2 convergence contract](../../src/config_utils.h#L254-L260), [implicit step and held-store convergence](../../test/test_review_m7_repair_switches.py#L316-L379), [crown and relaxed fixtures](../../test/test_review_m7_repair_switches.py#L386-L425), [filled-chain qualification](../../test/test_review_m7_repair_switches.py#L470-L485), [fixture scope](../../test/test_review_m7_repair_switches.py#L29-L34), [coupled capture format selection](../../src/swmm_triton.h#L3595-L3614), [open-loop volume format checks](../../test/test_review_m7_repair_switches.py#L592-L617).
 
 ## Driven fixed-stage outfalls
 

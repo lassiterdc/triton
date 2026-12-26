@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c6f6045c5ec4e2d149625a5dd686870335f203110370e82fe5e2b22b15ff187f",
+  "pageVersion": "sha256:600bbb90c274e4ce99bd0f04edb2600c6689062b1663c7ef9ff52bfc480da0f9",
   "claims": [
     {
       "id": "claim_c887cce00dee414eafffdb1df294384b",
@@ -25,11 +25,11 @@
           "version": "repo-lines-v1:sha256:109ab686f16a37b9279d7e58a53d4e0f718083b89adc0b5664b355d63e22a309:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3NWI0MDkyZTcwNGMzNmYxMzRkNzgyOWRkOGI2OGFmOWMzOTA5ZDkxNjYzODIzOGVjNDdkYzhmOWY3MzE2OTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxZmM0YjNkNDFhZjVjNGQ2MWU0ZjYwNzA4MTc2ZjAyYjQ3NTBiODYyYTE0MjNkNTJmMzg2YWEzNmE0NDUxN2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4YTYxZTBmN2ExOTg1ZmQ1ZDU4MGQ0ZjY4ZWFhYmRmYzNhNzI0NDkxZTI1ZTI0N2QxYWQzNTc0MGEyMThmOTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxNDZkYjJlMDE4MmJkMTI5ODIzZjAxZTMzMTZiMWEyZTg0ODNmNzFhYjc0ZGViMGI0MTE4NDU1YTgwNDRmZjEifQ"
         },
         {
-          "resource": "repo://src/triton.h#L2246-L2294",
+          "resource": "repo://src/triton.h#L2274-L2322",
           "version": "repo-lines-v1:sha256:62fffa260c0cbc9741eb3f2d2645f1d8f21f99e6c01e2c0e1967958fc83312f7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmNDM5YTE1YWU3YjNkNWYyYjJlYTA3NTU4ZTAwYTIwZWVkYTM3N2U3ZmJjY2Y3MzkyOWU1YTBlMzU0NDhlNjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxZGQwN2NiY2QzMzYyODA1ZTQwYjM4ZmM2ZWYyODZjMzJmM2JmYmNhOGM0MDIxYjMwYmE2NzNjYTEwMmI5NjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUyMmUwOTU3YTUxNWIzODBjM2YzMTM1ZmRiMWE4NzU1NjAxMTk1YThiZDA2OGY3Y2ExOGUxOWQxNjMzMWUxNDcifQ"
         },
         {
-          "resource": "repo://src/triton.h#L2446-L2495",
+          "resource": "repo://src/triton.h#L2474-L2523",
           "version": "repo-lines-v1:sha256:d60f68f235657e9ccd54cb76e01bc3bda6b27c2ae3ef07abd3e449b04b83f61e:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjODgxYTBkMjk3NDc4MjU4NDQ1MWVjZGU1ZDMxMjIwYTNkMTFmNjFmYzdkYTY5ZDYyODIyYTE1ZmYzNjlmMGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMzQ5YmJkMWEyMTEwNGYwNTFlMzRiMmM4YTllNzBjYzdmYmI1MGJjMTlhNjc3ODFmMmExNDBjMzg2ZDk0MzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ2ZGQ1MmNmZjI4MWQ2NWZhZTNmMDZhN2YxNjcwOTkzYTBkZDUxNDlkZjdlODBjMTBiMGMzYjIwY2MzYzE4NDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJhOWI2MzE0ZDYyYWIzOGM2NzZlODVhODU5ZTI4MzQwYzQxZmJjOTQ3NTAwNmFjNThlYWFkMjA1M2VjYmRjODcifQ"
         }
       ]
@@ -43,11 +43,11 @@
           "version": "repo-lines-v1:sha256:f6b7bbf53e978653912ada90d77320fd27eea722b517de02cf10a01739ce2b17:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ZWFiMzBkODVhY2ExZjU0Mzg2NjgwMjcyNDliOGIyZDY2NTgxZmM2NjYwYjJhZGI2NTFhOTJiZWRmNmY0MGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0YTdkY2U2ZDE1MWMxNzFjNzE2YTgyMzVmMDNiMzI2Y2Q1MTcxZTIzMDc0YTViNzM0Y2MyMmE4MjA1YzJkYWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhOWI2MzE0ZDYyYWIzOGM2NzZlODVhODU5ZTI4MzQwYzQxZmJjOTQ3NTAwNmFjNThlYWFkMjA1M2VjYmRjODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1MjQ5OTRjZTA3ODFiNDBkMzI2NDY3ZDRkZTA5MjNmMWIwNzUyYTEyNzFhYjg0MjE5ZDZkNWU0MGIyZGIyNDIifQ"
         },
         {
-          "resource": "repo://src/triton.h#L750-L753",
+          "resource": "repo://src/triton.h#L778-L781",
           "version": "repo-lines-v1:sha256:bf422f55621160e559f953ba4535dc1aaea9b1df37ec7afc43e64c2efe00329b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzZkNmYyM2UwYTEzYWNhNmJjZmQ0YjY3NTg4M2FhMDEyOWJiNDFlMjc4NTJkNTdmODFiZmVjNDU4MTFhMDM3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTY1OGJhMTBmYmUzM2I4MmUyZmI4MDc0MTQyZTdmYzIyN2YyMzI5ZmNmM2NmYjZkOGIzYzVhYjc4MjcxMTA0YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDViOWYzYzg0OGZkMzA0OWZlOWUzZTZmNTBlNGFiMDU5ZWNmY2JjNTgzNWRmMTAzZTY1ZmE3ZmVmZWJlMzY2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWFkMTAwZjY4YjQwYzU2MTEzYTVmOWUzZTIwYWU1MWYwNGJlYzJkNTg2YTM2OWQ5ZGYzMzUwMmU4ZTVjYjYxOCJ9"
         },
         {
-          "resource": "repo://src/triton.h#L921-L1028",
+          "resource": "repo://src/triton.h#L949-L1056",
           "version": "repo-lines-v1:sha256:4b9e0a1dd92e1a580915e69b8bbec5ec3b040922726fdbbb1b6de82d0668b273:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2MjgzZjRjMDZhZGIxZDJlYzZmYmUyZTAxOWE2MjY1YjYxMzA0OGY5ZTgzYmI5OWQwMDkwMjhhMjAzMjY1Mjg5IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyN2U1Nzg4ZDVkOWQ3M2QyNGE4MWRiYzBhNWE3NGJmYTgyYzljM2IzYWY5OWU1MmFmNzk2ZTkwYjQ2OGE4YTNkIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwNTY4YmJmZTZlZmNmNzFhYTU5YzI3MWMxNGFjY2IzMGM2Njk2YmNjNzdlMzAxODg0YTkxZmQ5OGI5MjRlNTk4IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJmMGE3OTFiMjdmNjZkODc2NjllODg5ZTM0ZWJhOTMyNWViZTAyNDZlODNkZDdiNzE0NGMyMzVjZGY3NTRmMDZlIn0"
         }
       ]
@@ -57,15 +57,15 @@
       "statement": "A coupled build supports an absent inp_filename as uncoupled operation; coupled resumes restore/replay SWMM and distribute restored node depths before coupling buffers are copied to device.",
       "evidence": [
         {
-          "resource": "repo://src/triton.h#L636-L653",
+          "resource": "repo://src/triton.h#L664-L681",
           "version": "repo-lines-v1:sha256:f762fb6c47c8b52c831e54df6d7c6b743329b06910e994b070f976fba57dfe0a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlMGQ5M2EwZTQxZDRmMDZkZTA5N2YwN2E4YmExNDc4ODVmMjk1NGE4YjQ2MTNlMTNjODY1NmUzM2IzZTBlNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0YjlhMGIxNmI5OTEwYmFhNWQwYTRkY2FmZjhhNjBjNDI5NjMzYmYyYWUzY2JhY2M4MjAyOTA3NTgwZDEwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1ZDQzMzlhYmM2OTI4ZDAwOTUzZWEyNmEwMGRkM2JmMmJmMmM0ZGM1ZWQzOGE4MjQ5ZjIxMzkxOWE3ZTM0MzIifQ"
         },
         {
-          "resource": "repo://src/triton.h#L692-L753",
+          "resource": "repo://src/triton.h#L720-L781",
           "version": "repo-lines-v1:sha256:669fd5bc3679fac47e62c811fad7ae2fa1ddf8dea655d0bf5fc5584076740944:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkNjhhMDZlNDNmOThmNGExZDJkMTdmNWYwMzFkM2VlNWQ0ZWEzZjlmZDg5ODkyZjliOGZiZDM1MjkzZDY2Y2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2NThiYTEwZmJlMzNiODJlMmZiODA3NDE0MmU3ZmMyMjdmMjMyOWZjZjNjZmI2ZDhiM2M1YWI3ODI3MTEwNGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwYmRiNGNhOWQzZjZjYjE4M2ExYjhkYjUxZGE2YWMyYjI4MWI3Yjg3ZDIyYmM4MzU0MGI1YzU1NjhjNmU0OGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVhZDEwMGY2OGI0MGM1NjExM2E1ZjllM2UyMGFlNTFmMDRiZWMyZDU4NmEzNjlkOWRmMzM1MDJlOGU1Y2I2MTgifQ"
         },
         {
-          "resource": "repo://src/triton.h#L900-L908",
+          "resource": "repo://src/triton.h#L928-L936",
           "version": "repo-lines-v1:sha256:0482192eacc30f48fabd282e3793e0d34d16c13b0ae51dfa42a3fd6f480c271b:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQwYjI1NjVkYzdiMTRmZDAzMmYyZTE2OWVlOTY2ODI0M2M0ODk3MmViNGI0YTljMzM4NjY5YTNkZTc3YWNmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjZiY2M5MjkwYjU1ZjFmNzBhY2JjMDk4OGUzMjFiOGMzOWY2N2Y0ZWZhMjM5MjZhZGYyOGRkMmI0NmIyZTc4ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGQ1YzdkMDVhMDNmYmUwN2U3OTRhMzJlNzhhYzI5N2I4MjI0MjJlMmQ0YjVhZTAzMDRjMTU4MDE3YWRlOGUzZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDRmZjMyZTc0YzM4ZjkyNWRiNGM1ODE0ZDRlYTkxNzk5ZDY3ZTJlODJiZGUzOTAwY2Q0ZTliNDJlZjIwZmUwOSJ9"
         }
       ]
@@ -75,11 +75,11 @@
       "statement": "simulate initializes output and observation state, restores persisted ghost rings before the first resumed flux, and loops until sim_duration with adaptive timestep calculation only when fixed increments are disabled.",
       "evidence": [
         {
-          "resource": "repo://src/triton.h#L2500-L2546",
+          "resource": "repo://src/triton.h#L2528-L2574",
           "version": "repo-lines-v1:sha256:5fe713cdaa432c4aed7b3d96288cf0c048ba5765639a125fbd50fce659a49ac7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiYTkwNWNmNDJjNjJmOTM5MTMyMmI1ZjJkNzg3MzcyNjBjNTY1MjQxODdjYmM3Mjc0MjNkZTA2Y2RmOWMxMjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxZGQwN2NiY2QzMzYyODA1ZTQwYjM4ZmM2ZWYyODZjMzJmM2JmYmNhOGM0MDIxYjMwYmE2NzNjYTEwMmI5NjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiZDNlYzg1MjA5NzNmZTVhNTFjMzBlZWFlNmNhYjc1Zjg1YTg5MzYxODY1MzI2OTY2MDgwMDY5ODc5OWJmN2UifQ"
         },
         {
-          "resource": "repo://src/triton.h#L2591-L2616",
+          "resource": "repo://src/triton.h#L2619-L2644",
           "version": "repo-lines-v1:sha256:4076ef6cb17682f8fc924b48937323c07e863d430b9a4989a5c098035eb3184c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMDcyMmE1ZGRkNjFlMDE1YzhkODQ4MzVjM2NhMmI2ODllODUyNzgzNGJhNTYyMmUwOTg1ZDg5Y2IyYzg1MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5NmMzYTVmNjY2MzJlNGMwOTY4NDQyNmI4MDE2OTAzNDM2M2QzMTc2OTgwZjA1YmZjZmM4YmI1NDI5OTAzY2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiZmVkYWI2YWMyODI1NzVjYWRmOGFiYzZlNWIzNTk1NzliOWQ1YjRhMTRjMWMyOWQ1NTAwYjc0OGUwYWRjMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzNjcyZjhiZDQ5YmNhOGU0MDNmNDlkN2I4Zjg3MWQ0N2NmNmE3OTE3MDA1ZGZmOTBiNzAwZDU5NTQ5MWIwNTgifQ"
         }
       ]
@@ -89,15 +89,15 @@
       "statement": "A state update orders X flux, Y flux, cell update, forcing, boundary conditions, SWMM exchange, wet/dry enforcement and halo enforcement.",
       "evidence": [
         {
-          "resource": "repo://src/triton.h#L2959-L3106",
+          "resource": "repo://src/triton.h#L2997-L3144",
           "version": "repo-lines-v1:sha256:062dab217ba30a0553ab9240d22b7eaf4192cc3df9b8d41cea1f2e10bef23a5d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQ4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3YjBmMDRlNGEyNTA5ODRmNjE0ZGZhZmYzOGZiOTBhNTM5YzZkZTJkYzZjMTk0MDZiMGQ4Mjk0NDA4MGM4NjA0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI1MWRkMDdjYmNkMzM2MjgwNWU0MGIzOGZjNmVmMjg2YzMyZjNiZmJjYThjNDAyMWIzMGJhNjczY2ExMDJiOTYxIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0YjViNjE5NDk4ODI2NmM4ZGI5NTIyMTNhMmI2MGRlYzMxNDE4MmRkYTY1ODk4OWRhZDYyNTg2YjIwYjM5YjQ0In0"
         },
         {
-          "resource": "repo://src/triton.h#L3108-L3201",
+          "resource": "repo://src/triton.h#L3146-L3239",
           "version": "repo-lines-v1:sha256:4bacc2174d514bd99b7f73af1691ee6c57feab5ccbe8f5a2417c54dd658ef687:eyJzZWxlY3RlZExpbmVDb3VudCI6OTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTdiNDU2MjFiNzQ0NzM5ODE5MjNlY2M4YzgyZjRjYzQ0YjQ0ZTRlYzg3YzgyZjAzNzhjMGM5OTFlNDJiZTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkOTI1MmE5MThjODIxNmVmYTdkNDJmYmQ3NTk0MDc4ZjE2ZWJkNDk4ZTI4YTBiYjg4MWY1MGEwMTAxN2VhNDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0YjlhMGIxNmI5OTEwYmFhNWQwYTRkY2FmZjhhNjBjNDI5NjMzYmYyYWUzY2JhY2M4MjAyOTA3NTgwZDEwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3MTc3YmU5NjRmNDg0ZDc1YTE5MGJlNmFiYzNjOTgyNzkyZDlhMDEzY2QzM2QwMDc0YmRkYzQ3ZTM2MDUyZGIifQ"
         },
         {
-          "resource": "repo://src/triton.h#L3433-L3471",
+          "resource": "repo://src/triton.h#L3471-L3509",
           "version": "repo-lines-v1:sha256:ad28d0c8b524288bdf7aa9c3f4bdbd9941fb29176b2d3147787146f211006784:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4Njg5MGRmN2Y5ODU3ZjQwZTQ4YmNlNmRkMzVjODhmMjMyYzAxZTZiN2Y5ZDIxYTczZTMzZjg1ZGU2YjI1NzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5ZjIyYTE5YTBjMWZiNmI3OWI1MWU5OWUyY2U5Yjg4NmUyNjlmNGM5YzAzNjUzNmJlYTBkYmUwYjA1M2U2NGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1YjlmM2M4NDhmZDMwNDlmZTllM2U2ZjUwZTRhYjA1OWVjZmNiYzU4MzVkZjEwM2U2NWZhN2ZlZmViZTM2NmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhOTFjM2EyMjkyOWJhMTQxNTMyODE2MmUyNGViOTIzMzQ5NmMyN2VmMTE2ZTU3OWExZTdlN2VmZDQyNTcyZjQifQ"
         }
       ]
@@ -107,7 +107,7 @@
       "statement": "The dry-domain fallback timestep reduction explicitly uses MPI_COMM_WORLD rather than ENSIFY_COMM_WORLD when size exceeds one.",
       "evidence": [
         {
-          "resource": "repo://src/triton.h#L2854-L2877",
+          "resource": "repo://src/triton.h#L2882-L2905",
           "version": "repo-lines-v1:sha256:276cc386942555ffe23db9701917a0f41480184f85154cadad3c4978f3a89c28:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ZWFiMzBkODVhY2ExZjU0Mzg2NjgwMjcyNDliOGIyZDY2NTgxZmM2NjYwYjJhZGI2NTFhOTJiZWRmNmY0MGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhOWI2MzE0ZDYyYWIzOGM2NzZlODVhODU5ZTI4MzQwYzQxZmJjOTQ3NTAwNmFjNThlYWFkMjA1M2VjYmRjODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2ZDNkNjI0M2Q0NzJiNzhlNDFiZTEyMjI0N2NkMGI3MmJlYzYxMWEwYjhhNWQ3YzExZWM2ZjQ2Yjg1OTEwNjUifQ"
         }
       ]
@@ -121,11 +121,11 @@
           "version": "repo-lines-v1:sha256:d8c866fa0afca46b9348e70dd172133ada0af9ffb0f4059176a2045522ead1cb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3YjljZDIzOTMxN2IzZWMwMGZhYWU5Y2E2Y2QxZDhiYjFkNzQwMWUwMTIwMmIzNDEyYTNmMGY0NzE4ZDU4OTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyNzAwYWE1ZDBiNmYwY2RjMzQxZGE2MDU1YTI0ZmUyYzQxZWQ0Yjg5Y2Q3MTI2ODIwNjk4NjU0N2MyMDkzZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxOTZjMjk4MDc4YTNmYWI2OGZlYWI2ZWVhZGU2MWUxYzVmNTEwYWJmNjY1MmIwZTJhNDI2ZmNjOGRjODNjNGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlYWNmZWE2MzYwNzkyZGE3MzlkMjNmYzZmZWJiMjg4NWE4ZTQyZDcyZmZlMWVhYWYxY2VhZmRhNDIxYmM2YTcifQ"
         },
         {
-          "resource": "repo://src/triton.h#L2641-L2736",
+          "resource": "repo://src/triton.h#L2669-L2764",
           "version": "repo-lines-v1:sha256:417f93cb703c0cbbb210ec58fa323b62d4974d2221880de28e2004723d02730a:eyJzZWxlY3RlZExpbmVDb3VudCI6OTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3MDljYmUzNzQ5NmQ2MDJjZmEzMGQxOWFkNDk2YTI1ZTIwMDFmYzE4ODc3MzRkZTA1OThlZTRiYmFlMTljYTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5ZTA3ZmU3NmNmYThmZTE4NzRlNGQwZTI0MGJmMDAzMzI5NDhmYzUwMjUxMWY5ZDYyNGRiOTdkOGZjMzY1MzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0OGU2NzliNzIyZjcxNDE3N2Y4M2UzNzA3MmEyYTcxZGExYmFmNmMxOWJjMDQwMTE3MGRkOTllMjIyYjhiMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzYzlmYTBiYWFhM2QzZDdhMmMzZWQ0MzQyZDg0ZGZlNWQ2ODIwZTIxZTAyNjAwMmJlMzcyYjRhZGY4M2QyMDcifQ"
         },
         {
-          "resource": "repo://src/triton.h#L2762-L2773",
+          "resource": "repo://src/triton.h#L2790-L2801",
           "version": "repo-lines-v1:sha256:c7f80f1572c0f364e28232139714c15430930e51093095008116f73524572fe0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmZTQwN2RjM2E0MTIwYWExYjY4M2Y3MmRkM2I1ZDQwNzgyZTU3YzIzMGIwODA2OWQ2MDZmODVkNTY1YmFkMmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzNzBiZjFhOWNjNjFjMTVkMjNhMjFlYWIyYzEyZDhmZWYxNjY4ZjZkOWNjY2IyY2UzOWY0MGU2ODc4OWRmOTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjNjQ2YWI3ODlkY2FjNDU4MDhlNWUyMzVlNDNhODJjNjA4OGIzZjdjN2UyNjNlOWE4MzlmNzUyNGM0MDE3NWYifQ"
         }
       ]
@@ -139,11 +139,11 @@
           "version": "repo-lines-v1:sha256:fd6cce36a1f0f10dceb030bca57dbe142147459b6cd1f08111a15c04cc0b0c94:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMDc3NGZjOWVkZTM1ODJiNGUwZmJkZDE4NjMwYTlmNzQ4OTEwZjVmODY5ZjBhNDZlMGFjOTNiMmM3YjA2Y2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhNzBkZjI4YzhhNWI2OTdjMmZkMjNhNzQxODgyYzFiZDAzMzJhN2I2Y2Q4ODU2MmYxOWUyYTdhNDU3NzkwYjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYwOTA0N2Y2NGE2OGQyOTJlMzVlMDY2ZGUwNTIxYzQzZmNiODkzZDRiZTNiY2ExMGJiN2E2OTE4MzE4MmU4ZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUifQ"
         },
         {
-          "resource": "repo://src/swmm_triton.h#L3068-L3076",
+          "resource": "repo://src/swmm_triton.h#L3119-L3127",
           "version": "repo-lines-v1:sha256:73d476504c6195c7cc40581660c651f310fb7a28f8d241b1189020e24e6fbb9c:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjM2YWE3ZTc4ZDk4MjE2YTRiMTYzYWZiZGEzNjZjYWJmZTcwYTgxY2VjMjliYzI5NzViOGQxMDc4Zjk0YjYxOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTNkMTRhYjBhYTUxZjEzMGYxZTc2ZTIwYmEyMGU0ZDczN2RiMDYyNmU1NjZmOGI1MGE4YjBjOTQwYTE2OTc5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDY3MDY0NmUxODJjY2M2M2RmMGRmMTc1NzNlNWZmNWE1ZjhlYzZiM2FiMGQwNGZjNWM3MGQ3NDdiZGEwNDg2ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTE5ODViYjk1NThjNmE5MjBmZjgzNTBhZjA4NjUzNGE5OTBhNWEyYjM4ZTg5NjQzZTE3OWVkMTU2MTk1MTU1ZCJ9"
         },
         {
-          "resource": "repo://src/triton.h#L2823-L2848",
+          "resource": "repo://src/triton.h#L2851-L2876",
           "version": "repo-lines-v1:sha256:8ad8f1d066454a05fcb08d5f9b591cfabd9c669eee1d1bba6b2acf1d80940376:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2YTRmMjk0NmQwYmQ3NTM2Y2VlN2VkNjFmMmM3ZjdiMzMwYWIyYjc3YjFlODFmNjdhZTQ5M2NlZDI4YWEzYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMzQ5YmJkMWEyMTEwNGYwNTFlMzRiMmM4YTllNzBjYzdmYmI1MGJjMTlhNjc3ODFmMmExNDBjMzg2ZDk0MzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5NGFkNTQ5OTA3MmQ1NDkyZWJhODg3YmM2OWU5Njk3MDVjMTdlZmIxNzc3YWJmZDQyMDZkNDc2MjExNDQ4OTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4Y2M0YzI5NTdkZmE1OWY0ODQ1YTlhODUwODVlODE5YmExMDliZTE2NGQ3OGIwZDE1MDBhZjdjYTlmNTk2YzYifQ"
         }
       ]
@@ -153,7 +153,7 @@
       "statement": "Unusable coupled snapshot restore aborts the ensemble communicator from the rank-zero restore path instead of exiting only that rank.",
       "evidence": [
         {
-          "resource": "repo://src/triton.h#L707-L714",
+          "resource": "repo://src/triton.h#L735-L742",
           "version": "repo-lines-v1:sha256:74e71ee6230bec440d7789fbc549c14daca469b3aa004efe987a722dc735c01b:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc5OGU0ZGJlMzg2ZGQ0Y2I0ZWZkMTBjOWMwN2Q5Y2YyYmE0MDljM2JhMDVhNGZjMzNhMWU0YmQ3NDI3ODVjOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGE1NTY2MTE1OTM4MzY2NTRjNmM5OGMwYjYyNjc1MjVjZmZiNTk3NGU3NjMxMDM3YjA0YmEzN2YxM2U4ZmMxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWZkMmFhN2Y2NGY0MzEwMjk2NGQ4NDY2MTFlZmM1Y2Y2NzZhNGVmMTlhOTYxY2ZiODBkNTg3NzNiMWEzYWQzOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjMxOTU3OWYzOTMyMmQxNWQzM2RkYWYyZWU3NmI2MTkzMmE2NGQ4MDc3MTA0YWNiMTIxYWMyMmYyMDdlMGZjZCJ9"
         }
       ]
@@ -163,15 +163,15 @@
       "statement": "Surface capture files open or position and seed stored volume after ghost-ring restore, while rank zero declares enabled SWMM step, substep, node-volume, conduit-attribution, and node-trace captures before snapshot restore or replay.",
       "evidence": [
         {
-          "resource": "repo://src/triton.h#L2528-L2546",
+          "resource": "repo://src/triton.h#L2556-L2574",
           "version": "repo-lines-v1:sha256:a83ef3edb6093e0683e44aec62713b45469ce877d7de23ad5af52aaa9907a763:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkY2RiY2I1OGI0NGQxYWM4YjA3NDY2OTJkYTZhZjQ5MzY4NTIzZDUwOWMzNjkxM2E3ODNmMzkxZjllZTQyMDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5YTg1Y2VmOWY0YTBlMDk0ZTNmNGQ1ZWViOGZjNmIwODA1YzhhOWI4ZWJiY2Y0ZGRiOGZiMmVjYmViZGI0MjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiZDNlYzg1MjA5NzNmZTVhNTFjMzBlZWFlNmNhYjc1Zjg1YTg5MzYxODY1MzI2OTY2MDgwMDY5ODc5OWJmN2UifQ"
         },
         {
-          "resource": "repo://src/triton.h#L2562-L2589",
+          "resource": "repo://src/triton.h#L2590-L2617",
           "version": "repo-lines-v1:sha256:f054f3976f8b136c3ef49167583b1c12b5ab77bdb188d3d80e5c77a81be877b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxMWE0MThmM2Y4N2JhNDJkOGVjYjMwYjQzZTY4ZGU3ZTY3ZjdmZmYxN2VjZmRlMThjNWFjNWNjZjUxMWIyYzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzYWU2MzJmYmQ3ZjEyZTAzNGY1NGZlNzYwNjNjOWEyY2MwNDJkN2Y3ODcyMmZmZDQwOTFhNjEzMWYyY2FiNTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwOWMwZTg0NzMwZmRjZTYzNDcwNzA3N2IyNjQzYWI0MWExYTg0YzRmYzczOGQyNzhhMTIzNzkwMTA1MTM3N2IifQ"
         },
         {
-          "resource": "repo://src/triton.h#L669-L705",
+          "resource": "repo://src/triton.h#L697-L733",
           "version": "repo-lines-v1:sha256:0d38b7d6eecd0b13115de5255481ffdb6d9a06c9dafb12611d085c089e1ba829:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyYjljZWZmOGRkZWIzMGZiZDIxZTQzZjg1MGZiNjA2ODE4MzQwNTEyOTJiYTVjOTUyN2U1MzNkYjYyYTdhZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExNjcwMTlkY2RiYTk5MGM0YjlmZDZiYWEzODBmNzkyZTI0ODJjZmExY2ZiMWJjYWZiMTMzMzQ4N2I3MjI4ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2NmIzOWRhNDI3MmQ2N2JmZWY0YWMxNjQwZTlhOWQ0YzExNDY3Yjc5ZGFiZDFiMjhlZjljYzZjM2U5MWU0YWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ2ODFhNDVmN2YzZGEzNTdiNzMzYjUxYzU3YTdmMDhmYzY2ZDBmNDQ3YjliYmIwMWVmNTk2YTg0YTY4ZjU2OWQifQ"
         }
       ]
@@ -181,15 +181,15 @@
       "statement": "Interval coupling drains when due, at print boundaries, or at the last step with the default end-drain setting; per-step SWMM captures run only when SWMM steps, after collective exchange.",
       "evidence": [
         {
-          "resource": "repo://src/triton.h#L3162-L3199",
+          "resource": "repo://src/triton.h#L3200-L3237",
           "version": "repo-lines-v1:sha256:4515f3c310901880a0ecb9a6d73bfaa0527106a56afbc274f89f422e95f81b87:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMWY2NTkwYTQ0OTJmMjBmZTU2NmQ2YzA0NzBhNDQ5ZTM5MGU5OTk4MmI1ZGRmZTZhNzU0NDNkNGUxMjFiMDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlOGFjYWFiYzBmZWViNGI1OGE2M2Q4YWQ1Mjk2ZTA0NzBiYTFiMDMzMGJmZjhjM2UyYzc5ZTg3ZDFkYTAzM2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0ZmE2OGVkYThlYTM1NGIzNmE2MDhiMWQ2ODFmMWU5NmIzYjJkMmVjMmE2ZGUxMDNhZGJhMjg5NTY3ZWUwMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3Y2E5NDcyNjYwYzExY2QxOTU0ZWMzOGM1YzIxMzlhNTMwZmYwZmNjZjQ0MmMxNmEzZDQ3Mzc4MWNiMTVlNDUifQ"
         },
         {
-          "resource": "repo://src/triton.h#L3227-L3256",
+          "resource": "repo://src/triton.h#L3265-L3294",
           "version": "repo-lines-v1:sha256:263e63072921aec8498a0fad7ecb1f4c6c300235c50101ea5aa8a569f77f635e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3YjU4YTU5ZWQ1ZWU5YzdkOWIxYjhhODI5NTY4OGNhM2M2ODgwMmRkN2FkYWY3NmZkODdmZmNiN2VlZDk3NmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1NWVhNjMwMmM3YmQyMGMyNjA4ZTNmNDUxOGJmMjNlZDNlYWU4MzM1Yjk5MzEyOWMwODBmMTg5OTZhNTI2NTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwMWUzMDI3NGRkOTdlMzIyM2I0MjhjZDJlZWEyNTg1ZmQwZTVjMzdmZDhhYzdlNjgxODE2MjcxYTE4MzIwY2MifQ"
         },
         {
-          "resource": "repo://src/triton.h#L3395-L3419",
+          "resource": "repo://src/triton.h#L3433-L3457",
           "version": "repo-lines-v1:sha256:f834a258331040fec10fbfabfd46a3a799bab9b9e27959e0fe6c94655c59a313:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwMGExMWQxMTlkOTk1MjU4MzZiOTJiODVjOWY3NTY4OWU2YThhMWRlMjY2NGVlOGI3MDJiMjEzNTlmODFjOWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzYTgyOGFmZWM4N2I0YWZjYjE4MTczOTY4N2JkNmFmYzFiMzJiNWVlODdkNjliMmZjN2NmYTc5MWEyM2UxODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzNjI3YTEyYjZmZTk2YzU3OTdkN2E1YzllOTZkMjEzZjUxNjQyN2VjZjg1MTI5ODcxYjFjNGQ5YjQ3ZTRjYjgifQ"
         }
       ]
@@ -199,33 +199,33 @@
       "statement": "Shutdown writes pending partial-interval capture rows and closes registered captures before final synchronization and timing output; the rank-zero SWMM node path-3, node-volume, and conduit-attribution tails are skipped if no SWMM step is pending.",
       "evidence": [
         {
-          "resource": "repo://src/swmm_triton.h#L3536-L3542",
+          "resource": "repo://src/swmm_triton.h#L3587-L3593",
           "version": "repo-lines-v1:sha256:bb1c56792ad5d75204890fb00d07232295e07b51f66c49de4559008cc0511d52:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmFhNGE0ZGI4NjRjNzgzNjRiMDY0NTVkNzg4MGJkYjk3MGYwOTVhZGU5ODMzYjhmZTBkM2NkNTYxOTExMTMyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTNkMTRhYjBhYTUxZjEzMGYxZTc2ZTIwYmEyMGU0ZDczN2RiMDYyNmU1NjZmOGI1MGE4YjBjOTQwYTE2OTc5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGJjYjgxMmE5MTA5NDI1MTAyOTc2ZDkyMTYyYWE0MmUyNWMzMWE1ZmMyZmUwZThiYjFjMDEwZDZkZTI1MzU1YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTg5YmIyYjk3NmYyM2Y5NGQ2ZDg1OTYyZWFiNjlkMjc3NjNhOGNlNTI0MTFjNTZlZTNjNzQzMmQxZDNhNWNiZCJ9"
         },
         {
-          "resource": "repo://src/swmm_triton.h#L3587-L3593",
+          "resource": "repo://src/swmm_triton.h#L3656-L3662",
           "version": "repo-lines-v1:sha256:3ef45b868d025ae00a4a98f498282bab90d732434f283386c777264602eac75f:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTkwNTVjYmViNWViYjczYjNiMjUwODNhYWZmZGI5ZDk4MDVhM2MzM2Q0MmY4Yzg2NGY2NDY1ZGNlZDcxYzU1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTNkMTRhYjBhYTUxZjEzMGYxZTc2ZTIwYmEyMGU0ZDczN2RiMDYyNmU1NjZmOGI1MGE4YjBjOTQwYTE2OTc5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmM3MmQwYzZkYzc3NWY5YmEwNGI2MmIxZDQ5ZTNhNWJiNDFjMTZjN2FmOWU2ZjJmZGY0NmJiZDljNDJmNTI3YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTM2ZjJkMDkyZmQyZDljYzc3YjI1MGY2MWEzMzhjOTM4ZGQ4ODM0MTExODJlNzQ5YWQwMTkyZGVkZmY0YzAwZiJ9"
         },
         {
-          "resource": "repo://src/swmm_triton.h#L3692-L3698",
+          "resource": "repo://src/swmm_triton.h#L3761-L3767",
           "version": "repo-lines-v1:sha256:59b6660f9f595a45250db71d2c49875bfbff882885b9e78d9f203b57ace12f0a:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU3ZDA2YTlkNTBkNzgwMjA2ZjUwZWY2YTBlNzM3NGQ4NDhmOTUyYWI1YzY2Y2JmZjcwZTkwZTc1ZjcyODA3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTNkMTRhYjBhYTUxZjEzMGYxZTc2ZTIwYmEyMGU0ZDczN2RiMDYyNmU1NjZmOGI1MGE4YjBjOTQwYTE2OTc5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzU4MGNiM2U5NGUwNzk5ZDU2MTJkNTZmZjgwZTBhYzIyNGYzM2FiNDBjMTc2M2IyNWI4YjBkMzRmODEwN2M2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTE5ODViYjk1NThjNmE5MjBmZjgzNTBhZjA4NjUzNGE5OTBhNWEyYjM4ZTg5NjQzZTE3OWVkMTU2MTk1MTU1ZCJ9"
         },
         {
-          "resource": "repo://src/triton.h#L2790-L2835",
+          "resource": "repo://src/triton.h#L2818-L2863",
           "version": "repo-lines-v1:sha256:833692e6cc57b7e5719643e02cadf64d8a80f8b964cff7cb0d466d101b62d6ac:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxYTMxZjcxZWE1Y2U4ZTc3YjYwMDMyNGZjMWExMTJlM2Q0MjMxM2UzZmYxNGNlYjI3MGJjNzE2NzNiNzJiYjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMGVhMzA0MzZhMjUxM2YyMGVjODQ0ZjIzMWQ1Yzk3ODlkZTk1YmNkYTQxMTdiMDEzMzkxMTBkMDRiZjI1YzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIwNTFmY2JlMzc3ZDE0MTY2OGQwMmQ4ZmM3MWYwYzI3ZTZjMzk4OGU2OTllOTI1NjQ5MWJlNzVhNGI0YTZmYjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxYjhhZTAwZmQzZjc4MDg4YjFkZDg5NzQ0YTc4MjJlNjM1M2ZmOTU4YzNlZDZiY2Q5MjQyNmRjNDk5NjQ1ODMifQ"
         }
       ]
     },
     {
       "id": "claim_ba45aa20cfa147318be8e6b95ba8cefd",
-      "statement": "A coupled build validates interval, lag, substep mode, surface-flood booking mode, stock ponding mode, the four SWMM test switches, and substep capture settings even when inp_filename is empty. Ponded-state consistency and stock ponding cannot both be enabled.",
+      "statement": "A coupled build validates interval, lag, substep mode, surface-flood booking, stock ponding, all seven SWMM test switches, and substep capture settings even when inp_filename is empty. Ponded-state consistency and stock ponding cannot both be enabled.",
       "evidence": [
         {
-          "resource": "repo://src/triton.h#L503-L607",
-          "version": "repo-lines-v1:sha256:3d4712fbb600ad40f4cb9869a99606ac320b2899aea45bdf97a12a6eda7431eb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2NGU5YzQzZTY2N2YwNGFkN2U3NmE1NzBiMWM1YjI1YzI0ZTljZjUzODIzOTY4NzQ3NTg0MDA1YThiZWIyMzFiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJhYWEyNDM2NmEzMTljMzRlODI4NTkwYmU5ODQ4ZWUwOGI3OTY4MDQ1YWYyYmE3Yjc5Y2U0ZjhkYjQ0OWIwZjk0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJkNmZiMzkwOTdmNDJjN2YxOTJiZjYyNmNlNDQ0MzNkZDQ3MTY1M2E4YTdhYjg0NGI5ZjMwODFiNjA0NjdmNmI2In0"
+          "resource": "repo://src/triton.h#L518-L635",
+          "version": "repo-lines-v1:sha256:c8c3186e03010c21a1e1d46f8a1157aafb963c547b42869b5f87b38d5e87f186:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2NGU5YzQzZTY2N2YwNGFkN2U3NmE1NzBiMWM1YjI1YzI0ZTljZjUzODIzOTY4NzQ3NTg0MDA1YThiZWIyMzFiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ODkzZjQwZTM3ODFlYjg5NmM4MmQwNDZhMDgwNjdhMTFlMzVjZGYyZjFkZmFmMjZmZWE5MGI4ZGI2Njc2NDEzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0ZmJkMDA5MzE0YmMyNzA4NDE2NzM0YTAyYWU1ZmYzOWExZTQ4YTA1MGJlOTFmNDNiMmZhYTkyMDAyYzYyYmZjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJkNmZiMzkwOTdmNDJjN2YxOTJiZjYyNmNlNDQ0MzNkZDQ3MTY1M2E4YTdhYjg0NGI5ZjMwODFiNjA0NjdmNmI2In0"
         },
         {
-          "resource": "repo://src/triton.h#L636-L653",
+          "resource": "repo://src/triton.h#L664-L681",
           "version": "repo-lines-v1:sha256:f762fb6c47c8b52c831e54df6d7c6b743329b06910e994b070f976fba57dfe0a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlMGQ5M2EwZTQxZDRmMDZkZTA5N2YwN2E4YmExNDc4ODVmMjk1NGE4YjQ2MTNlMTNjODY1NmUzM2IzZTBlNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0YjlhMGIxNmI5OTEwYmFhNWQwYTRkY2FmZjhhNjBjNDI5NjMzYmYyYWUzY2JhY2M4MjAyOTA3NTgwZDEwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1ZDQzMzlhYmM2OTI4ZDAwOTUzZWEyNmEwMGRkM2JmMmJmMmM0ZGM1ZWQzOGE4MjQ5ZjIxMzkxOWE3ZTM0MzIifQ"
         }
       ]
@@ -235,15 +235,15 @@
       "statement": "When SWMM is initialized, the adapter installs coupling-node slots before setting substep mode, surface-flood booking, stock ponding, and the four test switches, and applies those settings before any live step, replay, or snapshot restore.",
       "evidence": [
         {
-          "resource": "repo://src/swmm_triton.h#L2931-L2952",
+          "resource": "repo://src/swmm_triton.h#L2977-L2998",
           "version": "repo-lines-v1:sha256:e696ddfe01e938ec5f0cdad906d75de602dc1c7a2c55248a55ed73d2f49ad4d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5ODVjMTBkYTkxZjE5YWUxNDg5YTliMjMxMjk3NjAwYTgyNDE4YTRiZDkxYWYxNDlmNTdkMjY0YmU3OWVmMmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiYzQ3ZmNkZmUzNmJlMmQ0NTNjNWZlYTk1ZDY4MGZhMGMzY2Q5NThjZjA3NDM2Njk0YjEyOTgyMGRmMTgwOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyMDMwNDhjZDhjOGJkZDFjMzA1NTNlODVjYmYzMzA2MWYyYjRiNjNiZTViNjBiMTkzNWUyYjI3MWE4MzFjODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyODAxYzkxZThiMWVkNjIyNmRhZGJmYWRkNjRkNjU0NDE0YjU3YjZlMTBhY2U5NDEyMzZhNmY2N2VhYzkxMzYifQ"
         },
         {
-          "resource": "repo://src/triton.h#L636-L648",
+          "resource": "repo://src/triton.h#L664-L676",
           "version": "repo-lines-v1:sha256:93307a065967e4c815bafc8f52f80d4e586d2be9ee596d01fd106232d8a26707:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlMGQ5M2EwZTQxZDRmMDZkZTA5N2YwN2E4YmExNDc4ODVmMjk1NGE4YjQ2MTNlMTNjODY1NmUzM2IzZTBlNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExN2UyY2M5NjNmOTcyNmZjMTQ0N2ZiY2FiM2VkZmEzNWZhNTg1MzA3M2EyZjUwMTljZmM1M2JjZTFjMmE1ZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0YjlhMGIxNmI5OTEwYmFhNWQwYTRkY2FmZjhhNjBjNDI5NjMzYmYyYWUzY2JhY2M4MjAyOTA3NTgwZDEwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3MTNkMDBiM2RiYzBlZWZkNmExNWNhYjZiYmE1YTAzMTBkNGVjNzU5MjY4ZDA0YmU3NzgwMDdmYjQzOGM1NzQifQ"
         },
         {
-          "resource": "repo://src/triton.h#L692-L715",
+          "resource": "repo://src/triton.h#L720-L743",
           "version": "repo-lines-v1:sha256:976ad739e5ae7496f3820382fce7174394ef1d2dcbb6cb530142aeec793dcee1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkNjhhMDZlNDNmOThmNGExZDJkMTdmNWYwMzFkM2VlNWQ0ZWEzZjlmZDg5ODkyZjliOGZiZDM1MjkzZDY2Y2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2YjA0NDkxNDY5NzIyZTgzNjNhOTRlNDA0NDUzOGUwMTNhMmEyMTdlMzZiMWU1NjhiYTYwYWNiN2I0YzhmMmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwYmRiNGNhOWQzZjZjYjE4M2ExYjhkYjUxZGE2YWMyYjI4MWI3Yjg3ZDIyYmM4MzU0MGI1YzU1NjhjNmU0OGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzMmE1ODI5NTBmY2ExOTU1ZDBkMjM2ZGQzNzk2YmYwOWNlYWYzOGRkNjdlMDI5M2MyMWYxY2E2MjcyYzk0OTgifQ"
         }
       ]
@@ -253,15 +253,15 @@
       "statement": "Substep capture writes inside the rank-zero SWMM call before depth redistribution and skips writes during replay while the file is closed; separate step captures run after the coupling collectives.",
       "evidence": [
         {
-          "resource": "repo://src/swmm_triton.h#L3514-L3534",
+          "resource": "repo://src/swmm_triton.h#L3565-L3585",
           "version": "repo-lines-v1:sha256:9d82d0bd98079feddf54f60fda1694dbf7638f642ccf51b33e8446e7097b8f67:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMzYxNTk2YzhhNDQ2YmZiZTdjYWM1ZWU5ZDVkNDkyNWZmOTBmYWFiYmU4MjgxMjM4ODI3MjA4ZDFmN2EzYTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzZDE0YWIwYWE1MWYxMzBmMWU3NmUyMGJhMjBlNGQ3MzdkYjA2MjZlNTY2ZjhiNTBhOGIwYzk0MGExNjk3OTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYWZkNmE2MDUwMzJlZjdjMmUxNzE3Y2I0YTQ4YzlhMmU2OWEzMGNhMzI0ODYzNDMwMTg1ZGU3NjBhMzI1NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkZWU5NWM4M2ZjZDAzOTBlNDM0NTNkZWI1MTJhMWQ2NjU5M2FmOTcwYjdjN2I3MzRmYTkzMWY3ODQwMjYyMWUifQ"
         },
         {
-          "resource": "repo://src/triton.h#L3212-L3256",
+          "resource": "repo://src/triton.h#L3250-L3294",
           "version": "repo-lines-v1:sha256:c5d969d40193e69df3969a17885928991c4878c881d693825089d1d8710a08bd:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZmY0ZmQ3YjQ3NmRmMTcyNDUwNTY2ODVhNzI0OTVmYmM0NTk4N2Y3MThhZWMxYjllZjk5Nzg5YTMzMjc2ZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyZTdjMTU5OThmN2ViNjU1ZGU0ZjBmMWI5YzBmMmE0ODdmNzA2YmEyMjhkZGI3NTMwYTAxZDdhZDMyMThjNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwMWUzMDI3NGRkOTdlMzIyM2I0MjhjZDJlZWEyNTg1ZmQwZTVjMzdmZDhhYzdlNjgxODE2MjcxYTE4MzIwY2MifQ"
         },
         {
-          "resource": "repo://src/triton.h#L3380-L3419",
+          "resource": "repo://src/triton.h#L3418-L3457",
           "version": "repo-lines-v1:sha256:8a08e3bc6b93c3b68427e628bf6669c676cff02b8abf0f8e939e663c7a33dd39:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwMmUzNDYwYzNlYjlkMjY3ODYzMmYxNTJiN2M5ZjY3YmY4NjA3NGZjODI3MTYzNzY4ZmNiOWE2Mjc2ZmFlMWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3OTAwNDU0MmQ1OTkyZDllNTVlZWRjNmU0NjZkZjQ4YjMwOTk0Y2Y3NGU3MTlhOWNmOTBjYjgzZDNiMzg5NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzNjI3YTEyYjZmZTk2YzU3OTdkN2E1YzllOTZkMjEzZjUxNjQyN2VjZjg1MTI5ODcxYjFjNGQ5YjQ3ZTRjYjgifQ"
         }
       ]
@@ -271,19 +271,19 @@
       "statement": "With a SWMM input file, exchange-hold capture requires interval 1, lag 0, and no positive checkpoint ID. After ownership is known, all ranks prepare buffers when coupled nodes exist globally, and rank zero opens a fresh capture with the exchange history.",
       "evidence": [
         {
-          "resource": "repo://src/swmm_triton.h#L3107-L3123",
+          "resource": "repo://src/swmm_triton.h#L3158-L3174",
           "version": "repo-lines-v1:sha256:a87dc819eaecf44e7ad05d8f2da84b729e070c49c770eff89ef1d42c381d6139:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxYTFlOGQyZTNiMGMyNGQ1NjkzZTBiY2E4NWI5M2MzMTg0MThiYTMxYjg4YjM5OTUxMDZkZTQ0MjFmZmFjZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyNzAwYWE1ZDBiNmYwY2RjMzQxZGE2MDU1YTI0ZmUyYzQxZWQ0Yjg5Y2Q3MTI2ODIwNjk4NjU0N2MyMDkzZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4ZWExMTNmYjY4YmFmM2E1ZTExZGRlMjM3YzEyZjg4OWRiMTY0NGU5OWMwNGUwMGExMTU0NjkwMTVlOGQ0OTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJiYTMyNTQ1ZTIyYjFhMzc0NmIwOWMzMDNkNGE1ZjY4OGMwYzcxNzFkMTUwODI4MzQ4ZjMyMDZlMjBmMzEwZDUifQ"
         },
         {
-          "resource": "repo://src/swmm_triton.h#L3219-L3234",
+          "resource": "repo://src/swmm_triton.h#L3270-L3285",
           "version": "repo-lines-v1:sha256:5f3cfbc108d2c4106077c7e46b317455e671c4b0dde4784bdb2f13be776dbe7e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1MzMzYWU1YjkyNzQ2OTE5YjYwZjM5MjE2MzA3YTVhMDA3M2RjYzc3NzJiMGVmOTQ3ODUzZjJjOTBmOWIxYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzZDE0YWIwYWE1MWYxMzBmMWU3NmUyMGJhMjBlNGQ3MzdkYjA2MjZlNTY2ZjhiNTBhOGIwYzk0MGExNjk3OTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ4OGIyOTk0MjJiYWFhYTJkMDI1MmE1OWQzMjcyZTFmM2RhMmFmNTc1MDRhNTJhZDI4YTNjMTM3ZWMxN2NmOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI0ODVkYjIwYTIxNjRhNzQyMTEwMjkwMzZhZTMxZjAzYmQ0OTYwMDg5NjA4YTdlYjMzMTdlNmMwNTg1MTJlYTQifQ"
         },
         {
-          "resource": "repo://src/triton.h#L609-L658",
+          "resource": "repo://src/triton.h#L637-L686",
           "version": "repo-lines-v1:sha256:372581d3ad10e028dd6e1efba642c430cdf59c979e037793cb22d986b1a6c854:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhMGQzYmRhOWJmODc4YjBiOWVlODI4OGFmOGM4YTVlMjkyOWVlOThmODFkNWVlY2JiOTQyNjM5ODA1MTg0MzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyOWFjMDhkNmIzNzZiODhjOWUxYWY0YjQ5NTM4OWJlMzJhOGMzMWYzNDM5ZGExMDYxMDcxYzU4MWU0YWE0N2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0YjlhMGIxNmI5OTEwYmFhNWQwYTRkY2FmZjhhNjBjNDI5NjMzYmYyYWUzY2JhY2M4MjAyOTA3NTgwZDEwY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwNzMwODJmOTRhNDZmZGYxYTE5Mzc2NjVmMTBiYzEwYTY4OGEwOWM4MDViZTZkYTc2ZmI0MzczMDA0OTBmNmQifQ"
         },
         {
-          "resource": "repo://src/triton.h#L717-L727",
+          "resource": "repo://src/triton.h#L745-L755",
           "version": "repo-lines-v1:sha256:88a084e9e5b27fd369dc7ec29c61d9ea0a2c58a52d4c6802ae8b43fc3ec19958:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxMjMxYjZiZjQ5Zjg1NzlkMDFhMTY4NWIzMTA0ZWJmZDk4NTAxMzE1YTAzMGE4NDliZTY2YTExMTFhZDYxYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhMzM3MDdiMDNhNTIxZWFmZGZjNmI5Yzk3N2NmN2IwYTgyZDc5NTI4YjMyMmQzZmNhNTM4NmEzOWUxMDY4YzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2NjFiMmJiNjA3MGEwMjM3NGU1ZWQ4MTZkYzMzNjQ5MTliNTQzMDdhNjcyOTViNjc0ZTg2MjQ0N2JlOGExYzYifQ"
         }
       ]
@@ -293,26 +293,50 @@
       "statement": "Rank zero flushes exchange_hold.bin with exchange history before publishing a checkpoint and closes it during SWMM finalization; model destruction frees the local capture device arrays.",
       "evidence": [
         {
-          "resource": "repo://src/swmm_triton.h#L3068-L3076",
+          "resource": "repo://src/swmm_triton.h#L3119-L3127",
           "version": "repo-lines-v1:sha256:73d476504c6195c7cc40581660c651f310fb7a28f8d241b1189020e24e6fbb9c:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjM2YWE3ZTc4ZDk4MjE2YTRiMTYzYWZiZGEzNjZjYWJmZTcwYTgxY2VjMjliYzI5NzViOGQxMDc4Zjk0YjYxOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTNkMTRhYjBhYTUxZjEzMGYxZTc2ZTIwYmEyMGU0ZDczN2RiMDYyNmU1NjZmOGI1MGE4YjBjOTQwYTE2OTc5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDY3MDY0NmUxODJjY2M2M2RmMGRmMTc1NzNlNWZmNWE1ZjhlYzZiM2FiMGQwNGZjNWM3MGQ3NDdiZGEwNDg2ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTE5ODViYjk1NThjNmE5MjBmZjgzNTBhZjA4NjUzNGE5OTBhNWEyYjM4ZTg5NjQzZTE3OWVkMTU2MTk1MTU1ZCJ9"
         },
         {
-          "resource": "repo://src/swmm_triton.h#L3168-L3216",
+          "resource": "repo://src/swmm_triton.h#L3219-L3267",
           "version": "repo-lines-v1:sha256:f46a0dfa2149599c29797dabef4e12a8ad8c42313a1d0e2c43761f69043010f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmZThmMDA3ODNkYWMzYTdlY2E2NzgyNzg3MzhlZjJiNjVlNmRhNTlkN2VmMTIzYWNkYTFjMDE2NmYyZTUwZjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzZDE0YWIwYWE1MWYxMzBmMWU3NmUyMGJhMjBlNGQ3MzdkYjA2MjZlNTY2ZjhiNTBhOGIwYzk0MGExNjk3OTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ4OGIyOTk0MjJiYWFhYTJkMDI1MmE1OWQzMjcyZTFmM2RhMmFmNTc1MDRhNTJhZDI4YTNjMTM3ZWMxN2NmOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjODA3NGFmM2JlMzdhNWE5ZTg5ZGFkMWVjZDlkNWY1Mjc0OTZmMTk5YTdlYjRlYTNhZDhlNTljZmFkOTBjYTMifQ"
         },
         {
-          "resource": "repo://src/triton.h#L2487-L2495",
+          "resource": "repo://src/triton.h#L2515-L2523",
           "version": "repo-lines-v1:sha256:ae10b67c32791daad2f1dea32c07587f95d2a43648d8d0a8936180ff60e0ea3e:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjRlOWM0M2U2NjdmMDRhZDdlNzZhNTcwYjFjNWIyNWMyNGU5Y2Y1MzgyMzk2ODc0NzU4NDAwNWE4YmViMjMxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWEzNDliYmQxYTIxMTA0ZjA1MWUzNGIyYzhhOWU3MGNjN2ZiYjUwYmMxOWE2Nzc4MWYyYTE0MGMzODZkOTQzOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWMyY2I1OTE4NWNmYTYyOWYxYjAyYzVlZjI5ZWIzNGM5NjMzMzA2ZDhmY2NmYmYzOGVjOGM4NDk5OGFlY2ZhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmE5YjYzMTRkNjJhYjM4YzY3NmU4NWE4NTllMjgzNDBjNDFmYmM5NDc1MDA2YWM1OGVhYWQyMDUzZWNiZGM4NyJ9"
         },
         {
-          "resource": "repo://src/triton.h#L2691-L2727",
+          "resource": "repo://src/triton.h#L2719-L2755",
           "version": "repo-lines-v1:sha256:63a17c2baaebbffdf4b57beb8bd5b9b2cf9fcc1aada03fd18996af46af6fd780:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5YzQ1MDUzYWU4ZWY4MjU1MDIzZTA4NzIzMjZlMDQ3MTFkZjVjMDY5YjU4ZDMwNTA4ZGFhZWUyMDg4N2VmOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMzQ5YmJkMWEyMTEwNGYwNTFlMzRiMmM4YTllNzBjYzdmYmI1MGJjMTlhNjc3ODFmMmExNDBjMzg2ZDk0MzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1YzcwZWJhZjkyN2I3NDVlZGQ1MjhkNTZmMTBjNzFmM2U1YjMzYTMyNmQ4M2Q4YjRiNTY3NmI2NGFjNGJlZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ3ZDE3YTk3NjU0ZDUwNWMwZWIwZDhmMWU4ZGFkNGQyZjkwNWU2YTAxNjkyOTNjY2M0NTBlZGZlMmFhNTNhZDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_68c0664c94324564a5abed282e18c59a",
+      "statement": "The relaxed and implicit SWMM ponding repairs each require ponded-state consistency and cannot both be enabled.",
+      "evidence": [
+        {
+          "resource": "repo://src/swmm_triton.h#L810-L819",
+          "version": "repo-lines-v1:sha256:250d734a47f32025693383362ca6884ba4f2708258cb5c367d25972727ab843b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiNzllZTVjMjRhNGJmYzliMDgxY2RhNGFmY2VlZTQyZjQxZWRjN2U3N2Y0YWU5NTY4ZmEzOWRiODRiZmU3NTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhY2U1MDM0NTM2YjJkYmQ4ZjkzMzI5MDExN2MyZDM5N2I0YmU5MTQ2ZmMyNzAzYjIwNzcyZDY1MDEyNWMyMDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5MzczMmQ3ZGNlNjZjNWNmNWViZDcwNDE3YTVjMjhmNjUxYjdjMTJkMjA4MWU5NDliZmM4NDgzYmQ0NDM0M2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRhOTIxOWZkNTlkYTVkMDIxYjljOWU5NmJkYTY3NmU3YWJjNDc0MDZlZGJjNDM4YTFmOWM0NjFlOGFmMzE5YzIifQ"
+        },
+        {
+          "resource": "repo://src/triton.h#L599-L607",
+          "version": "repo-lines-v1:sha256:04f61a5f61943a9e645822221e236c832f87484724df06a1ecd0e31c25a7bb44:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDAwZGVhNGU2MTdjNjNkMzYwNzExNzA3YjI1NDFkYTk0ZDg5MzU1M2ZjZTUxYWI4MTAyZGRiYTJhMDkwNTVhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWI2MmY2MGQ4NTkwYTU3OWNmNDZmOGQ2NzM3OGM0YzU3MmI5NjJjZWNjZGI5MGM3YTVmN2I0MmI5NjA3ODJhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODI3MjFjYjk3ZWNjNDU3YTM1NjQ1MmFjODk0ZjEwMTNhOTc5MjdiNmRhYWVlNjA5ZTFkNDY3NDIzNzllNDYzNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjE1NmEyYjc2OTczZjU5M2VjY2FjNTlhODk3ZjFjYzEwNjUxMjg4MTU1NTY5MTYxMWZjYjI4NTliYWU4M2U2MCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b5db93259af549468e4da6fcb0bf5081",
+      "statement": "Startup validates test_print_step_shared in both build variants, rejecting values outside 0 and 1 and rejecting 1 with a fixed timestep.",
+      "evidence": [
+        {
+          "resource": "repo://src/triton.h#L502-L518",
+          "version": "repo-lines-v1:sha256:d864ee4d7ad94ba782369e6855bec9772f4cccfd87ca14648332edb726e51883:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmM2YyNTJhNDFlYTc1NmFjNTAzZGQ3NDE3NDgxYjExZTY1YzMwZjAyYjE3ZGU2YzQ4ZDgzYzFiMGJlMzc4ZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0ZTljNDNlNjY3ZjA0YWQ3ZTc2YTU3MGIxYzViMjVjMjRlOWNmNTM4MjM5Njg3NDc1ODQwMDVhOGJlYjIzMWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwOWVlNGRmODM2ZjlhMDIwMTU3OTRmZmE2NzlmZTVkMDNiNTFiODBmYjJlOTc4YWI5NWE5ZDUyMzU0M2RjODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzYmEyNDUwMjRjZmMwOGQ1MWEzYzI5ZTAxZGRlOTFkMzZjYzNkZmMyODczMjRjOWQ5ZjZiZWMwMWQ3OTExYWMifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-21T05:00:50.446Z"
+    "at": "2026-12-26T06:46:26.425Z"
   }
 }

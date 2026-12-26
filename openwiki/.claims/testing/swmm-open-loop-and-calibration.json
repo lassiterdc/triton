@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5453659f2cde91199bd3d00a5ff0f55da0c1c1e60ce91c6c14a4e7ea3837e716",
+  "pageVersion": "sha256:3fbcf2dfef6bde164093a74c16e5b59865012c80885962757453f5427dd53392",
   "claims": [
     {
       "id": "claim_c9001eabc4a549f2be4f403809c779ea",
@@ -11,19 +11,19 @@
           "version": "repo-lines-v1:sha256:e001dca66b922289eb41f7e3f43d3f096a6f79a71170079e32598b1258e03524:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5MWNkZTc1OGRiMjUyY2MwZDljN2FiYTY0ZmY5MDUzOTJjOWQyNTk2NGZhZWZjOGJkZGY1ODJiN2ZjYmEzYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwZmRhNzliYzk0M2UxODk0M2M2YjcxOGE4YTQzMmFkZDQ1ODhiNzc4YjVhMGRkNTI1NWZlMDdmODIxYmYxNTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L1023-L1035",
+          "resource": "repo://test/openloop/openloop_driver.c#L1071-L1083",
           "version": "repo-lines-v1:sha256:85f3bcd96a6beb71c413aa8d7ae7fbd3f3bc7b16238049242d1a3a67be809190:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExZjY2YTkzZGU5MDk5ZjlkNDNjN2MyZDJjYWQyNjc3ZGYwNzNjMjJjMTE0NWQ2NTU4ZGRjNDc4OGNmN2VmYWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjJjNDJjZDE5YzZkMDNkODA4YzQ1MjcyMDU1MjgyNWI3ZWExYzViNDkxYjIxODUxMWNhYzc0MTVjZjlkOWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzMDBlYmY4NjgxZjUzOTNjNWQ2NjIxZGJjODc3MGQwYTFlNGEyMTc3NTU5ZWQ4MDMyMzc4ZDAxNzNkZDkyZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkZjAxYjg4ZDBmYWFiZTQxMzFmOGM3YWMwODAxYzIwNDQzOGQ3NWZmOTZkNjFkM2MzZmI3NGY3ODk2NzdjZDUifQ"
         },
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L1065-L1077",
+          "resource": "repo://test/openloop/openloop_driver.c#L1113-L1125",
           "version": "repo-lines-v1:sha256:8e778c5fefa4adadacc1d9df6f1aa5641884ded1f1e133bcc8e845902aa207c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5NDg5NDU1ZDM5MThlN2UyMmM3ZTMyZmY1ZDhhMTkzYzZjNmI4NmZiNTYzZTU5ZmRmMTU5MWQ4NjM2NDZmYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2YzhiOGIxZTQ1OGM3NTZlODA0MWUzYmMwNjk0Y2NkOGU1NjMyZTJjZDhlMDg2NjRlZTlhMWIwYjY3ZjU3MWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1ODA4ZmViMzYzYzU4YzdlYTAyNGU0YTIxNjc2ZjFmY2E2YWMwNDVmYzJmY2JhMTM1NWY2MmJkZWU0ZTgxODAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3YThmMGZmZmJlNmM0Y2NjYzkyMDBmNWFhNzRjMzNiOWQxNDMxNjBlZjQ3Mzc3ZWZjOTZmMWQzMzc3YTI2YjUifQ"
         },
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L902-L946",
+          "resource": "repo://test/openloop/openloop_driver.c#L944-L988",
           "version": "repo-lines-v1:sha256:b1c8a01ea103c8efb001727a44ad5e85e5ee7e995eeef0e6a6d1385b8be0cb48:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4MTY1ZWQ0MGFlNjRmMzA2YzdhOTIzYjQzMDRlZTM0YjQ3YjBiNjQwY2JiYTY0OWM5NTcyODU4MDg5ZDA4NmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2ZTM3NGMwOWU3ZjdjZjg0ZGQ1MjgwZDVkMDRkN2M2ZTk3MDFlNTk3NjZlZWJlMGFkYjIyZDdlZDY5OGZiZTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjZjJkYTAxMTY5MDJmNTRmMTNlZmJlZjg2MTdlZTgzMjJhZDY3ODAyODdlODQ3YTAyNjBiNjQwZjA0MjI0NWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkNmMxNDdmOWQ0MmM2ZGU0M2UwMDM4OTk3MTY1ZmQ4OTg4Y2M2MDI3NDAzMzM4N2IyYTI5MjE2NjZiMWVhM2IifQ"
         },
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L966-L989",
+          "resource": "repo://test/openloop/openloop_driver.c#L1014-L1037",
           "version": "repo-lines-v1:sha256:66ae0ecfcecd9f46be1872fd3e5eeb55f9e0fb4533025c9beec149701c8df233:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxNWJkNzIwMGIwYWMxNmRhOTk5NjIwMWI1Y2Q5NDEyZWVjMzJmZDU3NDJjYzExNzBmNjMzODFmNjEwY2NmZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzMGExYzc1Zjk2YzQxOWU5MTc5OWJjYjFmMGVhNjA1MjU0ZjZkZTAyN2IxNGNiYjgyMTA0ZTVjMDhhMGMxNGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzZmQ4YjRmYzFmNTM2MGJjMzYwZDY2ZmI4YTg3YTc4ZDVkNTYxMTM4NzIxMTJiOWU2OTQ5YzBmNjBkMDVmZjgifQ"
         }
       ]
@@ -33,11 +33,11 @@
       "statement": "The driver can split a recorded duration into N equal calls at unchanged rate and stage independently of the engine's replay sub-step flag; substep4 is N=4, ponding selects stock eligibility, and zeroexch removes imposed exchange. F3 checks integration and clock landing against synthetic fixtures rather than coupled histories.",
       "evidence": [
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L1053-L1094",
+          "resource": "repo://test/openloop/openloop_driver.c#L1101-L1142",
           "version": "repo-lines-v1:sha256:9785bbf73bac6dc267fc48229beae42ce00d3f1fd837799916084b1c6485bc46:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxZGU4MTlkYjg5ZmE2NmYyMTM4NTEyYzJiY2Q4ZmZhOGY5NThhMWNiYjhlNGNmOWRhZjc2NTUxZWRjMTY4ZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwMjU2MDcxMDJmNjE2ZjRkZjBjOTA0ZmFlMTIxZWYzZjgxZDllY2YwNDE2MDc2OWM4NzM1ZjA2YmJkMmNhNzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiYTA1M2Y5ZjVhOTExZDlmYjk5ODNiNGRkZGFmMzZhZWM1ZDE5YWRjNzBiMGI0NzgwM2ZkYzljYmY4YzMzNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3NGZmNTNkMTBiMjg1ZmI0NDY2OWZiOTRiMmM1YzhmZWE2MGUzZjdkOTU1ZmExZmRhMjRkNDJjMGQwOGVkZTMifQ"
         },
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L889-L946",
+          "resource": "repo://test/openloop/openloop_driver.c#L931-L988",
           "version": "repo-lines-v1:sha256:7c308f22903e9c2ca865cb7754cea0fef682969c75e5366c58b07789e8b06e8b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1ZmU5YWZjNTIzOGQ3YzZlMTM4MDM0NGJiNTMxNDExMmEwYjAwZGNlNjQzODc1NzY5ZjliZDlmNzM2MmI3NjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2ZTM3NGMwOWU3ZjdjZjg0ZGQ1MjgwZDVkMDRkN2M2ZTk3MDFlNTk3NjZlZWJlMGFkYjIyZDdlZDY5OGZiZTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmZWVhY2M5N2E2MWY1ZmQxZDlkOWE2MmM1ZWYwZjcyM2VmY2EyYzhiNDM1MDVkYjAxNjc5NmYwODZlYTUzZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkNmMxNDdmOWQ0MmM2ZGU0M2UwMDM4OTk3MTY1ZmQ4OTg4Y2M2MDI3NDAzMzM4N2IyYTI5MjE2NjZiMWVhM2IifQ"
         },
         {
@@ -52,15 +52,19 @@
     },
     {
       "id": "claim_4156dfa195df4448993833abaa2dc839",
-      "statement": "Open-loop DSP emits one record per completed exchange record even if split into multiple calls; DNV2 sums eleven volume terms and three branch counts by print interval and flushes a pending tail. The standalone F5 oracle uses a synthetic reference and challenges the comparison with corrupt records and sidecars.",
+      "statement": "Open-loop DSP emits one record per completed exchange record even when split into multiple calls; node-volume capture sums eleven volume terms and three branch counts by print interval and flushes a pending tail. F5 checks DSP and DNV2 with a synthetic reference and rejection controls.",
       "evidence": [
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L1065-L1102",
+          "resource": "repo://test/openloop/openloop_driver.c#L1113-L1150",
           "version": "repo-lines-v1:sha256:f200d97eb6488f9dc96f5be8899bc1dc0325ddbe400349219945f699b057f5de:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5NDg5NDU1ZDM5MThlN2UyMmM3ZTMyZmY1ZDhhMTkzYzZjNmI4NmZiNTYzZTU5ZmRmMTU5MWQ4NjM2NDZmYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhNDM5OTEyYWYzNWVmMGViNWNlZjZhNTlkNDY4MjNlYjZmMmZjNWZkNWM1OWRiYmM5Yzc1NGJhNDQxYjEwYTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY1ODA4ZmViMzYzYzU4YzdlYTAyNGU0YTIxNjc2ZjFmY2E2YWMwNDVmYzJmY2JhMTM1NWY2MmJkZWU0ZTgxODAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1MjU1NjExNzdlNTJjNDBkYjQ5NGE2ODY1ZTc2YTJjOTEwMjczMTE2MGRiZTljMjA1YWY0YzE1YWZiODE0YWUifQ"
         },
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L513-L547",
-          "version": "repo-lines-v1:sha256:ae421ce581c6109f86d661ee257d569c242edf55e3372e2f5d5b3333ded9b049:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1NzhlZjkwY2FkOTRhNzE5NGViOTUzYmFmZjA5YjNlYjQzMjlhYjE4NzRmNTBmM2NlOWUyYTZkZTE4ZTMzYzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkOGYzYzVjYmZjNGEwMGUwZjRjZmRkMGViZjg1OTY3MzM2YWM2MzhiZTQ2MTEyNjgyZjc4YWY4ZDRmNmU1ZTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkMmQ0MjNkOGNjMWJkY2IwODUxNDk1NmRiNTRkYWEzYmMzZDI2OGY5ZjJkYWZmYmU0ODE4ODZiNmI4ZjgwYjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0ZTA1ODRlODE3NTM1Yjk3ODk1OWRhNThjOGM4NjkyMDY0MmJhMzg1MTUzYWYwYzMyZDU4MDk5YjJhOTQwY2EifQ"
+          "resource": "repo://test/openloop/openloop_driver.c#L291-L328",
+          "version": "repo-lines-v1:sha256:2178bf7b5bf644221de103c63e301f95f637136d1787e060377b89008cd08403:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NmQ4Nzc0NDFlODdiZjBjMjUxZDg3M2MwODBjNzdiN2U1NmYwMTI5NmNjM2U4MjgwZjQ2NDRmZDI2MWVhMTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4OGQ0NzllMjk3ODQxYWUxOTRlMGZkZmJmYzM2OWU5NjJjMDljM2UxYzVkNDVmOWM0NjZkNjM1ODY3ZTJlMjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzNjZhNTEyZmQ0MzE1Y2E3ZmY3YWIxNjdiNTY0MzE0MTc5NjhmZTA0MjBhNWZlMWFmOWNhMzRhZjkxZTZhYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlMTkyNTc0NmQ3OTMxNmQwMTczZTI3ZGM1NzQ4M2ViMjM4YmExNDJlNTM5OTNkODNjZWM4MmQyMmMyMGQ5NDQifQ"
+        },
+        {
+          "resource": "repo://test/openloop/openloop_driver.c#L544-L586",
+          "version": "repo-lines-v1:sha256:237ad7e047449c1a4699a0bbccf3415b2b8196ddb36c4f095eb231aed0f2a40b:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1NzhlZjkwY2FkOTRhNzE5NGViOTUzYmFmZjA5YjNlYjQzMjlhYjE4NzRmNTBmM2NlOWUyYTZkZTE4ZTMzYzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkMmQ0MjNkOGNjMWJkY2IwODUxNDk1NmRiNTRkYWEzYmMzZDI2OGY5ZjJkYWZmYmU0ODE4ODZiNmI4ZjgwYjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiZGQ4YzBmZjFmNmQxZDRjMDZlYmY0NzM5ZWY2MWIxNDkzYTBhNzdmMTJmY2UwOTRhN2QzM2U5NTZmMmQwYzIifQ"
         },
         {
           "resource": "repo://test/test_review_f5_openloop_capture.py#L11-L41",
@@ -179,7 +183,7 @@
           "version": "repo-lines-v1:sha256:e001dca66b922289eb41f7e3f43d3f096a6f79a71170079e32598b1258e03524:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5MWNkZTc1OGRiMjUyY2MwZDljN2FiYTY0ZmY5MDUzOTJjOWQyNTk2NGZhZWZjOGJkZGY1ODJiN2ZjYmEzYmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwZmRhNzliYzk0M2UxODk0M2M2YjcxOGE4YTQzMmFkZDQ1ODhiNzc4YjVhMGRkNTI1NWZlMDdmODIxYmYxNTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L1053-L1087",
+          "resource": "repo://test/openloop/openloop_driver.c#L1101-L1135",
           "version": "repo-lines-v1:sha256:97fc2a488957d54373643afdd48a11f8a2a1f3f13b0da04f0c725207a97ffb7d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxZGU4MTlkYjg5ZmE2NmYyMTM4NTEyYzJiY2Q4ZmZhOGY5NThhMWNiYjhlNGNmOWRhZjc2NTUxZWRjMTY4ZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiNTc4YjY0YWJkNDNmMmE5MGVmMjljZTM5ZmExNjljODlmZDYyNmY5YWMwMWVhMjAwMmI5NTBjOTlkNTIxNDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiYTA1M2Y5ZjVhOTExZDlmYjk5ODNiNGRkZGFmMzZhZWM1ZDE5YWRjNzBiMGI0NzgwM2ZkYzljYmY4YzMzNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ1OTU4NzgwOTk2NDQxZDg0MTE1NThmOWM3NTc3ZmQzMDUyYzYyM2RmMDU3MzI5MTNhZDY2NDRhN2VjZmJiZjkifQ"
         }
       ]
@@ -189,16 +193,12 @@
       "statement": "Exclusive open-loop order options permute signed exchange volumes within each print window, including the tail, without moving durations or stage positions; M5/M6 checks the resulting rates and directional totals on mixed-duration fixtures.",
       "evidence": [
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L1002-L1058",
+          "resource": "repo://test/openloop/openloop_driver.c#L1050-L1106",
           "version": "repo-lines-v1:sha256:f5fe5ddabea0e9e84ba17e8f61d66db997fff0708aae1c31157f11fb3bc5e5e2:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmNjU1YWNiZTgyODgxZDkzMDA1Y2Y1NDA4NTAwODgwZjE1ODRmZDBlNzRkNDE3MzgyM2JmMjI2NGMzMDhhYjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmYTIyODEyZmI4NGUxMTY5MTRmOTY4NTQzNGZkYTlkODQxZDgzMGQ5N2NmNjA1NzQ4MDQ2NTAzOTJhYWI0ZDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYxNjQxMzhkYTY3NzVlYjhiOTdkOGEzN2JkODg3ZDkyYmU1MWRhNTMzNWEyMjBiYWNmNDIzZGM4NDdkNWIxNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlYTdmMjJlNjUwNGVlMTg1MzFjMDZhYzIzMzU4Y2IzY2ZjOTA4Yjk1MzFmYjRiZDk1M2M4ZWQ0ZmViMTNjMDQifQ"
         },
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L785-L820",
-          "version": "repo-lines-v1:sha256:6e7e418186cb302b2bdd6177cb78114a12af546db2b078dd6f3882a069d47f72:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MGU5N2NhMzU1ZDgwZjI4MzBmZTZlOWQ4ZjA0YjViYTNlYTk5ZGZmODZjNzg5NWQzNDJlMDg1YzU4NDczZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5NDgxYzU1OGVkZjg0ZTE5OTdkNjBiNmE2NjVmMzg4OTcxMjA5YTg5OTE1ZGZhOWU3ZjQ3MDZjOGQxZmVkM2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiMzUyYTExZmJhMmE2NTAwNjhlMDRmZmE5NDUwZTI2ZTBhYmNmNjE0MWY0YmY4MzkzMGY3Mjk1ZDNmODQzY2YifQ"
-        },
-        {
-          "resource": "repo://test/openloop/openloop_driver.c#L851-L899",
-          "version": "repo-lines-v1:sha256:307a3c85c08d8ea7f82f5a5ff620c1d76066c1684724da53cb813b2b517e71b5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjYzU5ZDFkZjQ0NjhjZTc1MzQ5YTJmZTZiNmMyMjU4YTI5ZmM5OGQyNDhhZWVmMmE5Y2RiOWJjYjI3NGQwMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjYWRmMGE2MzUyZDU4ZjdkM2Y0YzA4YjQ3ZjBmNTAxY2I5MGQ0NjE3OWNlZTcyNDcwYzViZmQxM2I4Njk2NDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjYWQ5OTg1NzBhYjVjYTM3OTk1ZTM1YmQ0ZmJlMGE1NzRhODhlZjBhMjZkNjk2NWI3OTgzNzczMWY5Yzc2YzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5OTQ4OGViZDdlN2IyMDg3NjM3MWZkZGM3NzAzODllZGRmYzNmNzM0NjI5ZTk1MDYwNjlhYzBkNzQ3ZTE3NzQifQ"
+          "resource": "repo://test/openloop/openloop_driver.c#L814-L858",
+          "version": "repo-lines-v1:sha256:fd113b51fcc9874f6f499d8e4fd1b223fbff526b1e638f5e3cd6fce6e13ca387:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlNmU5NDUwMTE5MTU2OTExODM0YTU3Y2YzOWI2ODNhOGZjMzkzOGMzMmJiYjdhNGM4Y2E3MWZhOTY4YTY5YjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzMGYzMGRkNmY1MzM0M2YzNTUzNzFmYTUyMzg4ZjZiMjYwZGY5NDhhN2YxODY4YjdkZTgwYTQ5MmIwNjkwOTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiMzUyYTExZmJhMmE2NTAwNjhlMDRmZmE5NDUwZTI2ZTBhYmNmNjE0MWY0YmY4MzkzMGY3Mjk1ZDNmODQzY2YifQ"
         },
         {
           "resource": "repo://test/test_review_m5_m6_openloop.py#L16-L45",
@@ -208,55 +208,109 @@
     },
     {
       "id": "claim_72d4bcbb844941abbc528c24bd98ffd3",
-      "statement": "The always-written DEA1 capture stores applied rates per advancing call and separate into-sewer and to-surface volume totals per DNV2 window, in exchange-slot order without a separate name list.",
+      "statement": "The always-written DEA1 capture stores applied rates per advancing call and separate into-sewer and to-surface volume totals per node-volume window, in exchange-slot order without a separate name list; the header counts are finalized at close.",
       "evidence": [
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L101-L112",
-          "version": "repo-lines-v1:sha256:90e579a832fb66331ca03a158f7e31806ab2de6a90be0cf1de06524891b2b546:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyYTE0YjM2OWNkYmEzYjY0NTJiZDM2NTJiMDhhN2E4NTY1MWNhZjA1NmJkYTQ0MDU4NDFhYWRkZTQ3NTJhNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyOTdhNGI2MWQzYjZmNjNhZjEyN2M5ZDRhYjE5YmI5NDI1OWRlZjgzMzIwNjI4ODUzYzllY2Y1OWY4ZDAzZTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4NTY0YTExZmM3NmFjODhhNDQ5YzBhZGMwNzNlMmIzYzBmZGM3MjhmOWVmZWY4ZWU5Mjk1MTQwYTJiYjFjMzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzMTczZWRkZjM5YTBkYTJlZTk3NzY4Y2Q5YmRjODQzNWVlZTc3YmYxZDNkOGRlMGI2NjI5NTRiZGI2NTNjMTcifQ"
+          "resource": "repo://test/openloop/openloop_driver.c#L1008-L1012",
+          "version": "repo-lines-v1:sha256:d5332affec4801026105f4ed0880108809010aaa01e3109541221ef90f1f5a40:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWJjNzBmMjczZDNlNDlmNTVjOTE4YjM2MGRkMzM4MTkxNDEwNzliMTUzN2YzYTE2ZjBlNGUzNTg0ZTE2NTBhMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUzZjU1ZjA5YTgzY2FhZjQzNGYwZTVhODIwNzlkMTVlMjFjOGU2NzhjYWQ5ZmQ0MTAxZjU1YjIzY2JjNGVhZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjRhMGQyNmEwYmVjZDNlMjhjYTc4NmIyMTE2NTEwMzE5MjQ3Y2Y4MDFhZDRiZjI5M2Q3M2M5MWM1MDM0OTZmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGIzY2M3ZGUzOGE1NDI3MTVlNTA0YWIyMmZmMTljNjI2MWIyYjI1Njg0N2E3N2YwM2RiYjAwYjNjNDhlYTk5YiJ9"
         },
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L1077-L1084",
+          "resource": "repo://test/openloop/openloop_driver.c#L1125-L1132",
           "version": "repo-lines-v1:sha256:2fd2f2a73cd5b60e7c13fd35eb187b63a72fc9827d311fe3a93ff2293b859f46:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZjOGI4YjFlNDU4Yzc1NmU4MDQxZTNiYzA2OTRjY2Q4ZTU2MzJlMmNkOGUwODY2NGVlOWExYjBiNjdmNTcxZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjI4NGI5OWVlM2E1OGM0YTIyNzk3NTU1Y2ZhZWMzNmRhZDNmMjJlNzE2M2Y1MzQ2OTU5OWZhN2E3M2VmN2Q2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWY3NmNiZWM5ZGU3ZjQ5MWM1NWJjYTM4ZjRhYTA1MWU3MDM4Y2Q2MjU5NWFlNzMwMGZlYmI1YzA4MmZhZTZjMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmM3NWY3YzZiOWJlM2E0MjhmODFjNTVlMmU1NzdhMDI4ZTk0YjgxNDY3YmE3YzQ3YWEwZDc4OGI4ZmJiNWRmYSJ9"
         },
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L450-L476",
-          "version": "repo-lines-v1:sha256:4424df8189d5950fb2a89b3635f0ba832f93852bfc24fc9e10227437a125d2b2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiNzNlNThiNjc4NmQyOTRkODc4OWU4ZGFiNWZiODZhOGJmZDRiZjljYmQyMDkwNTIwMTZkZDU4OTUwNjliMWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjNGIwYzljMWYwODY3NzNlYzU2YzFjNmVmNTBiNzUyMDIxMGFmMjI4OGExZjBkZDI1ZGVmNTU4NDczZWIwN2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE2MTg2ZmJkZGEzYWIyNjc3MTNhMzQ5Yzc0MWJkOTAxNjk4YjZmMzVhNDZkNDM2YmQxOTA2YWUzNzE0ZDBkNjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4YzY2NmU3NWU4OWM1NmIxNzdjNzdjNTMyNTU1YmUwNWRiYjUwODllMzk4MTJjYWI5YjM1M2Q5MmQzOTYzMjkifQ"
+          "resource": "repo://test/openloop/openloop_driver.c#L473-L542",
+          "version": "repo-lines-v1:sha256:ca86981b46adb01aba7740499cb57ec434a453d4ec98013719141ad6466309c5:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhNDZhN2Y1ZmZiODI4MzdlZWQ5MTA5NTZiMThlYjk0OTJhNjM0YjFkMjkwMzllODVkMjljN2U0ODc0NmZmYjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgwNzU4MmI5NjNkYzQwZWU2MmYxODdiNDdiMWJjZWQ1Y2NhY2YzYTcxNWVjOWI4OTBkMzc2ZjE5MmQ1NDU5NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlZDdjMGViZDAyNDEzZTUyYmJkZDMxMGY2MTFhYWI2NDE1MmVlYjBkMjA4M2NhMGU4YjRkMjMzMGJlZmM3ZjcifQ"
         },
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L516-L525",
-          "version": "repo-lines-v1:sha256:62e881aa656a98cd0b544d535cc1bb8f5197040a0326db92e6c17d15b4a0c426:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjNjVkYjM5ODM1ZWRiZDgyZDZkYTQwODVlZTU3Njc2NDI3MDYxNDcxY2U2NDFhYWUyZGFkMmM2NGViYjFlZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ZjY0ZGFhOGFjMjAwMzE3OTBjYmYyMThlMzg0OTU2Y2E1MzI4ODRkMjY5MDdjZjA4MDgzNTk2ZWI1MzgzZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyZGNjM2E5ZWU5ZmI4ODcwNjRkNmE2OTgwNTAxYmEyNmI0ZDVjYmE3Yjg3YTdjYTg2ODE5OWNkM2M3MDUyMTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzMmI0Njc2MDYwZjUxOTk4MzQ2ZmU1Mjc5NjE4YmRiODU0OTYwMmYwZTRkOTAxZTNiMDNlMzU0MGExMTkzMjAifQ"
+          "resource": "repo://test/openloop/openloop_driver.c#L559-L585",
+          "version": "repo-lines-v1:sha256:89262a70f11f52603a2b8c2652e9236a44dd7b1f2245e07c72bb33004198e0bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5NmQ0ZWJhMDIzOWFmMjYyNThiNTE5ZmM5ODM4OTJjNDkzZGNjZGFhMWVkMDE0MmM5OTBjNDA5ZTQ2OWJkYjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkOGYzYzVjYmZjNGEwMGUwZjRjZmRkMGViZjg1OTY3MzM2YWM2MzhiZTQ2MTEyNjgyZjc4YWY4ZDRmNmU1ZTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjYTdkMmUzZGEyZGEyMDI1YWViMWUyMjhiYTlhMmFmYmZjZmEyZjViNGNjODE2M2EzMTE0YjBkMDQwNjE3MjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0ZTA1ODRlODE3NTM1Yjk3ODk1OWRhNThjOGM4NjkyMDY0MmJhMzg1MTUzYWYwYzMyZDU4MDk5YjJhOTQwY2EifQ"
         },
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L960-L964",
-          "version": "repo-lines-v1:sha256:3e0d4d7fea667d303782c757a9cae88b62a61d722f896db4e3659eba557623db:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWJjNzBmMjczZDNlNDlmNTVjOTE4YjM2MGRkMzM4MTkxNDEwNzliMTUzN2YzYTE2ZjBlNGUzNTg0ZTE2NTBhMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUzZjU1ZjA5YTgzY2FhZjQzNGYwZTVhODIwNzlkMTVlMjFjOGU2NzhjYWQ5ZmQ0MTAxZjU1YjIzY2JjNGVhZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjRhMGQyNmEwYmVjZDNlMjhjYTc4NmIyMTE2NTEwMzE5MjQ3Y2Y4MDFhZDRiZjI5M2Q3M2M5MWM1MDM0OTZmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGIzY2M3ZGUzOGE1NDI3MTVlNTA0YWIyMmZmMTljNjI2MWIyYjI1Njg0N2E3N2YwM2RiYjAwYjNjNDhlYTk5YiJ9"
+          "resource": "repo://test/openloop/openloop_driver.c#L960-L982",
+          "version": "repo-lines-v1:sha256:e4c34ebc30675554d1e4c898963902da6a6b96be6c14f7520afaf4cfa5c4d5bb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyZjdhYmUxODJhOTc0MzA3ZDhlMzZlZmUxZGMxYTNkMGQ1NTBiYzExOWYxYmM4NjZhMmYzOGUxMzVjZDRhNzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4ZTRkNWEwZWE2ODI0Y2RkY2Q1Y2RjODhlYjkyNDAzZWQ4ODIzYTk4M2YxMjMyMjRjMWMxZGViMzRlNjAzMTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRmMGVjNWQwNTM2YzIyOTIxOWNmZWNiYzgyOWFiODk4N2E3NTc0ZTM4NWVjYjY3OTYwYTJmYmZiNTc3ZGEyNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2MGJkNDBlZWVlMDQzY2M1NTQzYjI2ZmIwOGQ2YWQ1YmJkMjVhNjEwMDcyNTk3MWRjNjZmMTFiNzk4NTBkMWMifQ"
         }
       ]
     },
     {
       "id": "claim_644b00309d754faa8c6f5f323ab71601",
-      "statement": "Optional DNT1 records selected non-outfall nodes per engine routing step, while optional DCA1 records conduit snapshots and attribution on the DNV2 interval cadence; each has its own object-name sidecar.",
+      "statement": "Optional DNT1 records selected non-outfall nodes per engine routing step, while optional DCA1 records conduit snapshots and attribution on the node-volume interval cadence regardless of format; each has its own object-name sidecar.",
       "evidence": [
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L339-L375",
-          "version": "repo-lines-v1:sha256:c9b592572ec9c38a78181b0155e10ba451c1b9a1896a8e8844ac75991583399b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4NWU0MDNmN2RkZDEyZGE5ODg5ZjMwZTUxNDY0MzZkMDg1ZmE2NDUwMjZjOGJjOTdiNjg1Zjg2NDY4ZTI1ZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiNWM3YmZmNTkyNGY1NTU4YjUwMmVhYmIzNTMwYzIzZmJjMmE1ZWQyNmU4YjkzMWJlMWVlMGJlMDk5ZGYzZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyYmZiZGVlMTkwZmIxMmRmMjQwZmE3ZGEwNzY2NDhiNzZjZjcwOGZkNDViOGUyN2RjZTE1Yzk0ZWFjYzk4MGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5NDBhMjI4ODU1MTk3YzJiNThjOTZlM2M3Yjc1OGZkNDcwNDBiN2Y4Y2JjZDM4ZDg4OWRiNTVlNGQ0YWFiZmEifQ"
+          "resource": "repo://test/openloop/openloop_driver.c#L1125-L1131",
+          "version": "repo-lines-v1:sha256:5afe66ff57751f280309df3b88622677c0fabae995253db85b0224fbec5b3f28:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZjOGI4YjFlNDU4Yzc1NmU4MDQxZTNiYzA2OTRjY2Q4ZTU2MzJlMmNkOGUwODY2NGVlOWExYjBiNjdmNTcxZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGY5MDk1NWJhOTYyMmVmNGJlMGI4NjM2MDVmM2Q5MjZhMjJmMWIwZmEyMjdkNTgyYmU5MzQ1MzEwM2VjMTY4MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWY3NmNiZWM5ZGU3ZjQ5MWM1NWJjYTM4ZjRhYTA1MWU3MDM4Y2Q2MjU5NWFlNzMwMGZlYmI1YzA4MmZhZTZjMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmY5MzBkNWUyZThhMWM2NTZiMDBiMmZkOTI0ZWEyNTJlOWYwNjkwZmUzMzhhZGI2ZWJlMmFlZTQ2ZDRkZmVmZiJ9"
         },
         {
           "resource": "repo://test/openloop/openloop_driver.c#L399-L425",
-          "version": "repo-lines-v1:sha256:a39ba9ca3a114bbfb0ff39db9c50015567569760e4cd2c21d372c3260efd8fe4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyNmExNjE4NGM4NDM4NjVlNDViM2Y1ZTc5Y2JjM2ViNzAxOTk5ZjJjM2I4NDMyYzRmY2U3YzVhNjc1YzQ3YmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlYmQzYTQ5ZTczYmY5MGNhM2JlN2YzZTY5YjRmZDdmNzljMDIwMzVjYWNiZjI0NjJlOWUzMDc1NTM4MDg0MWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMyNjY3MDRjNDdlN2I5YmIxMjFhYjNlMDBjZTI4NjA5OTYzZGVhYjc2MGVkMWE2ODczOTUwMDg2NTZmOGY4ZTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgxZDc1ODZiNzJhZmFiMTI4NWYzMjFlZDYzMWJkMDlkMTI5ODFmM2E1MjZlYTQ1ZDAyMDg5MWJlYTI1MmRkNzMifQ"
+          "version": "repo-lines-v1:sha256:6bcc6c37afd6a57d84dba01274ae2b3ec19c3fd471733caa5e30d18274b74657:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyNGQ1NDdmZWM1MWNiYTM1ZTA2NzEwMTQ2NGRjNzkyZWIyODI2OWZlMTFkNjI3YTBhYTdmN2Y5NTRmY2JiMTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzNWQ3MjFjY2YxYTE0MjFkOGJiNGQwN2M0N2JhMjc5OTZiOTE0NDE1ZjQ5MmI1NmJjNjFhYTBiNmVmMDQ3NGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEwZjY1ZDhmMDdiMWQ5NjU0Nzk0NTlmZGMzMDUwYTMzYzMxYTgxZTI4MDc3NWNhZjU0MzM2ZTU1M2I3ZWUyNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmNjdhYmU2MmQ1MWQ3ZDIwMDBkMWM2ZDljMzI4OGFlZGU5NjlkODc5OWI0N2JkY2Y1YTI2NDdlNjQwYTY1Y2UifQ"
         },
         {
-          "resource": "repo://test/openloop/openloop_driver.c#L513-L525",
-          "version": "repo-lines-v1:sha256:a5e60450d970d72e7eaacca56e3a4a44711179d8149c602e3ab78563658f77cd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1NzhlZjkwY2FkOTRhNzE5NGViOTUzYmFmZjA5YjNlYjQzMjlhYjE4NzRmNTBmM2NlOWUyYTZkZTE4ZTMzYzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ZjY0ZGFhOGFjMjAwMzE3OTBjYmYyMThlMzg0OTU2Y2E1MzI4ODRkMjY5MDdjZjA4MDgzNTk2ZWI1MzgzZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkMmQ0MjNkOGNjMWJkY2IwODUxNDk1NmRiNTRkYWEzYmMzZDI2OGY5ZjJkYWZmYmU0ODE4ODZiNmI4ZjgwYjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzMmI0Njc2MDYwZjUxOTk4MzQ2ZmU1Mjc5NjE4YmRiODU0OTYwMmYwZTRkOTAxZTNiMDNlMzU0MGExMTkzMjAifQ"
+          "resource": "repo://test/openloop/openloop_driver.c#L559-L564",
+          "version": "repo-lines-v1:sha256:d4e976b9ca49756a56721a5f7d5e93d6ed71ee13d942b81d61024cf72e27fca9:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTk2ZDRlYmEwMjM5YWYyNjI1OGI1MTlmYzk4Mzg5MmM0OTNkY2NkYWExZWQwMTQyYzk5MGM0MDllNDY5YmRiMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWNhN2QyZTNkYTJkYTIwMjVhZWIxZTIyOGJhOWEyYWZiZmNmYTJmNWI0Y2M4MTYzYTMxMTRiMGQwNDA2MTcyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGI4NTNkZmY1ZTA2OWQ4NzFkZTUyZjAzYTc3ZGMxNjlmNmNkYjBlYWRkNTg5NGY0YjgxYjJhOWU2NWVhNDA3ZSJ9"
         },
         {
           "resource": "repo://test/openloop/openloop_driver.c#L600-L672",
-          "version": "repo-lines-v1:sha256:ae61cba9ce1126119dbb5225c42544f11c6d657d4ea4ab2d35371a3301f9a716:eyJzZWxlY3RlZExpbmVDb3VudCI6NzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0MjBmYTY0NjgxNGQzOWU2MDc5OWI2NWI2ZGU3OTcxY2E4YzRlNGFkMGJlYjEyOTEzYzljZGMzMjEzMGEwOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFlNGY3ZWY4MDc2NTk2ODRjNzc2MTIwN2Y4NTg2OTQ2NGIwZDkyYmFhMzg4M2Y0MmRlYmU0ZDMxNDY5MjJiZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU0ZjM0YmU2OWJlOGJmZDMzYjI5NTIwYWQwMGVjMGJlNjQ0N2JlZTM1Yjk3MmQ1YzYzZjg3OTllMTBmNjU3ZDEifQ"
+          "version": "repo-lines-v1:sha256:8e1ae6e8f6f9943dbc86ad45945bad09cf50ebda02540e5db11d091e1434b904:eyJzZWxlY3RlZExpbmVDb3VudCI6NzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3ZGIwMGM5YTMwY2VhMGNmNjRjNjU0YjQ2ZWI3YzZlMmNhMzc2MWM1NmQ0NzU1MDA0MjJiZmJkM2E1MjY0MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOGQ4OWRmZWNkNzdjYzkxNjUxNDk1ZDIzMDhiODE0YTc5ZWI5ZDFhZGJlYjY0NjM4M2RlOTEwY2FjMjAxNzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhYTc0MzQzODFkMjI4Mjk3YjNhNDRlMjcwM2JmNTA0NTEzYjBmMWU2YTA1N2I4NzdkZWM1MmJlNTJlZjBmMzkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9752f5c26c8c43c4863f0efbe9d456d5",
+      "statement": "The open-loop driver refuses out-of-range repair flags and mutually enabled ponding repairs; either ponding repair requires the consistent ponded-state law, which requires positive diameter and excludes the stock ponding arm.",
+      "evidence": [
+        {
+          "resource": "repo://test/openloop/openloop_driver.c#L984-L1009",
+          "version": "repo-lines-v1:sha256:2ab6015563920d5b6430fa89ac1be807bf61d6d2158610e9b17be3bb5bf277ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0MGFmM2E3Mzk1NjYxNmFlMDFhOTZiMzUyNWJjZWMwNzZlNzJiODNmYzE3MThhMTQ5MjEyODVlZjM5YWQ3MTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzZDgwZWZkYmYwN2Q1MTRhYjQyNWUyNGJjNWE4NjM2MThjYWQ1MTFlYzUwMDMzMmJlNjJkMTVhMjBjMWY1NWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1ODk1ZTI1MDk0YmNiOGEzYTJkMjUwMmQ3NjFlMWU4Nzg1MjYxODcwMDU0Yzg3ZjMzZDM1ZTU2Y2IzMDBhZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkMmMwNTMzNDBhMWJiMTAwOTc1YzYzZGUzYTAwMDAxNzIzNWIwNDJjNGRhNjQ0MjJhOWEwZDAzZmE0Y2I3NjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7e54acf2bde740a28e47c80d24ae2a36",
+      "statement": "Open-loop DNV3 is selected by either ponding repair and appends per-node maximum agreement gap and summed over-tolerance count to DNV2; the stock calibration patch exposes base capture getters but does not provide DNV3 agreement values or write these fork streams.",
+      "evidence": [
+        {
+          "resource": "repo://test/openloop/openloop_driver.c#L1008-L1012",
+          "version": "repo-lines-v1:sha256:d5332affec4801026105f4ed0880108809010aaa01e3109541221ef90f1f5a40:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWJjNzBmMjczZDNlNDlmNTVjOTE4YjM2MGRkMzM4MTkxNDEwNzliMTUzN2YzYTE2ZjBlNGUzNTg0ZTE2NTBhMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUzZjU1ZjA5YTgzY2FhZjQzNGYwZTVhODIwNzlkMTVlMjFjOGU2NzhjYWQ5ZmQ0MTAxZjU1YjIzY2JjNGVhZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjRhMGQyNmEwYmVjZDNlMjhjYTc4NmIyMTE2NTEwMzE5MjQ3Y2Y4MDFhZDRiZjI5M2Q3M2M5MWM1MDM0OTZmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGIzY2M3ZGUzOGE1NDI3MTVlNTA0YWIyMmZmMTljNjI2MWIyYjI1Njg0N2E3N2YwM2RiYjAwYjNjNDhlYTk5YiJ9"
+        },
+        {
+          "resource": "repo://test/openloop/openloop_driver.c#L307-L322",
+          "version": "repo-lines-v1:sha256:4f05ded4ec3a77626086d0d95c3f196183991dc77c7b1fdc604df6c33111495f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4ZWZlMDllOTMyZDRkNjkxZDYwYTQwNDEyM2M4NDRiZTdmMTY1OTViYjUyNzFjMmFiODFmZmY2MDI2ODhmN2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmNWVjM2Q2MzdlZTY4Njg5ODEwODFjMTM1YzQ5MzZjMWMxMGFjZjExYWU0YWU2OTdmZWM3M2RkNDcyMjk2MzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU4M2MwOGRhYWQzNmMzMDhkNDQ0YThmYzA1MmI1N2U4Yjk5YTgwNTE5MTZlMjIyMjc1MTFhZWZlMjYzYjAwZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkMzJmYWFmMjM1MTQ0YjYzZTM1MGE4YzE4NzgwZGZmZDhjNWVjNzlkOTVhNDBkOGFjZjRhYTE4NThiNGRkMGQifQ"
+        },
+        {
+          "resource": "repo://test/openloop/openloop_driver.c#L544-L561",
+          "version": "repo-lines-v1:sha256:1f96adc25a9d4ea12b32883f4bd9d494b5791cbe6a642a37e21bea72ca2fa7bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1NzhlZjkwY2FkOTRhNzE5NGViOTUzYmFmZjA5YjNlYjQzMjlhYjE4NzRmNTBmM2NlOWUyYTZkZTE4ZTMzYzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlNDVmNDg4YTQ0NmZhNmNkMzExZjc4ZjYyMDYxM2Q4NWMyMGVmOWI4OWU5MjkyMzNjNDY5MDZlMWM5OWU1YWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkMmQ0MjNkOGNjMWJkY2IwODUxNDk1NmRiNTRkYWEzYmMzZDI2OGY5ZjJkYWZmYmU0ODE4ODZiNmI4ZjgwYjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2ZmVhYjc0NzlkODhmMWNmMGEyNTM1NzQ5MThjMjVhMDAwZDM3NjdjOGMyNDBiZTA4N2EwYTJjNjZjNzRlMzQifQ"
+        },
+        {
+          "resource": "repo://test/stock_capture/README.md#L26-L46",
+          "version": "repo-lines-v1:sha256:5b1dea6cd5e7c5163d838cc690ab69c92adf1319a5b6a65d006406da92290391:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkYTE4NzA4NGY4NTlmYTc3NmNhNzY2MzM2ZDVjZDJmNDk4NmM4NGJmOGE5MWRhZmFjMDRhOGQ3MWJkYTFmNTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2Mzc1MTk1MGQzOGRkNzA2Mjg5ODA1NzI2ZGRiODcxMjU3MDkyZDUyODRhNjg1MDdhYzg1N2E3YTM4MDg1YzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4MzEwZGNkYmEzN2Y0MjRmYTkwMTU1ZDIyMmJlMTA5MGRlMjU5MTIzMjYzMjg5ODRiNGU2ZWNkNTgzMGFkY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZmMTQ2YmM1YmM2NjQwOTFkYzc5ZmFlNTY4MGM1Njc2MDEzMzQ2Y2NhOWIxZjRhMTAyMmY3YzAyMTAxNGVlNjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e0ac66da6c454fa1a40c4ce34b86210b",
+      "statement": "The fork-only M7 review exercises filled and emptying ponded-chain phases, requires filled implicit mode 2 not to qualify, checks DNV3 against the engine's interval-aggregated getter data, and compares all-new-switches-off output to the preceding revision with and without the consistent ponded-state law.",
+      "evidence": [
+        {
+          "resource": "repo://test/coupled_case_ponded_chain/swmm/hydraulics.inp#L4-L27",
+          "version": "repo-lines-v1:sha256:a5d7e029d56152b559f9c6b6e752bfe62b40ae08eb4d9ae76ba2900c5577f892:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwZGY3NDM5M2VjZTUyNGMyYWZlYzMzMmMxOWY0MWJkYmQ1NDViZWE4N2EwODhlYmEzOGU4NzA2MTgwMGQxOWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlM2IzYzljMzVhMmQzNTM3MDdmYThiMGIwNzE2YjUzYmUyNDlmOTM3Y2E3ZDJjOTc3MzdkYjY5ZWUzNDcxYzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhOTdhZjkyMzVlNGRlNzAxNmY2ZjFiZDFhNTg1MDQ2ZDBhMjQ2Y2I2NTAyMjUxNDJmYTQxNDliNWY2MzZjM2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM2OWNmYWE4MTVkOTM4YjVhMjM0ZmUxYjE2MGNiMmI0MWE5N2FhZGNiYWMwNzFjYWJmZmNkZDJmYTRlZjZhNWYifQ"
+        },
+        {
+          "resource": "repo://test/test_review_m7_repair_switches.py#L470-L485",
+          "version": "repo-lines-v1:sha256:8c225000d62a3bae98254046081a1b466eb9decbd7570591bfca0ea08167862e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1YmJmYTRmYmExNjRkMWFjYWJlZjA1NzVkYzRjNWYyMzExODQ3YWE4NmQ0ODhlNzhhZTdmMTVjNzljODM2OWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljOTZiZmJmOGRkYWE4MGU0NTNjMjA1MTRjYTQ1MmExMDgxMjRlOWE2NDg0MmJlMjlkYTA5MWFkZTg3MTg3NzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2NjljMjQ1OGU5YjE4ZDQyOWY3NDJhYmJlNjAyODU5NTc4NTc2MjI5OTQzN2Y0MjM0NjY4NTlkZDdlYWQ4NzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQyZGMxZWU1Y2U4MDZiZTc3Y2IxMThkODNiYTAxOTk5ZTM0MjQ1NDZmZTM3N2JjMTg4MWMxNzkzOTQxMTQyYmYifQ"
+        },
+        {
+          "resource": "repo://test/test_review_m7_repair_switches.py#L529-L563",
+          "version": "repo-lines-v1:sha256:5b51a34259a71b017752815a0e7d0adb1c52fad2e2a20c982abc36b4a5f14d48:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyYWQwYWMwZjIwMTM0YjNjMzNkMjg3M2VhMjUwMTUyYzFlMDEzMGNhY2UzYTRlNGQ1MTk4MzYzYTU3M2RiYjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MGY1ODg1YTc3NzZmMGM5ODlmZjk2Yzg0ZmVjYTgzOTlmNzg1ZTRjYzA4YWI5YjE2MzJjOWM3Njk3MDQ5OTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmNzg5YWMwMTA3M2I2MDk0ZjE5ZDgxNzI5YmZlMGM3MzZkNjkzMGIyY2JiNTAwOTFiZjAwZDE5MjUyYTUzNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlMzA1YWI3ZDgxZjM3NTUxMzdkYzUwODgyOWU0MTYzOTkwN2VmMDk1MzgzMzUyMTE2NzZhY2UzZmNiMzFmNDAifQ"
+        },
+        {
+          "resource": "repo://test/test_review_m7_repair_switches.py#L573-L626",
+          "version": "repo-lines-v1:sha256:0de410b5a26c05cc7a9b48441bf122c7b61f297b544e1388dec7aa09c7ad78bf:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyNTBmMmUxZjk5OTJjOWViZmNlMDZjYzE0MjU5ODhkM2IwYmE1NDJmNzQ1MjhjNjcyMWVhNzUwMDNmZDgxMWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3Y2IwNTkzNjY4ZDc1Y2NiZjc3Yjk2YzBkNjI4Yzc1OWY4YTUyYTQ2ODAyYmFhOGU0NGZmNTk3NDkxYzdmZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExZWFjODU4YWJhNGQ5Njk0OTE1Yzg4ZTYyNDM2YzU3YjljYmEwOTNhMjhmZWNmZTZjYWQyMzhmMTY3MDJkZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjNzY0Y2RlNmQyNjYxZDllNzA0ZTRmMmI0YjY3NzE1NTQ2ODMyYmNiYTBmZGZiYmI2NzA2N2RlYWQ2YjU1ZTgifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-21T05:00:50.446Z"
+    "at": "2026-12-26T06:46:26.425Z"
   }
 }
