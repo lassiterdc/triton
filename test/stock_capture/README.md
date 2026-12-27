@@ -48,9 +48,9 @@ fork's capture: stock has no sub-stepping to fold, and the patch does not force 
 ## Test
 
 ```
-python test/test_review_f4_stock_capture.py                 # fixture arms; exits 3 until the SWMM-only inputs are named
+python test/test_review_f4_stock_capture.py                 # the full AC-F4-1 on Rivanna
 F4_SWMM_ONLY_INPUTS="dorian=/abs/dorian.inp,nov2009=/abs/nov2009.inp" \
-    python test/test_review_f4_stock_capture.py             # the full AC-F4-1
+    python test/test_review_f4_stock_capture.py             # the full AC-F4-1 on other inputs
 python test/test_review_f4_stock_capture.py --fixture-only  # fixture arms only, and says so
 ```
 
@@ -68,4 +68,6 @@ them a flooded node clamps at its rim so the oracle's flooded-above-rim check ca
 unmodified fixture input is an identity arm as well.
 
 The SWMM-only Dorian and Nov 2009 inputs are produced by hhemt on the cluster and are not in this
-repository; the identity arm over them runs only when `F4_SWMM_ONLY_INPUTS` names them.
+repository. A durable copy, with the FILE series each input names, is on Rivanna project storage at
+`/project/quinnlab/dcl3nd/triton_test_inputs/f4_swmm_only/` (about 4 MB) and is used by default.
+Where it is absent and `F4_SWMM_ONLY_INPUTS` is not set, the command exits 3.

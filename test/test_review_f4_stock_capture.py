@@ -40,10 +40,11 @@ junctions: the stock engine takes the branch the fork forces. The unmodified inp
 identity arm.
 
 The SWMM-only Dorian and Nov 2009 inputs are produced by hhemt on the cluster and are not in this
-repository. Name them with F4_SWMM_ONLY_INPUTS="dorian=/abs/a.inp,nov2009=/abs/b.inp". Without
-them arm B over those two inputs has not run: the command says so, prints INCOMPLETE and exits 3;
-only --fixture-only (which states the same) lets it exit 0 on the fixture alone, and neither is
-the AC-F4-1 pass.
+repository. A durable copy, self-contained with the FILE series it names, is at F4_DEFAULT_INPUTS
+on Rivanna project storage and is used by default; F4_SWMM_ONLY_INPUTS="dorian=/abs/a.inp,
+nov2009=/abs/b.inp" names others. Without either, arm B over those two inputs has not run: the
+command says so, prints INCOMPLETE and exits 3; only --fixture-only (which states the same) lets
+it exit 0 on the fixture alone, and neither is the AC-F4-1 pass.
 
 Environment: CC and CMAKE (defaults cc, cmake); SWMM524_GIT_URL (default the upstream GitHub
 repository; a local clone works and needs no network). Needs git, cmake and a C compiler.
@@ -73,6 +74,7 @@ UPSTREAM = "https://github.com/USEPA/Stormwater-Management-Model.git"
 PATCHED_FILES = {"src/solver/dynwave.c", "src/solver/funcs.h",
                  "src/solver/include/swmm5.h", "src/solver/swmm5.c"}
 WALL_CLOCK = ("Analysis begun on:", "Analysis ended on:", "Total elapsed time:")
+F4_DEFAULT_INPUTS = Path("/project/quinnlab/dcl3nd/triton_test_inputs/f4_swmm_only")
 CC = os.environ.get("CC", "cc")
 CMAKE = os.environ.get("CMAKE", "cmake")
 GIT_URL = os.environ.get("SWMM524_GIT_URL", UPSTREAM)
@@ -309,8 +311,11 @@ def ponded_fixture():
 
 
 def swmm_only_inputs():
-    """{label: Path} named by F4_SWMM_ONLY_INPUTS, or {} when it is not set."""
+    """{label: Path} named by F4_SWMM_ONLY_INPUTS, or, when it is not set, those under F4_DEFAULT_INPUTS."""
     spec = os.environ.get("F4_SWMM_ONLY_INPUTS", "").strip()
+    if not spec:
+        found = {k: F4_DEFAULT_INPUTS / k / "input.inp" for k in ("dorian", "nov2009")}
+        return {k: p for k, p in found.items() if p.is_file()}
     out = {}
     for item in filter(None, (s.strip() for s in spec.split(","))):
         label, _, path = item.partition("=")
@@ -397,8 +402,9 @@ def test_b_ponded_fixture_input_is_identical_with_the_capture_on_and_off():
 def test_b_swmm_only_dorian_and_nov2009_are_identical_with_the_capture_on_and_off():
     inputs = swmm_only_inputs()
     missing = [k for k in ("dorian", "nov2009") if k not in inputs]
-    assert not missing, ("INCOMPLETE: the SWMM-only inputs %s were not supplied "
-                         "(F4_SWMM_ONLY_INPUTS); the identity arm over them has not run" % missing)
+    assert not missing, ("INCOMPLETE: the SWMM-only inputs %s were not found under %s or named "
+                         "by F4_SWMM_ONLY_INPUTS; the identity arm over them has not run"
+                         % (missing, F4_DEFAULT_INPUTS))
     found = []
     for label in ("dorian", "nov2009"):
         found += identity_arms(label, inputs[label].read_bytes(), tempdir("f4id_" + label))
