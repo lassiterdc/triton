@@ -40,6 +40,7 @@
 #include <cstdio>
 #include <cstring>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <thread>
 #include <unordered_set>
@@ -53,11 +54,38 @@
 namespace diagnostics
 {
 	// ---------------------------------------------------------------------------------
-	// Device reductions. Read-only: each takes const pointers to solver arrays and
-	// returns a host double. The cell layout is the solver's: row-major with
-	// GHOST_CELL_PADDING ghost rows and columns around the interior, so the interior is
-	// rows 1..rows-2 and columns 1..cols-2.
+	// The reads. Read-only: each takes const pointers to solver arrays and returns a
+	// host value. The cell layout is the solver's: row-major with GHOST_CELL_PADDING
+	// ghost rows and columns around the interior, so the interior is rows 1..rows-2 and
+	// columns 1..cols-2.
+	//
+	// Each read is a direct loop when the solver arrays are host-accessible (a CPU
+	// build) and a Kokkos reduction when they are device arrays. The per-cell expression
+	// is the same in both; the cost is not. A Kokkos parallel_reduce over a boundary row
+	// or a short external-boundary list launches a team and copies the result back every
+	// step, several microseconds for a handful of cells, while a host loop is a few
+	// nanoseconds. Those reads are not spread evenly across the ranks (each boundary's
+	// cells live on the ranks that own its rows), so the launch cost delays the
+	// boundary-owning ranks unevenly before the coupling collective, and the wait then
+	// lands in the SWMM timers instead of DIAG. The direct loop leaves only the read.
 	// ---------------------------------------------------------------------------------
+
+	/** @brief True when the default execution space reads host memory: the solver arrays
+	 *  are host pointers, so a read is a plain loop over them. */
+	inline constexpr bool host_memory_reads() noexcept
+	{
+		return Kokkos::SpaceAccessibility<Kokkos::HostSpace,
+		       typename Kokkos::DefaultExecutionSpace::memory_space>::accessible != 0;
+	}
+
+	/** @brief Adds one step's west-edge face flux to `acc` (see edge_west_into). */
+	template<typename T>
+	KOKKOS_INLINE_FUNCTION void add_edge_west_cell(int i, int cols, double dx, double dt,
+	                                               T const* qx, T const* rhsh1, double& acc)
+	{
+		const int id = (i + GHOST_CELL_PADDING) * cols + GHOST_CELL_PADDING;
+		acc += dx * ((double)qx[id] - (double)rhsh1[id] * dx / dt);
+	}
 
 	/** @brief Volume flowing INTO the domain through its west edge this step, m3/s.
 	 *
@@ -70,11 +98,26 @@ namespace diagnostics
 	{
 		double total = 0.0;
 		const int n = rows - 2 * GHOST_CELL_PADDING;
-		Kokkos::parallel_reduce(std::string("diag_edge_west"), n, KOKKOS_LAMBDA(const int i, double& acc) {
-			const int id = (i + GHOST_CELL_PADDING) * cols + GHOST_CELL_PADDING;
-			acc += dx * ((double)qx[id] - (double)rhsh1[id] * dx / dt);
-		}, total);
+		if constexpr (host_memory_reads())
+		{
+			for (int i = 0; i < n; i++) add_edge_west_cell<T>(i, cols, dx, dt, qx, rhsh1, total);
+		}
+		else
+		{
+			Kokkos::parallel_reduce(std::string("diag_edge_west"), n, KOKKOS_LAMBDA(const int i, double& acc) {
+				add_edge_west_cell<T>(i, cols, dx, dt, qx, rhsh1, acc);
+			}, total);
+		}
 		return total;
+	}
+
+	/** @brief Adds one step's east-edge face flux to `acc` (see edge_east_into). */
+	template<typename T>
+	KOKKOS_INLINE_FUNCTION void add_edge_east_cell(int i, int cols, double dx, double dt,
+	                                               T const* qx, T const* rhsh0, double& acc)
+	{
+		const int id = (i + GHOST_CELL_PADDING) * cols + (cols - 1 - GHOST_CELL_PADDING);
+		acc -= dx * ((double)qx[id] + (double)rhsh0[id] * dx / dt);
 	}
 
 	/** @brief Volume flowing INTO the domain through its east edge this step, m3/s (the
@@ -85,11 +128,24 @@ namespace diagnostics
 	{
 		double total = 0.0;
 		const int n = rows - 2 * GHOST_CELL_PADDING;
-		Kokkos::parallel_reduce(std::string("diag_edge_east"), n, KOKKOS_LAMBDA(const int i, double& acc) {
-			const int id = (i + GHOST_CELL_PADDING) * cols + (cols - 1 - GHOST_CELL_PADDING);
-			acc -= dx * ((double)qx[id] + (double)rhsh0[id] * dx / dt);
-		}, total);
+		if constexpr (host_memory_reads())
+		{
+			for (int i = 0; i < n; i++) add_edge_east_cell<T>(i, cols, dx, dt, qx, rhsh0, total);
+		}
+		else
+		{
+			Kokkos::parallel_reduce(std::string("diag_edge_east"), n, KOKKOS_LAMBDA(const int i, double& acc) {
+				add_edge_east_cell<T>(i, cols, dx, dt, qx, rhsh0, acc);
+			}, total);
+		}
 		return total;
+	}
+
+	/** @brief Adds one interior column's value of one row to `acc` (see sum_interior_row). */
+	template<typename T>
+	KOKKOS_INLINE_FUNCTION void add_interior_row_cell(int i, int cols, int row, T const* arr, double& acc)
+	{
+		acc += (double)arr[row * cols + (i + GHOST_CELL_PADDING)];
 	}
 
 	/** @brief Sum of one array over the interior columns of one row. flux_y ACCUMULATES
@@ -100,10 +156,30 @@ namespace diagnostics
 	{
 		double total = 0.0;
 		const int n = cols - 2 * GHOST_CELL_PADDING;
-		Kokkos::parallel_reduce(std::string("diag_row_sum"), n, KOKKOS_LAMBDA(const int i, double& acc) {
-			acc += (double)arr[row * cols + (i + GHOST_CELL_PADDING)];
-		}, total);
+		if constexpr (host_memory_reads())
+		{
+			for (int i = 0; i < n; i++) add_interior_row_cell<T>(i, cols, row, arr, total);
+		}
+		else
+		{
+			Kokkos::parallel_reduce(std::string("diag_row_sum"), n, KOKKOS_LAMBDA(const int i, double& acc) {
+				add_interior_row_cell<T>(i, cols, row, arr, acc);
+			}, total);
+		}
 		return total;
+	}
+
+	/** @brief Adds one cell's negative-depth clamp volume to `acc` (see clamp_volume). */
+	template<typename T>
+	KOKKOS_INLINE_FUNCTION void add_clamp_cell(int id, int rows, int cols, double area,
+	                                           T const* h, T const* rhsh0, T const* rhsh1, double& acc)
+	{
+		const int ix = id / cols;
+		const int iy = id % cols;
+		if (ix <= GHOST_CELL_PADDING - 1 || ix >= rows - GHOST_CELL_PADDING ||
+		    iy <= GHOST_CELL_PADDING - 1 || iy >= cols - GHOST_CELL_PADDING) return;
+		const T hij = h[id] - rhsh0[id] - rhsh1[id];
+		if (hij < 0.0) acc += (double)(-hij) * area;
 	}
 
 	/** @brief Volume the negative-depth clamp of update_cells would add, m3: the sum over
@@ -115,15 +191,31 @@ namespace diagnostics
 		double total = 0.0;
 		const int size = rows * cols;
 		const double area = dx * dx;
-		Kokkos::parallel_reduce(std::string("diag_clamp"), size, KOKKOS_LAMBDA(const int id, double& acc) {
-			const int ix = id / cols;
-			const int iy = id % cols;
-			if (ix <= GHOST_CELL_PADDING - 1 || ix >= rows - GHOST_CELL_PADDING ||
-			    iy <= GHOST_CELL_PADDING - 1 || iy >= cols - GHOST_CELL_PADDING) return;
-			const T hij = h[id] - rhsh0[id] - rhsh1[id];
-			if (hij < 0.0) acc += (double)(-hij) * area;
-		}, total);
+		if constexpr (host_memory_reads())
+		{
+			for (int id = 0; id < size; id++) add_clamp_cell<T>(id, rows, cols, area, h, rhsh0, rhsh1, total);
+		}
+		else
+		{
+			Kokkos::parallel_reduce(std::string("diag_clamp"), size, KOKKOS_LAMBDA(const int id, double& acc) {
+				add_clamp_cell<T>(id, rows, cols, area, h, rhsh0, rhsh1, acc);
+			}, total);
+		}
 		return total;
+	}
+
+	/** @brief Adds one cell's runoff volume to `acc` (see runoff_volume). */
+	template<typename T>
+	KOKKOS_INLINE_FUNCTION void add_runoff_cell(int id, int rows, int cols, double dt, double area,
+	                                            int const* runoff_id, int index_row_runoff, int n_rows_runoff,
+	                                            T const* runoff_intensity, double& acc)
+	{
+		const int ix = id / cols;
+		const int iy = id % cols;
+		if (ix <= GHOST_CELL_PADDING - 1 || ix >= rows - GHOST_CELL_PADDING ||
+		    iy <= GHOST_CELL_PADDING - 1 || iy >= cols - GHOST_CELL_PADDING) return;
+		const int id_r = runoff_id[id];
+		acc += (double)runoff_intensity[id_r * n_rows_runoff + index_row_runoff] * dt * area;
 	}
 
 	/** @brief Volume update_runoff adds this step, m3: intensity (m/s) times dt times the
@@ -135,15 +227,39 @@ namespace diagnostics
 		double total = 0.0;
 		const int size = rows * cols;
 		const double area = dx * dx;
-		Kokkos::parallel_reduce(std::string("diag_runoff"), size, KOKKOS_LAMBDA(const int id, double& acc) {
-			const int ix = id / cols;
-			const int iy = id % cols;
-			if (ix <= GHOST_CELL_PADDING - 1 || ix >= rows - GHOST_CELL_PADDING ||
-			    iy <= GHOST_CELL_PADDING - 1 || iy >= cols - GHOST_CELL_PADDING) return;
-			const int id_r = runoff_id[id];
-			acc += (double)runoff_intensity[id_r * n_rows_runoff + index_row_runoff] * dt * area;
-		}, total);
+		if constexpr (host_memory_reads())
+		{
+			for (int id = 0; id < size; id++)
+				add_runoff_cell<T>(id, rows, cols, dt, area, runoff_id, index_row_runoff, n_rows_runoff, runoff_intensity, total);
+		}
+		else
+		{
+			Kokkos::parallel_reduce(std::string("diag_runoff"), size, KOKKOS_LAMBDA(const int id, double& acc) {
+				add_runoff_cell<T>(id, rows, cols, dt, area, runoff_id, index_row_runoff, n_rows_runoff, runoff_intensity, acc);
+			}, total);
+		}
 		return total;
+	}
+
+	/** @brief Adds one source cell's inflow volume to `acc` (see inflow_volume). */
+	template<typename T>
+	KOKKOS_INLINE_FUNCTION void add_inflow_cell(int id, int num_src, T const* hyd_time, T const* hyd_val,
+	                                            double dt, double simtime, int idx_low, int idx_high, double& acc)
+	{
+		const double lo = (double)hyd_val[idx_low * num_src + id];
+		const double hi = (double)hyd_val[idx_high * num_src + id];
+		double flow;
+		if (idx_low == idx_high)
+		{
+			flow = lo;
+		}
+		else
+		{
+			const double t_lo = (double)hyd_time[idx_low];
+			const double t_hi = (double)hyd_time[idx_high];
+			flow = lo + ((hi - lo) * (simtime - t_lo)) / (t_hi - t_lo);
+		}
+		acc += flow * dt;
 	}
 
 	/** @brief Volume the inflow hydrographs add this step, m3: the flow of each source
@@ -153,23 +269,26 @@ namespace diagnostics
 	                     int idx_low, int idx_high)
 	{
 		double total = 0.0;
-		Kokkos::parallel_reduce(std::string("diag_inflow"), num_src, KOKKOS_LAMBDA(const int id, double& acc) {
-			const double lo = (double)hyd_val[idx_low * num_src + id];
-			const double hi = (double)hyd_val[idx_high * num_src + id];
-			double flow;
-			if (idx_low == idx_high)
-			{
-				flow = lo;
-			}
-			else
-			{
-				const double t_lo = (double)hyd_time[idx_low];
-				const double t_hi = (double)hyd_time[idx_high];
-				flow = lo + ((hi - lo) * (simtime - t_lo)) / (t_hi - t_lo);
-			}
-			acc += flow * dt;
-		}, total);
+		if constexpr (host_memory_reads())
+		{
+			for (int id = 0; id < num_src; id++)
+				add_inflow_cell<T>(id, num_src, hyd_time, hyd_val, dt, simtime, idx_low, idx_high, total);
+		}
+		else
+		{
+			Kokkos::parallel_reduce(std::string("diag_inflow"), num_src, KOKKOS_LAMBDA(const int id, double& acc) {
+				add_inflow_cell<T>(id, num_src, hyd_time, hyd_val, dt, simtime, idx_low, idx_high, acc);
+			}, total);
+		}
 		return total;
+	}
+
+	/** @brief Adds one boundary-list cell's depth to `acc` (see extbc_depth_sum). */
+	template<typename T>
+	KOKKOS_INLINE_FUNCTION void add_extbc_cell(int id, int const* relative_index, int const* mask,
+	                                           T const* h, double& acc)
+	{
+		if (mask[id]) acc += (double)h[relative_index[id]];
 	}
 
 	/** @brief Sum of h over the cells of the external-boundary list, each distinct cell
@@ -178,10 +297,28 @@ namespace diagnostics
 	double extbc_depth_sum(int n, int const* relative_index, int const* mask, T const* h)
 	{
 		double total = 0.0;
-		Kokkos::parallel_reduce(std::string("diag_extbc_h"), n, KOKKOS_LAMBDA(const int id, double& acc) {
-			if (mask[id]) acc += (double)h[relative_index[id]];
-		}, total);
+		if constexpr (host_memory_reads())
+		{
+			for (int id = 0; id < n; id++) add_extbc_cell<T>(id, relative_index, mask, h, total);
+		}
+		else
+		{
+			Kokkos::parallel_reduce(std::string("diag_extbc_h"), n, KOKKOS_LAMBDA(const int id, double& acc) {
+				add_extbc_cell<T>(id, relative_index, mask, h, acc);
+			}, total);
+		}
 		return total;
+	}
+
+	/** @brief Adds one interior cell's stored volume to `acc` (see stored_volume). */
+	template<typename T>
+	KOKKOS_INLINE_FUNCTION void add_stored_cell(int id, int rows, int cols, double area, T const* h, double& acc)
+	{
+		const int ix = id / cols;
+		const int iy = id % cols;
+		if (ix <= GHOST_CELL_PADDING - 1 || ix >= rows - GHOST_CELL_PADDING ||
+		    iy <= GHOST_CELL_PADDING - 1 || iy >= cols - GHOST_CELL_PADDING) return;
+		acc += (double)h[id] * area;
 	}
 
 	/** @brief Stored volume, m3: the sum of h times the cell area over interior cells. */
@@ -191,14 +328,28 @@ namespace diagnostics
 		double total = 0.0;
 		const int size = rows * cols;
 		const double area = dx * dx;
-		Kokkos::parallel_reduce(std::string("diag_stored"), size, KOKKOS_LAMBDA(const int id, double& acc) {
-			const int ix = id / cols;
-			const int iy = id % cols;
-			if (ix <= GHOST_CELL_PADDING - 1 || ix >= rows - GHOST_CELL_PADDING ||
-			    iy <= GHOST_CELL_PADDING - 1 || iy >= cols - GHOST_CELL_PADDING) return;
-			acc += (double)h[id] * area;
-		}, total);
+		if constexpr (host_memory_reads())
+		{
+			for (int id = 0; id < size; id++) add_stored_cell<T>(id, rows, cols, area, h, total);
+		}
+		else
+		{
+			Kokkos::parallel_reduce(std::string("diag_stored"), size, KOKKOS_LAMBDA(const int id, double& acc) {
+				add_stored_cell<T>(id, rows, cols, area, h, acc);
+			}, total);
+		}
 		return total;
+	}
+
+	/** @brief Adds one interior cell's wet count to `acc` (see wet_count). */
+	template<typename T>
+	KOKKOS_INLINE_FUNCTION void add_wet_cell(int id, int rows, int cols, T const* h, double hextra, long& acc)
+	{
+		const int ix = id / cols;
+		const int iy = id % cols;
+		if (ix <= GHOST_CELL_PADDING - 1 || ix >= rows - GHOST_CELL_PADDING ||
+		    iy <= GHOST_CELL_PADDING - 1 || iy >= cols - GHOST_CELL_PADDING) return;
+		if ((double)h[id] > hextra) acc += 1;
 	}
 
 	/** @brief Number of interior cells with h > hextra, the wet-cell test of
@@ -208,14 +359,39 @@ namespace diagnostics
 	{
 		long total = 0;
 		const int size = rows * cols;
-		Kokkos::parallel_reduce(std::string("diag_wet"), size, KOKKOS_LAMBDA(const int id, long& acc) {
-			const int ix = id / cols;
-			const int iy = id % cols;
-			if (ix <= GHOST_CELL_PADDING - 1 || ix >= rows - GHOST_CELL_PADDING ||
-			    iy <= GHOST_CELL_PADDING - 1 || iy >= cols - GHOST_CELL_PADDING) return;
-			if ((double)h[id] > hextra) acc += 1;
-		}, total);
+		if constexpr (host_memory_reads())
+		{
+			for (int id = 0; id < size; id++) add_wet_cell<T>(id, rows, cols, h, hextra, total);
+		}
+		else
+		{
+			Kokkos::parallel_reduce(std::string("diag_wet"), size, KOKKOS_LAMBDA(const int id, long& acc) {
+				add_wet_cell<T>(id, rows, cols, h, hextra, acc);
+			}, total);
+		}
 		return total;
+	}
+
+	/** @brief Folds one cell's step size into the minimum (see min_dt_loc). */
+	template<typename T>
+	KOKKOS_INLINE_FUNCTION void add_min_dt_cell(int id, T const* dt_arr, double& lmin)
+	{
+		const double v = (double)dt_arr[id];
+		if (v < lmin) lmin = v;
+	}
+
+	/** @brief Folds one cell's tie key into the minimum (see min_dt_loc). */
+	template<typename T>
+	KOKKOS_INLINE_FUNCTION void add_min_dt_tie_cell(int id, int rows, int cols, int size, T const* dt_arr,
+	                                                double vmin, long long& lkey)
+	{
+		if ((double)dt_arr[id] != vmin) return;
+		const int ix = id / cols;
+		const int iy = id % cols;
+		const bool ghost = ix <= GHOST_CELL_PADDING - 1 || ix >= rows - GHOST_CELL_PADDING ||
+		                   iy <= GHOST_CELL_PADDING - 1 || iy >= cols - GHOST_CELL_PADDING;
+		const long long k = ghost ? (long long)id + (long long)size : (long long)id;
+		if (k < lkey) lkey = k;
 	}
 
 	/** @brief The minimum of the per-cell step size array and the index it sits at: a
@@ -235,20 +411,23 @@ namespace diagnostics
 	{
 		const int size = rows * cols;
 		double vmin = 0.0;
-		Kokkos::parallel_reduce(std::string("diag_min_dt"), size, KOKKOS_LAMBDA(const int id, double& lmin) {
-			const double v = (double)dt_arr[id];
-			if (v < lmin) lmin = v;
-		}, Kokkos::Min<double>(vmin));
 		long long key = 0;
-		Kokkos::parallel_reduce(std::string("diag_min_dt_tie"), size, KOKKOS_LAMBDA(const int id, long long& lkey) {
-			if ((double)dt_arr[id] != vmin) return;
-			const int ix = id / cols;
-			const int iy = id % cols;
-			const bool ghost = ix <= GHOST_CELL_PADDING - 1 || ix >= rows - GHOST_CELL_PADDING ||
-			                   iy <= GHOST_CELL_PADDING - 1 || iy >= cols - GHOST_CELL_PADDING;
-			const long long k = ghost ? (long long)id + (long long)size : (long long)id;
-			if (k < lkey) lkey = k;
-		}, Kokkos::Min<long long>(key));
+		if constexpr (host_memory_reads())
+		{
+			vmin = std::numeric_limits<double>::max();
+			for (int id = 0; id < size; id++) add_min_dt_cell<T>(id, dt_arr, vmin);
+			key = std::numeric_limits<long long>::max();
+			for (int id = 0; id < size; id++) add_min_dt_tie_cell<T>(id, rows, cols, size, dt_arr, vmin, key);
+		}
+		else
+		{
+			Kokkos::parallel_reduce(std::string("diag_min_dt"), size, KOKKOS_LAMBDA(const int id, double& lmin) {
+				add_min_dt_cell<T>(id, dt_arr, lmin);
+			}, Kokkos::Min<double>(vmin));
+			Kokkos::parallel_reduce(std::string("diag_min_dt_tie"), size, KOKKOS_LAMBDA(const int id, long long& lkey) {
+				add_min_dt_tie_cell<T>(id, rows, cols, size, dt_arr, vmin, lkey);
+			}, Kokkos::Min<long long>(key));
+		}
 		value = vmin;
 		loc = (int)(key >= (long long)size ? key - (long long)size : key);
 	}
