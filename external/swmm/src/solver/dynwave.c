@@ -114,6 +114,7 @@ static int     StockPonding = FALSE;   // TRUE when swmm_stock_ponding=1: canPon
 //     findNodeDepths on that trial and read by setNodeDepth on the step's trials.
 static int     NodeAreaMean = FALSE;    // TRUE when swmm_node_area_mean=1 //TRITON
 static double* FirstSurfArea = NULL;    // per node: first-trial surface area (ft2) //TRITON
+static double* LastAreaUsed = NULL;     // per node: the surface area setNodeDepth divided by in the last trial, or 0 when it divided by none (ft2) //TRITON
 
 // --- M4 test switches (swmm_test_*; TRITON). Default off: every statement they guard is skipped
 //     with all four FALSE, so the build reproduces the previous landing bitwise. Each changes one
@@ -378,8 +379,9 @@ void dynwave_init()
     }
     DiagPath3 = (double *) calloc(Nobjects[NODE], sizeof(double));       //TRITON
     FirstSurfArea = (double *) calloc(Nobjects[NODE], sizeof(double));   //TRITON
+    LastAreaUsed = (double *) calloc(Nobjects[NODE], sizeof(double));    //TRITON
     DiagStepRan = FALSE;                                                  //TRITON
-    if ( DiagPath3 == NULL || FirstSurfArea == NULL )                    //TRITON
+    if ( DiagPath3 == NULL || FirstSurfArea == NULL || LastAreaUsed == NULL ) //TRITON
     {
         report_writeErrorMsg(ERR_MEMORY,
             " Not enough memory for dynamic wave routing.");
@@ -444,6 +446,8 @@ void dynwave_init()
         Xnode[i].newSurfArea = 0.0;
         Xnode[i].oldSurfArea = 0.0;
         Node[i].crownElev = Node[i].invertElev;
+        // --- before the first step, A is MinSurfArea (DR-7) //TRITON
+        if ( LastAreaUsed != NULL ) LastAreaUsed[i] = MinSurfArea;        //TRITON
     }
 
     // --- initialize links & update node crown elevations
@@ -477,6 +481,7 @@ void  dynwave_close()
     FREE(Xnode);
     FREE(EffArea);                                                        //TRITON
     FREE(FirstSurfArea);                                                  //TRITON
+    FREE(LastAreaUsed);                                                   //TRITON
     FREE(DiagPath3);                                                      //TRITON
     FREE(DiagPath3Sum);                                                   //TRITON
     FREE(DiagNonConvAny);                                                 //TRITON
@@ -1154,6 +1159,7 @@ void setNodeDepth(int i, double dt)
     double  f;                         // relative surcharge depth
     double  areaMean = 0.0;            // capture: mean area with the floor (ft2) //TRITON
     double  areaMeanRaw = 0.0;         // capture: mean area without the floor (ft2) //TRITON
+    double  areaUsed = 0.0;            // the area the normal branch divided by in this trial, 0 where none //TRITON
     int     useAreaMean = FALSE;       // capture: TRUE when the mean area is the denominator //TRITON
     int     volBranch = 0;             // capture: 0 normal, 1 surcharged, 2 flooded //TRITON
     int     trFlags = 0;               // capture: node trace flag bits //TRITON
@@ -1229,7 +1235,8 @@ void setNodeDepth(int i, double dt)
                 areaMean = 0.5 * (f0 + f1);
                 areaMeanRaw = 0.5 * (a0 + a1);
             }
-            dy = dV / (useAreaMean ? areaMean : surfArea);
+            areaUsed = useAreaMean ? areaMean : surfArea;            //TRITON
+            dy = dV / areaUsed;
             yNew = yOld + dy;
 
             // --- apply under-relaxation to new depth estimate
@@ -1369,6 +1376,10 @@ void setNodeDepth(int i, double dt)
 
     // --- save new depth for node
     Node[i].newDepth = yNew;
+    // --- coupling export (DR-7): the area SWMM divided by in this last trial, or 0
+    //     where it divided by none (the surcharge or held branch) //TRITON
+    if ( LastAreaUsed != NULL )                                           //TRITON
+        LastAreaUsed[i] = (isHeld || isSurcharged) ? 0.0 : areaUsed;      //TRITON
     // --- implicit ponded step, value 1: a held node converges only when its store
     //     also agrees with its depth (TRITON)
     if ( isHeld && TestPondedImplicit == 1 )                              //TRITON
@@ -1749,6 +1760,39 @@ void dynwave_setNodeAreaMean(int on)                                      //TRIT
 //
 {
     NodeAreaMean = on ? TRUE : FALSE;
+}
+
+//=============================================================================
+
+int dynwave_exportCouplingCoeffs(double *areaM2, double *reactionM2s,     //TRITON
+                                 int capacity)
+//
+//  Input:   areaM2 = buffer receiving each coupling node's A in m2, in slot order
+//           reactionM2s = buffer receiving each coupling node's S in m2/s, in slot order
+//           capacity = entries available in each buffer
+//  Output:  returns the number of coupling nodes written, or -1 (NULL buffer,
+//           negative capacity, or capacity smaller than the coupling-node count)
+//  Purpose: DR-7. Hands the host A and S of every coupling junction after its
+//           step, in the way routing_exportInflowNodeDepths hands out depths.
+//           A is the surface area setNodeDepth divided by in the last trial, or
+//           0 where it divided by none; S is the reaction of the pipes to the
+//           level (Xnode[].sumdqdh). Both are in SI units, as depths are.
+//
+{
+    int i, slot, count = 0;
+    if ( areaM2 == NULL || reactionM2s == NULL || capacity < 0 ) return -1;
+    for ( i = 0; i < Nobjects[NODE]; i++ )
+    {
+        slot = routing_nodeCouplingSlot(i);
+        if ( slot < 0 ) continue;
+        if ( slot >= capacity ) return -1;
+        areaM2[slot] = (LastAreaUsed != NULL)
+                     ? LastAreaUsed[i] * MperFT * MperFT : 0.0;
+        reactionM2s[slot] = (Xnode != NULL)
+                     ? Xnode[i].sumdqdh * MperFT * MperFT : 0.0;
+        count++;
+    }
+    return count;
 }
 
 //=============================================================================

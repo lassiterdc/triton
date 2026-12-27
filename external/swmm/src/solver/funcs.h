@@ -342,6 +342,12 @@ void    dynwave_setStockPonding(int on);                                  //TRIT
 // rim at the start of the step and in the present trial.
 void    dynwave_setNodeAreaMean(int on);                                  //TRITON
 
+// End-of-step exchange key (swmm_exchange_end_of_step): DR-6's booking in
+// routeFlow and DR-7's A and S export, in slot order and SI units.
+int     routing_setExchangeEndOfStep(int on);                             //TRITON
+int     dynwave_exportCouplingCoeffs(double *areaM2, double *reactionM2s,
+                                     int capacity);                       //TRITON
+
 // M4 test switches (swmm_test_*), each default off and each changing one term of
 // setNodeDepth or getFloodedDepth; the effective-area call hands the engine A_eff =
 // pi d^2 / 4 (ft2) per coupling node, read only under the ponded-state switch.

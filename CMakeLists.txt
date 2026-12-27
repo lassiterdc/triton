@@ -13,7 +13,7 @@ include(cmake/machine.cmake)
 
 set_environment()
 
-project(triton CXX)
+project(triton C CXX)
 set(CMAKE_CXX_STANDARD 17) # minimum C++ standard to support Kokkos
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)

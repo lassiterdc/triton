@@ -34,6 +34,13 @@
 #endif
 
 #ifdef TRITON_SWMM
+// host_vec / device_vec slots of the end-of-step exchange key's per-node arrays
+// (swmm_exchange_end_of_step=1). They are appended after SWMM_Q only when the key is
+// on, so the key-off vector layout is unchanged; src/constants.h owns the fixed slots.
+#define SWMM_COUPLING_A 28
+#define SWMM_COUPLING_S 29
+#define SWMM_COUPLING_P 30
+
 // TEST-ONLY T-D2 (TRITON_DIAG_TEST_NO_END_DRAIN, undefined by default): 1 keeps the
 // end-of-run SWMM step of the coupling interval/lag block, 0 removes only that step,
 // so a run whose duration is not a whole number of print intervals leaves its last
@@ -464,6 +471,28 @@ namespace Triton
     read_configuration(cfg_dir, checkpoint_id);
     simtime = arglist.sim_start_time;
     
+#ifdef TRITON_SWMM
+    // End-of-step exchange key (DR-5..DR-7): refuse any value but 0 or 1, and when 1
+    // refuse the settings it cannot be used with (a coupling interval above 1, a
+    // coupling lag, swmm_substep=1, a start from a checkpoint and the pre-exchange
+    // depth capture, which the end-of-step kernel does not fill), with a message on
+    // every rank. Checked here, before any checkpoint file is read.
+    {
+      std::string eos_cfg_err = SWMM_triton::exchange_end_of_step_cfg_error(
+          arglist.swmm_exchange_end_of_step, arglist.swmm_coupling_interval,
+          arglist.swmm_coupling_lag, arglist.swmm_substep, arglist.checkpoint_id);
+      if (eos_cfg_err.empty() && arglist.swmm_exchange_end_of_step == 1 && arglist.swmm_diag_exchange_hold == 1)
+        eos_cfg_err = "swmm_diag_exchange_hold=1 cannot be used with swmm_exchange_end_of_step=1: "
+                      "exchange_hold.bin records the depths of the start-of-step law, which this key replaces";
+      if (!eos_cfg_err.empty())
+      {
+        std::cerr << ERROR << eos_cfg_err << std::endl;
+        MPI_Barrier(ENSIFY_COMM_WORLD);
+        MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+      }
+    }
+#endif
+
     read_inflows();
 
     read_header_dem_files();
@@ -569,6 +598,8 @@ namespace Triton
       }
       swmm_model.coupled_node_area_mean = arglist.swmm_node_area_mean;
     }
+
+    swmm_model.coupled_exchange_end_of_step = arglist.swmm_exchange_end_of_step;
 
     // Surface-flood booking: refuse any value but 0 or 1 before the SWMM start-up, then
     // hand it to the model, which gives it to the engine before any step.
@@ -914,6 +945,11 @@ namespace Triton
       host_vec.push_back(swmm_model.max_depth.data());
       host_vec.push_back(swmm_model.new_depth.data());
       host_vec.push_back(swmm_model.exchange_q.data());
+      if (swmm_model.coupled_exchange_end_of_step != 0) {
+        host_vec.push_back(swmm_model.coupling_a.data());    // SWMM_COUPLING_A
+        host_vec.push_back(swmm_model.coupling_s.data());    // SWMM_COUPLING_S
+        host_vec.push_back(swmm_model.coupling_p.data());    // SWMM_COUPLING_P
+      }
 
       host_vec_int.push_back(swmm_model.swmm_pos_arr.data());
       host_vec_int.push_back(swmm_model.swmm_cell_start.data());   // SWMMCELLSTART
@@ -953,6 +989,18 @@ namespace Triton
       gpuMemcpyAsync(device_vec[SWMM_MAXD], host_vec[SWMM_MAXD], nbytes_swmm, gpuMemcpyHostToDevice, streams);
       gpuMemcpyAsync(device_vec[SWMM_NEWD], host_vec[SWMM_NEWD], nbytes_swmm, gpuMemcpyHostToDevice, streams);
       gpuMemcpyAsync(device_vec[SWMM_Q], host_vec[SWMM_Q], nbytes_swmm, gpuMemcpyHostToDevice, streams);
+      if (swmm_model.coupled_exchange_end_of_step != 0) {
+        T *device_coupling_a, *device_coupling_s, *device_coupling_p;
+        gpuMalloc((void**)&device_coupling_a, nbytes_swmm);
+        gpuMalloc((void**)&device_coupling_s, nbytes_swmm);
+        gpuMalloc((void**)&device_coupling_p, nbytes_swmm);
+        device_vec.push_back(device_coupling_a);
+        device_vec.push_back(device_coupling_s);
+        device_vec.push_back(device_coupling_p);
+        gpuMemcpyAsync(device_vec[SWMM_COUPLING_A], host_vec[SWMM_COUPLING_A], nbytes_swmm, gpuMemcpyHostToDevice, streams);
+        gpuMemcpyAsync(device_vec[SWMM_COUPLING_S], host_vec[SWMM_COUPLING_S], nbytes_swmm, gpuMemcpyHostToDevice, streams);
+        gpuMemcpyAsync(device_vec[SWMM_COUPLING_P], host_vec[SWMM_COUPLING_P], nbytes_swmm, gpuMemcpyHostToDevice, streams);
+      }
       gpuMemcpyAsync(device_vec_int[SWMMP], host_vec_int[SWMMP], nbytes_swmm_int, gpuMemcpyHostToDevice, streams);
       gpuMemcpyAsync(device_vec_int[SWMMCELLSTART], host_vec_int[SWMMCELLSTART], nbytes_cell_start, gpuMemcpyHostToDevice, streams);
       gpuMemcpyAsync(device_vec_int[SWMMCELLNODES], host_vec_int[SWMMCELLNODES], nbytes_swmm_int, gpuMemcpyHostToDevice, streams);
@@ -3365,28 +3413,56 @@ namespace Triton
       if (swmm_model.num_of_swmm_links > 0) {
         st.start(SWMM_XFER);
 
-        // Copy new_depth from host to device (updated from previous SWMM step)
-        gpuMemcpyAsync(device_vec[SWMM_NEWD], host_vec[SWMM_NEWD], nbytes_swmm, gpuMemcpyHostToDevice, streams);
-        gpuStreamSynchronize(streams);
+        if (swmm_model.coupled_exchange_end_of_step != 0) {
+          // End-of-step exchange key (DR-5): the cell solves for its depth at the
+          // end of the step. P is worked out on the host from the kept last level,
+          // last exchange and last step length; A and S are SWMM's from its last
+          // step (or MinSurfArea and 0 before the first step).
+          swmm_model.prepare_exchange_end_of_step_p();
+          gpuMemcpyAsync(device_vec[SWMM_NEWD], host_vec[SWMM_NEWD], nbytes_swmm, gpuMemcpyHostToDevice, streams);
+          gpuMemcpyAsync(device_vec[SWMM_COUPLING_A], host_vec[SWMM_COUPLING_A], nbytes_swmm, gpuMemcpyHostToDevice, streams);
+          gpuMemcpyAsync(device_vec[SWMM_COUPLING_S], host_vec[SWMM_COUPLING_S], nbytes_swmm, gpuMemcpyHostToDevice, streams);
+          gpuMemcpyAsync(device_vec[SWMM_COUPLING_P], host_vec[SWMM_COUPLING_P], nbytes_swmm, gpuMemcpyHostToDevice, streams);
+          gpuStreamSynchronize(streams);
 
-        // Compute SWMM-TRITON exchange on device
-        SWMM_triton::compute_swmm_triton_exchange(swmm_model.num_of_swmm_cells,
-                                                    device_vec_int[SWMMCELLSTART], device_vec_int[SWMMCELLNODES],
-                                                    cell_size, global_dt,
-                                                    device_vec[H], device_vec[QX], device_vec[QY], arglist.hextra,
-                                                    device_vec_int[SWMMP], device_vec[SWMM_LOSS],
-                                                    device_vec[SWMM_DIAMETER], device_vec[SWMM_MAXD],
-                                                    device_vec[SWMM_NEWD], device_vec[SWMM_Q],
-                                                    cap_dev_hold_, cap_dev_new_depth_, cap_dev_scale_);
+          SWMM_triton::compute_swmm_triton_exchange_end_of_step(swmm_model.num_of_swmm_cells,
+                                                                device_vec_int[SWMMCELLSTART], device_vec_int[SWMMCELLNODES],
+                                                                cell_size, global_dt,
+                                                                device_vec[H], device_vec[QX], device_vec[QY], arglist.hextra,
+                                                                device_vec_int[SWMMP], device_vec[SWMM_LOSS],
+                                                                device_vec[SWMM_DIAMETER], device_vec[SWMM_MAXD],
+                                                                device_vec[SWMM_NEWD], device_vec[SWMM_COUPLING_A],
+                                                                device_vec[SWMM_COUPLING_S], device_vec[SWMM_COUPLING_P],
+                                                                device_vec[SWMM_Q]);
 
-        // Copy exchange_q from device to host
-        gpuMemcpyAsync(host_vec[SWMM_Q], device_vec[SWMM_Q], nbytes_swmm, gpuMemcpyDeviceToHost, streams);
-        if (swmm_model.exchange_hold_active) {
-          gpuMemcpyAsync(swmm_model.hold_cap.data(), cap_dev_hold_, nbytes_swmm, gpuMemcpyDeviceToHost, streams);
-          gpuMemcpyAsync(swmm_model.new_depth_cap.data(), cap_dev_new_depth_, nbytes_swmm, gpuMemcpyDeviceToHost, streams);
-          gpuMemcpyAsync(swmm_model.scale_cap.data(), cap_dev_scale_, nbytes_swmm, gpuMemcpyDeviceToHost, streams);
+          // Copy exchange_q from device to host, then keep it as the last exchange
+          gpuMemcpyAsync(host_vec[SWMM_Q], device_vec[SWMM_Q], nbytes_swmm, gpuMemcpyDeviceToHost, streams);
+          gpuStreamSynchronize(streams);
+          swmm_model.commit_exchange_end_of_step(global_dt);
+        } else {
+          // Copy new_depth from host to device (updated from previous SWMM step)
+          gpuMemcpyAsync(device_vec[SWMM_NEWD], host_vec[SWMM_NEWD], nbytes_swmm, gpuMemcpyHostToDevice, streams);
+          gpuStreamSynchronize(streams);
+
+          // Compute SWMM-TRITON exchange on device
+          SWMM_triton::compute_swmm_triton_exchange(swmm_model.num_of_swmm_cells,
+                                                      device_vec_int[SWMMCELLSTART], device_vec_int[SWMMCELLNODES],
+                                                      cell_size, global_dt,
+                                                      device_vec[H], device_vec[QX], device_vec[QY], arglist.hextra,
+                                                      device_vec_int[SWMMP], device_vec[SWMM_LOSS],
+                                                      device_vec[SWMM_DIAMETER], device_vec[SWMM_MAXD],
+                                                      device_vec[SWMM_NEWD], device_vec[SWMM_Q],
+                                                      cap_dev_hold_, cap_dev_new_depth_, cap_dev_scale_);
+
+          // Copy exchange_q from device to host
+          gpuMemcpyAsync(host_vec[SWMM_Q], device_vec[SWMM_Q], nbytes_swmm, gpuMemcpyDeviceToHost, streams);
+          if (swmm_model.exchange_hold_active) {
+            gpuMemcpyAsync(swmm_model.hold_cap.data(), cap_dev_hold_, nbytes_swmm, gpuMemcpyDeviceToHost, streams);
+            gpuMemcpyAsync(swmm_model.new_depth_cap.data(), cap_dev_new_depth_, nbytes_swmm, gpuMemcpyDeviceToHost, streams);
+            gpuMemcpyAsync(swmm_model.scale_cap.data(), cap_dev_scale_, nbytes_swmm, gpuMemcpyDeviceToHost, streams);
+          }
+          gpuStreamSynchronize(streams);
         }
-        gpuStreamSynchronize(streams);
 
         st.stop(SWMM_XFER);
       }
@@ -3447,8 +3523,26 @@ namespace Triton
         if (swmm_model.driven_active())
           swmm_model.log_driven_flows((double)(simtime + global_dt), (double)global_dt, (double)global_dt,
                                       (double)cell_size, (double)arglist.hextra);
+        if (swmm_model.coupled_exchange_end_of_step != 0) {
+          // DR-7: SWMM hands out A and S of each coupling junction after its step.
+          const int coeff_rc = swmm_getNodeCouplingCoeffs(swmm_model.global_coupling_a,
+                                                          swmm_model.global_coupling_s,
+                                                          swmm_model.global_num_of_swmm_links);
+          if (coeff_rc != swmm_model.global_num_of_swmm_links) {
+            std::cerr << ERROR "SWMM returned " << coeff_rc << " of "
+                      << swmm_model.global_num_of_swmm_links
+                      << " coupling nodes' A and S after a coupled timestep." << std::endl;
+            MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+          }
+        }
         swmm_model.global_to_local(swmm_model.global_new_depth, swmm_model.aux_global_new_depth,
                                     swmm_model.node_to_rank_dict);
+        if (swmm_model.coupled_exchange_end_of_step != 0) {
+          swmm_model.global_to_local(swmm_model.global_coupling_a, swmm_model.aux_global_coupling_a,
+                                      swmm_model.node_to_rank_dict);
+          swmm_model.global_to_local(swmm_model.global_coupling_s, swmm_model.aux_global_coupling_s,
+                                      swmm_model.node_to_rank_dict);
+        }
         st.stop(SWMM_STEP);
       }
 
@@ -3458,6 +3552,14 @@ namespace Triton
       MPI_Scatterv(swmm_model.aux_global_new_depth, swmm_model.counts, swmm_model.displs,
                    MPI_DATA_TYPE, swmm_model.new_depth.data(), swmm_model.num_of_swmm_links,
                    MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
+      if (swmm_model.coupled_exchange_end_of_step != 0) {
+        MPI_Scatterv(swmm_model.aux_global_coupling_a, swmm_model.counts, swmm_model.displs,
+                     MPI_DATA_TYPE, swmm_model.coupling_a.data(), swmm_model.num_of_swmm_links,
+                     MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
+        MPI_Scatterv(swmm_model.aux_global_coupling_s, swmm_model.counts, swmm_model.displs,
+                     MPI_DATA_TYPE, swmm_model.coupling_s.data(), swmm_model.num_of_swmm_links,
+                     MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
+      }
       st.stop(SWMM_MPI);
 
       // Driven outfalls: the requested backflow rates reach every rank after the step's depth

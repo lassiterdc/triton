@@ -1,0 +1,8 @@
+# Limits of the still-water and steady-feed cases (DR-8), written before the first graded run.
+# case	measure	limit	unit
+still_water	max_abs_q_tail	0.002	m3/s
+still_water	volume_mismatch	0.001	m3
+still_water	min_depth	0	m
+steady_feed	spill_rel	0.01	1
+steady_feed	head_abs_m	0.005	m
+steady_feed	min_depth	0	m

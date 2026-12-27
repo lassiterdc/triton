@@ -277,7 +277,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #   contributes culvert.c: writes through a global
 #   contributes datetime.c: declares 1 non-const file-scope static(s)
 #   contributes dwflow.c: declares 1 non-const file-scope static(s)
-#   contributes dynwave.c: declares 32 non-const file-scope static(s)
+#   contributes dynwave.c: declares 33 non-const file-scope static(s)
 #   contributes error.c: defines 1 file-scope global(s)
 #   contributes exfil.c: writes through a global
 #   EXCLUDED    findroot.c: declares no mutable state and writes no global
@@ -300,7 +300,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #   contributes rdii.c: declares 11 non-const file-scope static(s)
 #   contributes report.c: declares 1 non-const file-scope static(s)
 #   contributes roadway.c: writes through a global
-#   contributes routing.c: declares 7 non-const file-scope static(s)
+#   contributes routing.c: declares 9 non-const file-scope static(s)
 #   contributes shape.c: declares 2 non-const file-scope static(s)
 #   contributes stats.c: declares 6 non-const file-scope static(s)
 #   contributes street.c: writes through a global
@@ -316,7 +316,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #   none -- every declared exclusion holds at this pin
 #
 # scalar-scope census -- a row key is the bare NAME:
-#   none -- each of the 174 file-scope statics the walk reaches is owned by exactly one unit, and none shadows a global
+#   none -- each of the 177 file-scope statics the walk reaches is owned by exactly one unit, and none shadows a global
 # SCALAR-SCOPE COLLISIONS: 0
 #
 # TRIAGE -- object<TAB>field<TAB>liveness<TAB>disposition<TAB>reason
@@ -335,6 +335,7 @@ TotalStepCount	-	long	no	globals.h	extern
 -	Cin	LIVE	EXCLUDED	pointer/array name: the value is a heap address produced during open/init, meaningless to carry between processes; any state behind it is carried on its own axis
 -	CoupledSubstep	LIVE	EXCLUDED	configuration, not resume state: cfg swmm_substep, handed to the engine by swmm_setCoupledSubstep after every swmm_open and before any step, replay or snapshot restore, so a resumed run re-derives it from its cfg; a resume under the other setting is refused by the exchange side-file header (coupling_flags_mismatch)
 -	CouplingFloodRate	LIVE	EXCLUDED	pointer/array name: `static double* CouplingFloodRate` (routing.c) is a heap address allocated by routing_setCouplingNodes, meaningless to carry between processes. The values behind it are derived within the step: addExternalInflows writes 0 to a node, then the flow it sent to the surface, before stats_updateNodeStats reads it in the same routing step, so no value crosses a step boundary
+-	CouplingPrevExchange	LIVE	EXCLUDED	pointer/array name: `static double* CouplingPrevExchange` (routing.c) is a heap address allocated by routing_setCouplingNodes, meaningless to carry between processes. The values behind it are the previous routing step's exchange (cfs) per node, read and written only by routeFlow's replace-exchange block when swmm_exchange_end_of_step=1; a run starting from a checkpoint under the key is refused (DR-7), and with the key at 0 nothing reads it
 -	CouplingSlot	LIVE	EXCLUDED	configuration, not resume state: TRITON's coupling-node slot map (routing.c, routing_setCouplingNodes), rebuilt by TRITON from its declared coupling nodes after every swmm_open and before any step, so a resumed run re-derives it rather than carrying it
 -	CourantFactor	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open -- the same verdict EXCLUDED_SCALARS records for it under Criterion R
 -	CrownCutoff	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
@@ -362,6 +363,7 @@ TotalStepCount	-	long	no	globals.h	extern
 -	ErrorCode	LIVE	EXCLUDED	engine error state; a resumed run must begin clean, and restoring a prior error code would abort it before its first step
 -	EvapRate	LIVE	EXCLUDED	derived within the step: `EvapRate = Evap.rate` (lid.c:1636) is the first step event on this row, so no value crosses the boundary
 -	ExceptionCount	LIVE	EXCLUDED	engine lifecycle counter, reset by swmm_start; carrying a prior segment's exception count would misreport the resumed run
+-	ExchangeEndOfStep	LIVE	EXCLUDED	configuration, not resume state: cfg swmm_exchange_end_of_step, handed to the engine by swmm_setExchangeEndOfStep (routing_setExchangeEndOfStep) after every swmm_open and before any step. A run starting from a checkpoint with the key at 1 is refused at startup (DR-7), and with the key at 0 no routing statement reads it, so no value crosses a resume boundary
 -	FirstInlet	LIVE	EXCLUDED	pointer/array name: the value is a heap address produced during open/init, meaningless to carry between processes; any state behind it is carried on its own axis
 -	FirstSurfArea	LIVE	EXCLUDED	pointer/array name: `static double* FirstSurfArea` (dynwave.c) is a heap address allocated by dynwave_init, meaningless to carry between processes. The values behind it are per-step scratch: findNodeDepths writes the first trial's surface area when Steps == 0 and setNodeDepth reads it on the same routing step's trials only, so no value crosses a step boundary
 -	ForceMainEqn	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
@@ -389,6 +391,7 @@ TotalStepCount	-	long	no	globals.h	extern
 -	IsOpenFlag	LIVE	EXCLUDED	engine lifecycle flag; the resumed process genuinely is freshly opened and swmm_open must set it
 -	IsStartedFlag	LIVE	EXCLUDED	engine lifecycle flag; the resumed process genuinely is freshly started and swmm_start must set it
 -	J	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
+-	LastAreaUsed	LIVE	EXCLUDED	pointer/array name: `static double* LastAreaUsed` (dynwave.c) is a heap address allocated by dynwave_init, meaningless to carry between processes. The values behind it are the area setNodeDepth divided by in the last trial, written on every trial of every routing step and read only by dynwave_exportCouplingCoeffs after a step when swmm_exchange_end_of_step=1; a run starting from a checkpoint under the key is refused (DR-7), and with the key at 0 nothing reads it
 -	LastCritLink	LIVE	EXCLUDED	derived within the step: written by getVariableStep with the link the step-limit computation found critical, and read only by dynwave_creditCriticalElement in the same swmm_step and only when LastCritSet is TRUE; so no value crosses a step boundary
 -	LastCritNode	LIVE	EXCLUDED	derived within the step: written by getVariableStep with the node the step-limit computation found critical, and read only by dynwave_creditCriticalElement in the same swmm_step and only when LastCritSet is TRUE; so no value crosses a step boundary
 -	LastCritSet	LIVE	EXCLUDED	derived within the step: dynwave_getRoutingStep clears it on entry, getVariableStep sets it, and dynwave_creditCriticalElement (called once per swmm_step under swmm_substep=1, right after the step-limit computation) clears it again, so it is FALSE at every step boundary and no value crosses it
@@ -749,4 +752,4 @@ TTable.file	objects.h member of TTable	EXCLUDED	per-time-series cursor. It SELF-
 # TFILE-TRIAGE ADMITTED: 1 (an empty admitted set is a PASSING result)
 # TFILE-TRIAGE UNTRIAGED COUNT: 0
 #
-# CRITERION P ROWS: 415
+# CRITERION P ROWS: 418

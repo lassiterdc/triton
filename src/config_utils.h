@@ -156,6 +156,17 @@ namespace ConfigUtils
 		int
 		swmm_node_area_mean;
 
+		/**< 0 (absent key) keeps today's exchange law, computed from the level at the
+		*   start of the step (DR-5); 1 computes the exchange from the levels at the end
+		*   of the step: all junctions of a cell are solved together for the cell depth
+		*   h1, the sewer level at the end of the step is y + R(q + P) with R =
+		*   dt/(A + S dt/2) (R = 1/S for a full EXTRAN junction, A = 0), and SWMM books
+		*   the exchange as flow times step (DR-6). Any other value stops the run at
+		*   startup. Refused together with a coupling interval above 1, a coupling lag,
+		*   swmm_substep=1 and a start from a checkpoint. Additive. */
+		int
+		swmm_exchange_end_of_step;
+
 		/**< 0 (absent key) books the surface exchange at a coupled node as every earlier
 		*   build did (water sent to the surface is External Outflow, and with ponding
 		*   the Flooding Loss line stays zero); 1 books it by direction, water sent to
@@ -735,6 +746,7 @@ namespace ConfigUtils
 		arglist.swmm_coupling_lag = atoi((argsd("swmm_coupling_lag", argmap, "0")).c_str());
 		arglist.swmm_substep = atoi((argsd("swmm_substep", argmap, "0")).c_str());
 		arglist.swmm_node_area_mean = atoi((argsd("swmm_node_area_mean", argmap, "0")).c_str());
+		arglist.swmm_exchange_end_of_step = atoi((argsd("swmm_exchange_end_of_step", argmap, "0")).c_str());
 		arglist.swmm_book_surface_flood = atoi((argsd("swmm_book_surface_flood", argmap, "0")).c_str());
 		arglist.swmm_stock_ponding = atoi((argsd("swmm_stock_ponding", argmap, "0")).c_str());
 		arglist.swmm_diag_steps = atoi((argsd("swmm_diag_steps", argmap, "0")).c_str());

@@ -485,3 +485,30 @@ foreach(_t
   add_test(NAME UNIT-DEM-RIM-EXEMPTION-REVIEW-${_t}
            COMMAND test_dem_rim_exemption_review ${CMAKE_SOURCE_DIR}/src/triton.h ${_t})
 endforeach()
+
+# Chunk 1a.2 (A2, DR-5, AC-A2-3): the end-of-step exchange cell solution alone,
+# against hand-worked values: one and several junctions, a dry cell, A = 0, S = 0,
+# a level exactly at the rim, the limiter, and the other inflow P worked out over two
+# steps of different length. Same build arrangement as the tests above.
+add_executable(test_exchange_end_of_step test_exchange_end_of_step.cpp)
+
+target_include_directories(test_exchange_end_of_step PRIVATE
+  ${CMAKE_SOURCE_DIR}/src
+  ${CMAKE_SOURCE_DIR}/external/swmm/src/solver/include
+  ${CMAKE_SOURCE_DIR}/external/swmm/src/solver)
+
+target_link_libraries(test_exchange_end_of_step PRIVATE kokkos swmm5)
+
+set(TRITON_EXCHANGE_END_OF_STEP_TESTS
+  E1_one_junction_hand_worked
+  E2_several_junctions_share_one_surface
+  E3_dry_cell
+  E4_A_zero
+  E5_level_exactly_at_rim
+  E6_limiter_drains_to_zero
+  E7_P_over_two_steps_different_length)
+
+foreach(_t IN LISTS TRITON_EXCHANGE_END_OF_STEP_TESTS)
+  add_test(NAME UNIT-exchange_end_of_step-${_t}
+           COMMAND test_exchange_end_of_step ${_t})
+endforeach()

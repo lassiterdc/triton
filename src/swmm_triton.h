@@ -790,6 +790,85 @@ namespace SWMM_triton
 		return std::string();
 	}
 
+	/// Refusal text for swmm_exchange_end_of_step and the settings it cannot be used
+	/// with (DR-7), or an empty string. v is 0 or 1; when 1 the run refuses a coupling
+	/// interval above 1, a coupling lag, swmm_substep=1 and a start from a checkpoint.
+	static inline std::string exchange_end_of_step_cfg_error(int v, int interval, int lag,
+	                                                         int substep, int checkpoint_id)
+	{
+		if (v != 0 && v != 1)
+			return "swmm_exchange_end_of_step must be 0 or 1, read " + std::to_string(v);
+		if (v == 0) return std::string();
+		if (interval > 1)
+			return "swmm_exchange_end_of_step=1 cannot be used with swmm_coupling_interval=" +
+			       std::to_string(interval) +
+			       ": a coupling interval above 1 is refused with the end-of-step exchange key";
+		if (lag != 0)
+			return "swmm_exchange_end_of_step=1 cannot be used with swmm_coupling_lag=" +
+			       std::to_string(lag) +
+			       ": a coupling lag is refused with the end-of-step exchange key";
+		if (substep != 0)
+			return "swmm_exchange_end_of_step=1 cannot be used with swmm_substep=" +
+			       std::to_string(substep) +
+			       ": SWMM sub-steps are refused with the end-of-step exchange key";
+		if (checkpoint_id > 0)
+			return "swmm_exchange_end_of_step=1 cannot start from a checkpoint (checkpoint_id=" +
+			       std::to_string(checkpoint_id) +
+			       "): a restart would need the last level change, exchange and step length, "
+			       "and the last A and S";
+		return std::string();
+	}
+
+	// --- End-of-step exchange rule (DR-5). The one unknown of a cell is its depth h1
+	//     at the end of the step; all junctions of the cell are solved together. Each
+	//     junction's sewer level at the end of the step is y + R (q + P), with
+	//     R = dt / (A + S dt / 2) (R = 1 / S for a full EXTRAN junction, A = 0) and P
+	//     the other flow into the junction. These are the pure arithmetic pieces: the
+	//     kernel (exchange_end_of_step_cell) composes them, and the unit test checks
+	//     them against hand-worked values.
+
+	template<typename T>
+	KOKKOS_INLINE_FUNCTION T exchange_end_of_step_rise(T A, T S, T dt)
+	{
+		if (A > 0) return dt / (A + 0.5 * S * dt);
+		if (S > 0) return 1 / S;
+		return 0;
+	}
+
+	template<typename T>
+	KOKKOS_INLINE_FUNCTION T exchange_end_of_step_other_inflow(T dy, T A, T dt0, T S, T q0)
+	{
+		if (A <= 0) return -q0;
+		return dy * (A / dt0 - 0.5 * S) - q0;
+	}
+
+	template<typename T>
+	KOKKOS_INLINE_FUNCTION T exchange_end_of_step_node(T h1, T h0, T y, T z, T R, T P,
+	                                                   T loss, T diam)
+	{
+		if (!(R > 0)) return 0;
+		if (y > z) {
+			// Level above the rim: q = K sign(e) sqrt(|e|), e = h1 + z - y - R (q + P);
+			// closed solution for q. With d = h1 + z - y - R P and x = |e|^(1/2),
+			// x^2 + K R x = |d|.
+			T K = loss * (PI_ * 0.25 * diam * diam) * sqrt(2.0 * _G_);
+			T d = h1 + z - y - R * P;
+			T ad = fabs(d);
+			if (ad == 0) return 0;
+			T b = K * R;
+			T x = 2.0 * ad / (sqrt(b * b + 4.0 * ad) + b);
+			return (d > 0) ? K * x : -K * x;
+		}
+		// Level at or below the rim: today's free fall from the depth at the start of
+		// the step, cut to (h1 + z - y) / R - P at most and never negative.
+		T w = 0;
+		if (h0 > 0)
+			w = (2.0 / 3.0) * loss * PI_ * diam * sqrt(2.0 * _G_ * h0) * h0;
+		T cap = (h1 + z - y) / R - P;
+		if (cap < 0) cap = 0;
+		return (w < cap) ? w : cap;
+	}
+
 	/// Refusal text for a swmm_book_surface_flood value other than 0 or 1, or an empty string.
 	static inline std::string book_surface_flood_cfg_error(int v)
 	{
@@ -2225,6 +2304,13 @@ namespace SWMM_triton
 		/// with, as for swmm_book_surface_flood.
 		int coupled_node_area_mean = 0;
 
+		/// cfg swmm_exchange_end_of_step (0 or 1), set by triton.h before initialize.
+		/// 1 selects the end-of-step exchange rule (DR-5) and SWMM's flow-times-step
+		/// booking (DR-6); triton.h refuses it with a coupling interval above 1, a lag,
+		/// swmm_substep=1 and a checkpoint start (DR-7). Handed to the engine by
+		/// init_swmm beside the ponding rule. Not written to the side-file header.
+		int coupled_exchange_end_of_step = 0;
+
 		/// cfg swmm_test_ponded_state_consistent, swmm_test_store_drop_booked,
 		/// swmm_test_min_surfarea_off and swmm_test_relaxation_converged (each 0 or 1), set by
 		/// triton.h before initialize. M4 test switches, each changing one term of the engine's
@@ -2271,6 +2357,46 @@ namespace SWMM_triton
 		std::vector<value_t> aux_new_depth;
 		std::vector<value_t> exchange_q;
 		std::vector<value_t> aux_exchange_q;
+		/// End-of-step exchange key (swmm_exchange_end_of_step=1, DR-5/DR-7): this
+		/// rank's per-node A (m2) and S (m2/s) from SWMM's last step, the P (m3/s) the
+		/// cell solve uses, and the last level (m), last exchange (m3/s, into the
+		/// sewer) and last step length (s) the owning rank keeps to work P out.
+		std::vector<value_t> coupling_a, coupling_s, coupling_p;
+		std::vector<value_t> coupling_last_level, coupling_last_exchange;
+		value_t coupling_last_dt = 0.0;
+		int coupling_has_last = 0;
+
+		/// End-of-step exchange key: fills coupling_p for this rank's nodes from the
+		/// kept last level, exchange and step length, then saves the level now as the
+		/// last level for the next step. Host only, on the owning rank.
+		void prepare_exchange_end_of_step_p()
+		{
+			for (int i = 0; i < num_of_swmm_links; i++) {
+				if (coupling_has_last == 0) {
+					coupling_p[i] = 0.0;
+				} else {
+					const double q0 = static_cast<double>(coupling_last_exchange[i]);
+					const double a = static_cast<double>(coupling_a[i]);
+					const double s = static_cast<double>(coupling_s[i]);
+					const double dy = static_cast<double>(new_depth[i]) -
+					                  static_cast<double>(coupling_last_level[i]);
+					coupling_p[i] = static_cast<value_t>(
+						exchange_end_of_step_other_inflow(dy, a, static_cast<double>(coupling_last_dt), s, q0));
+				}
+				coupling_last_level[i] = new_depth[i];
+			}
+		}
+
+		/// End-of-step exchange key: saves this step's exchange and step length as the
+		/// last ones for the next step's P.
+		void commit_exchange_end_of_step(value_t dt)
+		{
+			for (int i = 0; i < num_of_swmm_links; i++)
+				coupling_last_exchange[i] =
+					static_cast<value_t>(static_cast<double>(exchange_q[i]) * FT3_TO_M3_FACTOR);
+			coupling_last_dt = dt;
+			coupling_has_last = 1;
+		}
 
 
 		std::vector<int> relative_swmm_node_index;
@@ -2289,6 +2415,10 @@ namespace SWMM_triton
 		value_t* aux_global_new_depth = NULL;
 		value_t* global_exchange_q = NULL;
 		value_t* aux_global_exchange_q = NULL;
+		value_t* global_coupling_a = NULL;
+		value_t* aux_global_coupling_a = NULL;
+		value_t* global_coupling_s = NULL;
+		value_t* aux_global_coupling_s = NULL;
 		int* node_to_rank_dict = NULL;
 
 	private:
@@ -2724,6 +2854,13 @@ namespace SWMM_triton
 
 		new_depth.resize(num_of_swmm_links);
 		exchange_q.resize(num_of_swmm_links);
+		coupling_a.assign(num_of_swmm_links, 0.0);
+		coupling_s.assign(num_of_swmm_links, 0.0);
+		coupling_p.assign(num_of_swmm_links, 0.0);
+		coupling_last_level.assign(num_of_swmm_links, 0.0);
+		coupling_last_exchange.assign(num_of_swmm_links, 0.0);
+		coupling_last_dt = 0.0;
+		coupling_has_last = 0;
 		num_of_swmm_cells = build_coupled_cell_index(swmm_pos_arr, swmm_cell_start, swmm_cell_nodes);
 
 		if(exit_failure) exit(EXIT_FAILURE);
@@ -2786,6 +2923,18 @@ namespace SWMM_triton
 				global_exchange_q[i]=0.0;
 				aux_global_exchange_q[i]=0.0;
 
+			}
+			if (coupled_exchange_end_of_step != 0) {
+				global_coupling_a = new value_t[global_num_of_swmm_links];
+				aux_global_coupling_a = new value_t[global_num_of_swmm_links];
+				global_coupling_s = new value_t[global_num_of_swmm_links];
+				aux_global_coupling_s = new value_t[global_num_of_swmm_links];
+				for (int i = 0; i < global_num_of_swmm_links; i++) {
+					global_coupling_a[i] = 0.0;
+					aux_global_coupling_a[i] = 0.0;
+					global_coupling_s[i] = 0.0;
+					aux_global_coupling_s[i] = 0.0;
+				}
 			}
 
     		std::string filenameWithoutPath = inp_filename.substr(inp_filename.find_last_of("/\\") + 1);
@@ -3004,6 +3153,26 @@ namespace SWMM_triton
 			swmm_setSurfaceFloodBooking(coupled_book_surface_flood);
 			swmm_setStockPonding(coupled_stock_ponding);
 			swmm_setNodeAreaMean(coupled_node_area_mean);
+			swmm_setExchangeEndOfStep(coupled_exchange_end_of_step);
+			if (coupled_exchange_end_of_step != 0) {
+				// Before the first SWMM step, A is MinSurfArea and S is 0 (DR-7):
+				// read them from the engine in the same slot order the depths use.
+				const int init_rc = swmm_getNodeCouplingCoeffs(global_coupling_a, global_coupling_s,
+				                                               global_num_of_swmm_links);
+				if (init_rc != global_num_of_swmm_links) {
+					std::cerr << ERROR "SWMM returned " << init_rc << " of " << global_num_of_swmm_links
+					          << " coupling nodes' initial A and S (swmm_exchange_end_of_step=1)." << std::endl;
+					MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+				}
+				// The first step's level now is the model's initial depth, so the kept
+				// last level starts from it and the first level change (y - y_init) is
+				// right for P on the second step. Handed to the owners with A and S.
+				for (int i = 0; i < global_num_of_swmm_links; i++) {
+					const double d0 = swmm_engine_length_m(
+					    swmm_getValue(swmm_NODE_DEPTH, swmm_index[i]), us_units);
+					global_new_depth[i] = static_cast<value_t>(d0);
+				}
+			}
 			// The M4 test switches and A_eff = pi d^2 / 4 per coupling node, from the manhole
 			// diameters read above (swmm_manhole_table or the constant), at the same point.
 			// A_eff is read by the engine only under swmm_test_ponded_state_consistent.
@@ -3097,6 +3266,21 @@ namespace SWMM_triton
 		for (int k = 0; k < num_of_swmm_links; k++) {
 			max_depth[k] = static_cast<value_t>(rim_global[relative_swmm_node_index[k]]);
 			node_invert[k] = static_cast<value_t>(invert_global[relative_swmm_node_index[k]]);
+		}
+		// End-of-step exchange key (DR-7): the initial A and S reach the owners the way
+		// the depths do, in their local node order. Collective, when the key is on.
+		if (coupled_exchange_end_of_step != 0 && global_num_of_swmm_links > 0) {
+			if (rank_ == 0) {
+				global_to_local(global_new_depth, aux_global_new_depth, node_to_rank_dict);
+				global_to_local(global_coupling_a, aux_global_coupling_a, node_to_rank_dict);
+				global_to_local(global_coupling_s, aux_global_coupling_s, node_to_rank_dict);
+			}
+			MPI_Scatterv(aux_global_new_depth, counts, displs, MPI_DATA_TYPE,
+			             new_depth.data(), num_of_swmm_links, MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
+			MPI_Scatterv(aux_global_coupling_a, counts, displs, MPI_DATA_TYPE,
+			             coupling_a.data(), num_of_swmm_links, MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
+			MPI_Scatterv(aux_global_coupling_s, counts, displs, MPI_DATA_TYPE,
+			             coupling_s.data(), num_of_swmm_links, MPI_DATA_TYPE, 0, ENSIFY_COMM_WORLD);
 		}
 
 	}
@@ -4991,6 +5175,139 @@ namespace SWMM_triton
 			exchange_one_coupled_cell(c, cell_start, cell_nodes, dx, dt, h_arr, qx_arr, qy_arr, hextra, pos_arr,
 			                          swmm_loss, swmm_d, swmm_max_depth, swmm_new_depth, exchange_q,
 			                          hold_out, new_depth_out, scale_out);
+		});
+	}
+
+	/** @brief One cell's end-of-step exchange (DR-5), applied to the cell.
+	 *
+	 *  With swmm_exchange_end_of_step=1 all junctions of a cell are solved
+	 *  together: the one unknown is the cell depth h1 at the end of the step.
+	 *  Each junction's sewer level at the end of the step is y + R(q + P), and
+	 *  the sum of the exchanges q_i times dt equals the change of the cell
+	 *  (h0 - h1) times dx^2. f(h1) = h1 - h0 + (dt/dx^2) sum_i q_i(h1) grows
+	 *  steadily with h1, so a fixed number of bisection halvings finds the root
+	 *  independently of the rank count. Where f(0) > 0 the cell cannot go below
+	 *  zero: the exchanges into the sewer (q > 0) are scaled together so the
+	 *  cell ends at exactly zero, and an inflow from the sewer is not scaled --
+	 *  the present limiter. The exchange written is q / FT3_TO_M3_FACTOR (ft3/s,
+	 *  positive into the sewer).
+	 *
+	 *  @param swmm_coupling_a  per node: A, the area SWMM divided by in its last
+	 *                          step, m2 (0 where it divided by none)
+	 *  @param swmm_coupling_s  per node: S, the reaction of the pipes to the
+	 *                          level, m2/s
+	 *  @param swmm_coupling_p  per node: P, the other flow into the junction,
+	 *                          m3/s
+	 */
+	template<typename T>
+	KOKKOS_INLINE_FUNCTION void exchange_end_of_step_cell(int c, const int *cell_start, const int *cell_nodes,
+		T dx, T dt, T *h_arr, T *qx_arr, T *qy_arr, T hextra, const int *pos_arr,
+		const T *swmm_loss, const T *swmm_d, const T *swmm_max_depth, const T *swmm_new_depth,
+		const T *swmm_coupling_a, const T *swmm_coupling_s, const T *swmm_coupling_p, T *exchange_q)
+	{
+		const int first = cell_start[c];
+		const int count = cell_start[c + 1] - first;
+		const int sid = pos_arr[cell_nodes[first]];
+		const T h0 = h_arr[sid];
+		const T cell = dx * dx;
+		const T rate = dt / cell;
+
+		T sum0 = 0;
+		for (int k = first; k < first + count; ++k) {
+			const int id = cell_nodes[k];
+			const T R = exchange_end_of_step_rise(swmm_coupling_a[id], swmm_coupling_s[id], dt);
+			sum0 += exchange_end_of_step_node(T(0), h0, swmm_new_depth[id], swmm_max_depth[id],
+			                                  R, swmm_coupling_p[id], swmm_loss[id], swmm_d[id]);
+		}
+
+		T hij = 0;
+		T scale = 1;
+		bool limited = false;
+		if (-h0 + rate * sum0 > 0) {
+			// Limiter: the cell ends at exactly zero; only the exchanges into the
+			// sewer are scaled.
+			T p = 0, n = 0;
+			for (int k = first; k < first + count; ++k) {
+				const int id = cell_nodes[k];
+				const T R = exchange_end_of_step_rise(swmm_coupling_a[id], swmm_coupling_s[id], dt);
+				const T qk = exchange_end_of_step_node(T(0), h0, swmm_new_depth[id], swmm_max_depth[id],
+				                                       R, swmm_coupling_p[id], swmm_loss[id], swmm_d[id]);
+				if (qk > 0) p += qk; else n += qk;
+			}
+			if (p > 0) {
+				scale = (h0 * cell / dt - n) / p;
+				if (scale < 0) scale = 0;
+				if (scale > 1) scale = 1;
+			}
+			hij = 0;
+			limited = true;
+		} else {
+			T hi = h0 + 10.0;
+			for (int k = first; k < first + count; ++k) {
+				const int id = cell_nodes[k];
+				if (swmm_new_depth[id] > swmm_max_depth[id])
+					hi += swmm_new_depth[id] - swmm_max_depth[id];
+			}
+			T lo = 0;
+			for (int grow = 0; grow < 60; ++grow) {
+				T sum = 0;
+				for (int k = first; k < first + count; ++k) {
+					const int id = cell_nodes[k];
+					const T R = exchange_end_of_step_rise(swmm_coupling_a[id], swmm_coupling_s[id], dt);
+					sum += exchange_end_of_step_node(hi, h0, swmm_new_depth[id], swmm_max_depth[id],
+					                                 R, swmm_coupling_p[id], swmm_loss[id], swmm_d[id]);
+				}
+				if (hi - h0 + rate * sum >= 0) break;
+				hi *= 2.0;
+			}
+			// A fixed number of halvings in double precision: the root does not
+			// depend on the number of ranks.
+			for (int it = 0; it < 60; ++it) {
+				const T mid = 0.5 * (lo + hi);
+				T sum = 0;
+				for (int k = first; k < first + count; ++k) {
+					const int id = cell_nodes[k];
+					const T R = exchange_end_of_step_rise(swmm_coupling_a[id], swmm_coupling_s[id], dt);
+					sum += exchange_end_of_step_node(mid, h0, swmm_new_depth[id], swmm_max_depth[id],
+					                                 R, swmm_coupling_p[id], swmm_loss[id], swmm_d[id]);
+				}
+				if (mid - h0 + rate * sum > 0) hi = mid; else lo = mid;
+			}
+			hij = 0.5 * (lo + hi);
+			if (hij < 0) hij = 0;
+		}
+
+		// Book exactly the water the cell gives up: h1 = h0 - sum(q) dt / dx^2.
+		T sumq = 0;
+		for (int k = first; k < first + count; ++k) {
+			const int id = cell_nodes[k];
+			const T R = exchange_end_of_step_rise(swmm_coupling_a[id], swmm_coupling_s[id], dt);
+			T qk = exchange_end_of_step_node(hij, h0, swmm_new_depth[id], swmm_max_depth[id],
+			                                 R, swmm_coupling_p[id], swmm_loss[id], swmm_d[id]);
+			if (limited && qk > 0) qk *= scale;
+			sumq += qk;
+			exchange_q[id] = qk / FT3_TO_M3_FACTOR; // m3/s to ft3/s
+		}
+		hij = h0 - sumq * dt / cell;
+		if (hij < 0) hij = 0;
+		if (hij < hextra) {
+			qx_arr[sid] = 0;
+			qy_arr[sid] = 0;
+		}
+		h_arr[sid] = hij;
+	}
+
+	template<typename T>
+	void compute_swmm_triton_exchange_end_of_step(int ncells, const int *cell_start, const int *cell_nodes,
+		T dx, T dt, T *h_arr, T *qx_arr, T *qy_arr, T hextra, int *pos_arr,
+		const T *swmm_loss, const T *swmm_d, const T *swmm_max_depth, const T *swmm_new_depth,
+		const T *swmm_coupling_a, const T *swmm_coupling_s, const T *swmm_coupling_p, T *exchange_q)
+	{
+		#include "kokkos_utils.h"
+		triton::parallel_for( AUTO_LABEL() , ncells , KOKKOS_LAMBDA (int c) {
+			exchange_end_of_step_cell(c, cell_start, cell_nodes, dx, dt, h_arr, qx_arr, qy_arr, hextra, pos_arr,
+			                          swmm_loss, swmm_d, swmm_max_depth, swmm_new_depth,
+			                          swmm_coupling_a, swmm_coupling_s, swmm_coupling_p, exchange_q);
 		});
 	}
 

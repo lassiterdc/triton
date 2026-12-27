@@ -1107,6 +1107,29 @@ EXCLUDED_ROUTING_STATE = {
         'writes the first trial\'s surface area when Steps == 0 and setNodeDepth '
         'reads it on the same routing step\'s trials only, so no value crosses a '
         'step boundary',
+    ("-", 'ExchangeEndOfStep'):
+        'configuration, not resume state: cfg swmm_exchange_end_of_step, handed '
+        'to the engine by swmm_setExchangeEndOfStep (routing_setExchangeEndOfStep) '
+        'after every swmm_open and before any step. A run starting from a '
+        'checkpoint with the key at 1 is refused at startup (DR-7), and with the '
+        'key at 0 no routing statement reads it, so no value crosses a resume '
+        'boundary',
+    ("-", 'CouplingPrevExchange'):
+        'pointer/array name: `static double* CouplingPrevExchange` (routing.c) is '
+        'a heap address allocated by routing_setCouplingNodes, meaningless to '
+        'carry between processes. The values behind it are the previous routing '
+        'step\'s exchange (cfs) per node, read and written only by routeFlow\'s '
+        'replace-exchange block when swmm_exchange_end_of_step=1; a run starting '
+        'from a checkpoint under the key is refused (DR-7), and with the key at 0 '
+        'nothing reads it',
+    ("-", 'LastAreaUsed'):
+        'pointer/array name: `static double* LastAreaUsed` (dynwave.c) is a heap '
+        'address allocated by dynwave_init, meaningless to carry between '
+        'processes. The values behind it are the area setNodeDepth divided by in '
+        'the last trial, written on every trial of every routing step and read '
+        'only by dynwave_exportCouplingCoeffs after a step when '
+        'swmm_exchange_end_of_step=1; a run starting from a checkpoint under the '
+        'key is refused (DR-7), and with the key at 0 nothing reads it',
     ("-", 'DiagPath3Sum'):
         'pointer/array name: `static double* DiagPath3Sum` (dynwave.c) is a '
         'heap address allocated by dynwave_init, meaningless to carry between '

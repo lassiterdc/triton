@@ -1047,6 +1047,41 @@ int DLLEXPORT swmm_setNodeAreaMean(int on) //TRITON
 
 //=============================================================================
 
+int DLLEXPORT swmm_setExchangeEndOfStep(int on) //TRITON
+//
+//  Input:   on = 1 for swmm_exchange_end_of_step=1 (DR-6's booking in routeFlow)
+//  Output:  returns 0
+//  Purpose: swmm_exchange_end_of_step. Called by the host after every swmm_open,
+//           before any step. Configuration, not snapshot state; the flag lives
+//           in routing.c, where routeFlow reads it.
+//
+{
+    routing_setExchangeEndOfStep(on);
+    return 0;
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_getNodeCouplingCoeffs(double *areaM2, double *reactionM2s,
+                                         int capacity) //TRITON
+//
+//  Input:   areaM2 = buffer receiving A (m2) of each coupling node, by slot
+//           reactionM2s = buffer receiving S (m2/s) of each coupling node, by slot
+//           capacity = entries available in each buffer
+//  Output:  returns the number of coupling nodes written, or -1 (no project
+//           open, NULL buffer, negative capacity, or capacity too small)
+//  Purpose: DR-7. Hands the host A and S of each coupling junction after its
+//           step, in the way swmm_step writes new depths: same slots, SI units.
+//           Before the first step A is MinSurfArea and S is 0.
+//
+{
+    if ( !IsOpenFlag ) return -1;
+    if ( areaM2 == NULL || reactionM2s == NULL || capacity < 0 ) return -1;
+    return dynwave_exportCouplingCoeffs(areaM2, reactionM2s, capacity);
+}
+
+//=============================================================================
+
 int DLLEXPORT swmm_setTestSwitches(int pondedConsistent, int storeDropBooked,
                                    int minSurfAreaOff, int relaxConverged) //TRITON
 //

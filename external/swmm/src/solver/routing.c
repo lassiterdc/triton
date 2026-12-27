@@ -81,7 +81,7 @@ static void addRdiiInflows(DateTime currentDate);
 static void addIfaceInflows(DateTime currentDate);
 static void addLidDrainInflows(double routingTime);
 
-static int  routeFlow(int routingModel, double routingStep);
+static int  routeFlow(int routingModel, double routingStep, double *exchange_q); //TRITON
 static void removeSystemOutflows(double routingStep);
 static void removeStorageLosses(double tStep);
 static void removeConduitLosses(void);
@@ -242,7 +242,7 @@ void routing_execute(int routingModel, double routingStep, double *exchange_q, d
         // --- route flows if system is not in steady state
         inSteadyState = isInSteadyState(actionCount, stepFlowError);
         if (inSteadyState == FALSE)
-            trialsCount = routeFlow(routingModel, routingStep);
+            trialsCount = routeFlow(routingModel, routingStep, exchange_q); //TRITON
 
         // --- route water quality constituents
         if (Nobjects[POLLUT] > 0 && !IgnoreQuality)
@@ -272,6 +272,8 @@ void routing_execute(int routingModel, double routingStep, double *exchange_q, d
 
 //=============================================================================
 static int* CouplingSlot = NULL;  //TRITON: node index -> exchange slot, -1 if not coupled; set by routing_setCouplingNodes
+static int ExchangeEndOfStep = FALSE;        //TRITON: TRUE when swmm_exchange_end_of_step=1: routeFlow books the exchange as flow times step
+static double* CouplingPrevExchange = NULL;  //TRITON: per node, the exchange (cfs) booked in the previous routing step; 0 elsewhere
 void routing_exportInflowNodeDepths(double *swmm_newDepth) //TRITON
 //
 //  Input:   swmm_newDepth = TRITON-owned buffer, one slot per coupling node
@@ -447,7 +449,7 @@ int isInSteadyState(int actionCount, double stepFlowError)
 
 //=============================================================================
 
-int  routeFlow(int routingModel, double routingStep)
+int  routeFlow(int routingModel, double routingStep, double *exchange_q) //TRITON
 {
     int j;
     int stepCount = 1;
@@ -455,6 +457,23 @@ int  routeFlow(int routingModel, double routingStep)
     // --- replace old hydraulic state values with current ones
     for (j = 0; j < Nobjects[LINK]; j++) link_setOldHydState(j);
     for (j = 0; j < Nobjects[NODE]; j++) node_setOldHydState(j);
+
+    // --- swmm_exchange_end_of_step=1 (DR-6): replace the previous exchange
+    //     inside oldNetInflow by the present one, right after
+    //     node_setOldHydState, so SWMM books the exchange as flow times step //TRITON
+    if ( ExchangeEndOfStep && exchange_q && CouplingSlot && CouplingPrevExchange )
+    {
+        int slot;
+        double qNow;
+        for (j = 0; j < Nobjects[NODE]; j++)
+        {
+            slot = CouplingSlot[j];
+            if ( slot < 0 ) continue;
+            qNow = exchange_q[slot];
+            Node[j].oldNetInflow += qNow - CouplingPrevExchange[j];
+            CouplingPrevExchange[j] = qNow;
+        }
+    }
 
     // --- initialize node inflows to lateral flows, outflows to evap +
     //     seepage losses, & overflows to excess stored volume
@@ -1122,6 +1141,13 @@ int routing_setCouplingNodes(const int* nodeIndex, int n) //TRITON
     FREE(CouplingFloodRate);                                                   //TRITON
     CouplingFloodRate = (double *) calloc((Nobjects[NODE] > 0 ? Nobjects[NODE] : 1), sizeof(double)); //TRITON
     if ( CouplingFloodRate == NULL ) { FREE(CouplingSlot); return ERR_MEMORY; } //TRITON
+    FREE(CouplingPrevExchange);                                                //TRITON
+    CouplingPrevExchange = (double *) calloc((Nobjects[NODE] > 0 ? Nobjects[NODE] : 1), sizeof(double)); //TRITON
+    if ( CouplingPrevExchange == NULL )                                        //TRITON
+    {
+        FREE(CouplingSlot);
+        return ERR_MEMORY;
+    }
     return 0;
 }
 
@@ -1145,6 +1171,28 @@ int routing_setSurfaceFloodBooking(int on) //TRITON
 int routing_surfaceFloodBookingOn(void) //TRITON
 {
     return BookSurfaceFlood;
+}
+
+//=============================================================================
+
+int routing_setExchangeEndOfStep(int on) //TRITON
+//
+//  Input:   on = 1 for swmm_exchange_end_of_step=1 (book the exchange as flow
+//           times step in routeFlow), 0 for today's averaging
+//  Output:  returns 0
+//  Purpose: swmm_exchange_end_of_step. Called through swmm_setExchangeEndOfStep
+//           after every swmm_open, before any step. Configuration, not
+//           snapshot state; also clears the previous-exchange scratch, so the
+//           first step after the call books no previous exchange.
+//
+{
+    int j;
+    ExchangeEndOfStep = on ? TRUE : FALSE;
+    if ( CouplingPrevExchange != NULL )
+    {
+        for ( j = 0; j < Nobjects[NODE]; j++ ) CouplingPrevExchange[j] = 0.0;
+    }
+    return 0;
 }
 
 //=============================================================================

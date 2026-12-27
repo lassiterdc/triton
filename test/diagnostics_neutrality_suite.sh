@@ -27,6 +27,10 @@
 # Case N21 (cfg key swmm_node_area_mean) runs the fixed case with MAX_TRIALS 8 and the node trace on, CPU np1 and np8:
 # with the key absent and with it 0 every hydraulic output and the node trace equal the baseline byte for byte; with it 1
 # the hydraulics and the node trace differ; a value of 2 is refused before the first step.
+# Case N22 (cfg key swmm_exchange_end_of_step) runs the fixed case, CPU np1 and np8: with the key absent, with it 0, and
+# with both this key and swmm_node_area_mean 0, every hydraulic output AND every restart file (cfg/config_*.cfg and
+# swmm/*_state_cp*.snapshot) equals the baseline byte for byte; a value of 2 and each setting DR-7 refuses with the key
+# (a coupling interval above 1, a coupling lag, swmm_substep=1, a start from a checkpoint) stop the run naming the reason.
 #
 # Known, unexplained slowdown: N3/cpu_np8/perf fails. The timer columns outside the band have differed between runs
 # (Other on several ranks; SWMM and SWMM_MPI on rank 0, about 0.06 s against the 0.05 s band). The band and the DIAG
@@ -60,7 +64,7 @@ set -u
 THIS=$(readlink -f "$0")
 REPO=$(cd "$(dirname "$THIS")/.." && pwd)
 BASE_SHA=""; TEST_SHA=""; GPU_FLAGS_FILE=""; CPU_FLAGS_FILE=""; WORK=""; KOKKOS_DIR=""
-CASES="N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21"; NP_BIG=8; NO_GPU=0; KEEP_GOING=1; SEC_FLOOR=0.05; BUILD_ONLY=0; N6_PART=all
+CASES="N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22"; NP_BIG=8; NO_GPU=0; KEEP_GOING=1; SEC_FLOOR=0.05; BUILD_ONLY=0; N6_PART=all
 while [ $# -gt 0 ]; do
   case "$1" in
     --baseline-sha) BASE_SHA=$2; shift 2;;
@@ -1757,9 +1761,74 @@ n21_trace_differs() {
   [ -f "$a" ] && [ -f "$b" ] && ! cmp -s "$a" "$b"
 }
 
+# ------------------------------------------------------------------ N22: swmm_exchange_end_of_step
+# With the key off (absent or 0, and with swmm_node_area_mean 0 too) every output and
+# restart file equals the 3cce6a5a baseline byte for byte; each refusal of DR-7 stops
+# the run naming its reason (the refusals are tested below).
+case_N22() {
+  need_cpu || return 1
+  local np
+  for np in 1 "$NP_BIG"; do
+    base_run cpu "$np" "_n22" || continue
+    local base_out="$BASE_OUT"
+    branch_run "n22_off_np$np" cpu "$np" || continue
+    HYD=1 chk "N22/off_np$np" 0 "swmm_exchange_end_of_step absent, CPU np$np: branch against the ${BASE_SHA:0:8} baseline, hydraulics and restart files byte for byte" \
+      $CMP "$NEUT" compare --a "$base_out" --b "$ARM_OUT"
+    HYD=1 chk "N22/off_np$np/restarts" 0 "swmm_exchange_end_of_step absent, CPU np$np: every restart file equals the baseline byte for byte" \
+      n22_restarts_equal "$base_out" "$ARM_OUT"
+    branch_run "n22_zero_np$np" cpu "$np" swmm_exchange_end_of_step=0 || continue
+    HYD=1 chk "N22/zero_np$np" 0 "swmm_exchange_end_of_step=0, CPU np$np: equals the ${BASE_SHA:0:8} baseline byte for byte" \
+      $CMP "$NEUT" compare --a "$base_out" --b "$ARM_OUT"
+    HYD=1 chk "N22/zero_np$np/restarts" 0 "swmm_exchange_end_of_step=0, CPU np$np: every restart file equals the baseline byte for byte" \
+      n22_restarts_equal "$base_out" "$ARM_OUT"
+    branch_run "n22_both0_np$np" cpu "$np" swmm_node_area_mean=0 swmm_exchange_end_of_step=0 || continue
+    HYD=1 chk "N22/both0_np$np" 0 "both keys 0, CPU np$np: equals the ${BASE_SHA:0:8} baseline byte for byte" \
+      $CMP "$NEUT" compare --a "$base_out" --b "$ARM_OUT"
+    HYD=1 chk "N22/both0_np$np/restarts" 0 "both keys 0, CPU np$np: every restart file equals the baseline byte for byte" \
+      n22_restarts_equal "$base_out" "$ARM_OUT"
+  done
+
+  refusal_arm "N22/refuse/value" "swmm_exchange_end_of_step=2" "swmm_exchange_end_of_step must be 0 or 1, read 2" \
+    no_edit swmm_exchange_end_of_step=2
+  refusal_arm "N22/refuse/interval" "swmm_exchange_end_of_step=1 with swmm_coupling_interval=2" \
+    "swmm_exchange_end_of_step=1 cannot be used with swmm_coupling_interval=2" \
+    no_edit swmm_exchange_end_of_step=1 swmm_coupling_interval=2
+  refusal_arm "N22/refuse/lag" "swmm_exchange_end_of_step=1 with swmm_coupling_lag=1" \
+    "swmm_exchange_end_of_step=1 cannot be used with swmm_coupling_lag=1" \
+    no_edit swmm_exchange_end_of_step=1 swmm_coupling_lag=1
+  refusal_arm "N22/refuse/substep" "swmm_exchange_end_of_step=1 with swmm_substep=1" \
+    "swmm_exchange_end_of_step=1 cannot be used with swmm_substep=1" \
+    no_edit swmm_exchange_end_of_step=1 swmm_substep=1
+  refusal_arm "N22/refuse/checkpoint" "swmm_exchange_end_of_step=1 starting from checkpoint_id=2" \
+    "swmm_exchange_end_of_step=1 cannot start from a checkpoint (checkpoint_id=2)" \
+    no_edit swmm_exchange_end_of_step=1 checkpoint_id=2
+}
+# n22_restarts_equal A B : exit 0 when both runs wrote restart files (a checkpoint cfg and
+# at least one SWMM state snapshot) and every one of A's exists in B with the same bytes.
+n22_restarts_equal() {
+  local a=$1 b=$2 n=0 rel fa fb rc=0
+  fa=$(cd "$a" && find cfg swmm -maxdepth 1 \( -name 'config_*.cfg' -o -name '*.snapshot' \) 2>/dev/null | sort)
+  fb=$(cd "$b" && find cfg swmm -maxdepth 1 \( -name 'config_*.cfg' -o -name '*.snapshot' \) 2>/dev/null | sort)
+  [ -n "$fa" ] || { echo "no restart file in $a (a vacuous comparison)"; return 1; }
+  [ "$fa" = "$fb" ] || { echo "restart file lists differ:"; diff <(printf '%s\n' "$fa") <(printf '%s\n' "$fb"); return 1; }
+  while IFS= read -r rel; do
+    [ -n "$rel" ] || continue
+    n=$((n+1))
+    # a restart cfg repeats the run's own cfg lines, so the line of a key the arm set to 0 is dropped
+    case $rel in
+      cfg/*) cmp -s <(grep -vE '^swmm_(exchange_end_of_step|node_area_mean)=0$' "$a/$rel") \
+                    <(grep -vE '^swmm_(exchange_end_of_step|node_area_mean)=0$' "$b/$rel") ;;
+      *) cmp -s "$a/$rel" "$b/$rel" ;;
+    esac || { echo "restart file differs: $rel"; rc=1; }
+  done <<< "$fa"
+  [ $n -gt 0 ] || { echo "no restart file compared"; return 1; }
+  [ $rc -eq 0 ] && echo "restart files equal ($n)"
+  return $rc
+}
+
 # ------------------------------------------------------------------ run
 case_coverage || true
-for c in N1 N2 N3 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20 N21; do
+for c in N1 N2 N3 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20 N21 N22; do
   if want "$c"; then say "=============== $c ==============="; "case_$c"; fi
 done
 
