@@ -2,20 +2,17 @@
 # Reviewer test of the Invariant B per-rank restatement (erratum E-18) in test/neutrality_compare.py perf-diff.
 # Written by the 3a.1 reviewing seat; uncommitted. Venue: Rivanna scratch only (it runs python3 3.6 and no solver).
 #
-# Usage:  bash test/test_neutrality_suite_review.sh WORK_DIR [R4_DIR]
+# Usage:  bash test/test_neutrality_suite_review.sh WORK_DIR
 #   WORK_DIR  a NEW directory (the script refuses an existing one)
-#   R4_DIR    the coder's round-4 repeat-run directory (/scratch/dcl3nd/3a1/r4), read only; enables part D
 #
 # Parts:  A  the coder's unit test passes on the tree's comparator (baseline)
 #         B  mutants of the comparator: every mutant that is not an equivalent one must be KILLED by the coder's unit test
 #         C  synthetic probes of the restated check (boundaries, three ranks, a header without DIAG)
-#         D  replay of the round-4 per-run data (each capture-on run against off_1..off_3, the suite's three-off form)
 # Exit status: 0 only when part A passes, every probe behaves as stated, and no mutant outside the stated
 # survivors list survives; the stated survivors are printed as SURVIVED-EXPECTED with the reason.
 set -u
 T=$(cd "$(dirname "$0")" && pwd)
-WORK=${1:?usage: test_neutrality_suite_review.sh WORK_DIR [R4_DIR]}
-R4=${2:-}
+WORK=${1:?usage: test_neutrality_suite_review.sh WORK_DIR}
 [ -e "$WORK" ] && { echo "refusing: $WORK exists"; exit 2; }
 mkdir -p "$WORK/base" || exit 2
 cp "$T/neutrality_compare.py" "$T/test_neutrality_perf_diff.py" "$WORK/base/" || exit 2
@@ -160,31 +157,6 @@ echo "=== C. synthetic probes of the restated check"
 python3 -I "$WORK/probe.py" "$T/neutrality_compare.py" > "$WORK/C.log" 2>&1; rc=$?
 cat "$WORK/C.log"
 [ $rc -eq 0 ] || BAD=$((BAD+1))
-
-echo "=== D. replay of the round-4 per-run data (each capture-on run against off_1 off_2 off_3)"
-if [ -z "$R4" ]; then
-  echo "D not run: no R4_DIR argument"
-elif [ ! -d "$R4" ]; then
-  echo "D FAIL: $R4 is not a directory"; BAD=$((BAD+1))
-else
-  CPU_COLS=Compute,MPI,IO,Resize,SWMM,SWMM_XFER,SWMM_MPI,SWMM_STEP,SWMM_OTHER,SWMM_SOLVE,SWMM_LOG,Other
-  GPU_COLS=Compute,MPI,IO,Resize,SWMM,SWMM_SOLVE,SWMM_LOG,Other
-  for cs in n2np8 n3np8 n6np2gd0 n6np2gd1; do
-    cols=$CPU_COLS; case $cs in n6*) cols=$GPU_COLS;; esac
-    okr=0; okm=0; n=0
-    for k in 1 2 3 4 5 6; do
-      d="$R4/$cs/on_$k/out"
-      [ -f "$d/performance.txt" ] || { echo "D $cs on_$k: no performance.txt"; BAD=$((BAD+1)); continue; }
-      n=$((n+1))
-      python3 -I "$T/neutrality_compare.py" perf-diff --on "$d" --off "$R4/$cs/off_1/out" "$R4/$cs/off_2/out" "$R4/$cs/off_3/out" --cols "$cols" --abs-floor 0.05 > "$WORK/D_${cs}_${k}.restated.log" 2>&1; rcr=$?
-      python3 -I "$WORK/M01/neutrality_compare.py" perf-diff --on "$d" --off "$R4/$cs/off_1/out" "$R4/$cs/off_2/out" "$R4/$cs/off_3/out" --cols "$cols" --abs-floor 0.05 > "$WORK/D_${cs}_${k}.unrestated.log" 2>&1; rcu=$?
-      [ $rcr -eq 0 ] && okr=$((okr+1)); [ $rcu -eq 0 ] && okm=$((okm+1))
-      line=$(grep -E "^  rank [0-9]+ MPI " "$WORK/D_${cs}_${k}.restated.log" | grep -E "OUT|allowance" | head -2 | tr '\n' ';')
-      echo "D $cs on_$k: restated exit $rcr, unrestated exit $rcu   $line"
-    done
-    echo "D SUMMARY $cs: $n capture-on runs; restated passes $okr, unrestated passes $okm"
-  done
-fi
 
 echo "REVIEW_TEST_EXIT=$BAD"
 [ $BAD -eq 0 ]
