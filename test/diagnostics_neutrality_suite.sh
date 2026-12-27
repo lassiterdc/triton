@@ -29,8 +29,10 @@
 # (Other on several ranks; SWMM and SWMM_MPI on rank 0, about 0.06 s against the 0.05 s band). The band and the DIAG
 # allowance are unchanged by the developer's ruling, so the row stays FAIL until the cause is found.
 #
-# Run condition for the timer rows: N2/cpu_np8/perf has passed with the job on an exclusive node and --work on
-# node-local memory (/dev/shm), and failed on a shared node with --work on /scratch.
+# Run condition for the timer rows (every perf-diff against a capture-off band: the N2, N3, N6, N7 and N10 timer
+# rows): the suite reads them only inside an exclusive Slurm job (sbatch --exclusive) with --work on node-local
+# memory (/dev/shm). Anywhere else they are reported as SKIPPED with the reason, never as passed; every other row
+# runs as usual. N2/cpu_np8/perf has passed under this condition and failed on a shared node with --work on /scratch.
 #
 # A byte difference in a hydraulic output at any case reclassifies the failing capture as possibly
 # hydraulics-affecting: the merge stops until the developer rules. The suite reports it and never
@@ -71,7 +73,7 @@ while [ $# -gt 0 ]; do
     --build-only) BUILD_ONLY=1; shift;;   # build every variant the selected cases need, run nothing (a node without the GPU can check the A100 builds)
     --keep-going) KEEP_GOING=1; shift;;
     --sec-floor) SEC_FLOOR=$2; shift 2;;
-    -h|--help) sed -n '2,51p' "$THIS"; exit 0;;
+    -h|--help) sed -n '2,53p' "$THIS"; exit 0;;
     *) echo "unknown argument: $1" >&2; exit 2;;
   esac
 done
@@ -85,6 +87,17 @@ mkdir -p "$WORK"; WORK=$(readlink -f "$WORK")
 LOGS="$WORK/logs"; mkdir -p "$LOGS" "$WORK/build" "$WORK/run" "$WORK/src"
 RESULTS="$WORK/results.txt"; : > "$RESULTS"
 BUILD_RECORD="$WORK/build_record.txt"; : > "$BUILD_RECORD"
+
+# why the timer rows cannot be read here; empty when they can
+TIMER_SKIP=""
+WORK_FS=$(stat -f -c %T "$WORK")
+case $WORK_FS in tmpfs|ramfs) ;; *) TIMER_SKIP="--work is on $WORK_FS, not node-local memory (/dev/shm); ";; esac
+# a job submitted with --exclusive reads OverSubscribe=NO; a shared one reads OK, and --exclusive=user reads USER
+case " $( [ -n "${SLURM_JOB_ID:-}" ] && scontrol show job -o "$SLURM_JOB_ID" 2>/dev/null ) " in
+  *" OverSubscribe=NO "*) ;;
+  *) TIMER_SKIP="${TIMER_SKIP}not in an exclusive Slurm job (sbatch --exclusive); ";;
+esac
+TIMER_SKIP=${TIMER_SKIP%; }
 
 export OMP_NUM_THREADS=${NEUTRALITY_OMP_THREADS:-1}   # Kokkos OpenMP pool size: fixed for every arm
 export OMP_PROC_BIND=${OMP_PROC_BIND:-false}
@@ -121,6 +134,11 @@ chk() {
     else rec "$id" ERROR "$desc (exit $rc; see logs)"; fi
   fi
   return $rc
+}
+# timer_chk: chk for a row that reads the timers against a capture-off band; SKIP where those cannot be read
+timer_chk() {
+  if [ -n "$TIMER_SKIP" ]; then rec "$1" SKIP "timer row not read: $TIMER_SKIP"; return 0; fi
+  chk "$@"
 }
 
 # ------------------------------------------------------------------ sources and builds
@@ -400,7 +418,7 @@ case_N2() {
     branch_run "n2_t1_np$np" cpu "$np" $CAP_T1 || continue
     cmp_arm "N2/cpu_np$np" 0 "T1 on (ALL links, T1c on), CPU np$np: hydraulics against the baseline" "$BASE_OUT" "$ARM_OUT"
     chk "N2/cpu_np$np/files" 0 "every T1 file exists with 16 + records x record size bytes (np$np)" $CMP "$NEUT" captures-check --out "$ARM_OUT" --enabled t1,t1c,t1d --end-time "$SIM"
-    chk "N2/cpu_np$np/perf" 0 "per-rank differential of the timers against the capture-off band, DIAG > 0 on rank 0 (np$np)" \
+    timer_chk "N2/cpu_np$np/perf" 0 "per-rank differential of the timers against the capture-off band, DIAG > 0 on rank 0 (np$np)" \
       $CMP "$NEUT" perf-diff --on "$ARM_OUT" --off $OFFS --cols Compute,MPI,IO,Resize,SWMM,SWMM_XFER,SWMM_MPI,SWMM_STEP,SWMM_OTHER,SWMM_SOLVE,SWMM_LOG,Other --abs-floor "$SEC_FLOOR" --diag-positive 0
     # must-be-nonzero control for N1's absence check: the same check on a capture-ON run must fail
     chk "N2/cpu_np$np/absent-control" 1 "captures-absent on a T1-on run (the absence check must see the files)" $CMP "$NEUT" captures-absent --out "$ARM_OUT"
@@ -425,7 +443,7 @@ case_N3() {
     local on=$ARM_OUT
     cmp_arm "N3/cpu_np$np" 0 "T2, T5, T6 on, CPU np$np: hydraulics against the baseline" "$BASE_OUT" "$on"
     chk "N3/cpu_np$np/files" 0 "every surface capture file exists with 16 + records x record size bytes (np$np)" $CMP "$NEUT" captures-check --out "$on" --enabled t2,t5,t6 --ranks "$np" --end-time "$SIM"
-    chk "N3/cpu_np$np/perf" 0 "per-rank differential against the capture-off band, DIAG > 0 on every rank (np$np)" \
+    timer_chk "N3/cpu_np$np/perf" 0 "per-rank differential against the capture-off band, DIAG > 0 on every rank (np$np)" \
       $CMP "$NEUT" perf-diff --on "$on" --off $OFFS --cols Compute,MPI,IO,Resize,SWMM,SWMM_XFER,SWMM_MPI,SWMM_STEP,SWMM_OTHER,SWMM_SOLVE,SWMM_LOG,Other --abs-floor "$SEC_FLOOR" --diag-positive all
     chk "N3/cpu_np$np/first-balance" 0 "row 1's delta stored volume equals S(t_end) - S(0) from the t=0 and first-print H rasters (np$np)" $CMP "$NEUT" first-balance --out "$on" --init-h "$CASE_SRC/init_h.dem" --cell "$CELL"
     if [ "$np" = 1 ]; then
@@ -575,7 +593,7 @@ case_N6() {
       branch_run "n6_all_$suf" gpu "$np" $CAP_ALL gpu_direct_flag=$gd || continue
       cmp_arm "N6/$suf" 0 "A100 np$np gpu_aware_mpi=$gd, all captures on: hydraulics against the baseline" "$bo" "$ARM_OUT"
       chk "N6/$suf/files" 0 "every capture file exists with whole records" $CMP "$NEUT" captures-check --out "$ARM_OUT" --enabled all --ranks "$np"
-      chk "N6/$suf/perf" 0 "per-rank differential against the capture-off band, DIAG > 0 on rank 0" \
+      timer_chk "N6/$suf/perf" 0 "per-rank differential against the capture-off band, DIAG > 0 on rank 0" \
         $CMP "$NEUT" perf-diff --on "$ARM_OUT" --off $OFFS --cols Compute,MPI,IO,Resize,SWMM,SWMM_SOLVE,SWMM_LOG,Other --abs-floor "$SEC_FLOOR" --diag-positive 0
     done
   done
@@ -588,10 +606,10 @@ case_N6() {
   run_arm "n6_ts_1" gpu_ts "$NP_BIG" diag_dt_limiter=1 gpu_direct_flag=$gd diag_test_skew_us=$skew && local ts1=$ARM_OUT
   run_arm "n6_ts_2" gpu_ts "$NP_BIG" diag_dt_limiter=1 gpu_direct_flag=$gd diag_test_skew_us=$skew && local ts2=$ARM_OUT
   run_arm "n6_ts_3" gpu_ts "$NP_BIG" diag_dt_limiter=1 gpu_direct_flag=$gd diag_test_skew_us=$skew && local ts3=$ARM_OUT
-  [ -n "${ts1:-}" ] && [ -n "${ts2:-}" ] && [ -n "${ts3:-}" ] && chk "N6/T-S/clean" 0 "clean+T-S arm: DIAG of ranks 1-$((NP_BIG-1)) within the band of the two earlier clean+T-S runs" \
+  [ -n "${ts1:-}" ] && [ -n "${ts2:-}" ] && [ -n "${ts3:-}" ] && timer_chk "N6/T-S/clean" 0 "clean+T-S arm: DIAG of ranks 1-$((NP_BIG-1)) within the band of the two earlier clean+T-S runs" \
     $CMP "$NEUT" perf-diff --on "$ts3" --off "$ts1" "$ts2" --cols DIAG --ranks "1-$((NP_BIG-1))" --abs-floor "$SEC_FLOOR"
   run_arm "n6_tets" gpu_tets "$NP_BIG" diag_dt_limiter=1 gpu_direct_flag=$gd diag_test_skew_us=$skew && [ -n "${ts1:-}" ] && [ -n "${ts2:-}" ] && \
-    chk "N6/T-E" 1 "T-E+T-S mutant: DIAG of ranks 1-$((NP_BIG-1)) rises with the skew (the collective issued before MPI_MIN)" \
+    timer_chk "N6/T-E" 1 "T-E+T-S mutant: DIAG of ranks 1-$((NP_BIG-1)) rises with the skew (the collective issued before MPI_MIN)" \
       $CMP "$NEUT" perf-diff --on "$ARM_OUT" --off "$ts1" "$ts2" --cols DIAG --ranks "1-$((NP_BIG-1))" --abs-floor "$SEC_FLOOR"
 }
 
@@ -631,7 +649,7 @@ n7_body() {
       eval "N7_ON_$th=$ARM_OUT"
       [ -n "${bo:-}" ] && cmp_arm "N7/threads$th" 0 "all captures on, SWMM THREADS $th: hydraulics against the baseline at THREADS $th" "$bo" "$ARM_OUT"
       chk "N7/threads$th/files" 0 "every capture file exists with whole records (THREADS $th)" $CMP "$NEUT" captures-check --out "$ARM_OUT" --enabled all --ranks 1 --end-time "$SIM"
-      chk "N7/threads$th/perf" 0 "per-rank differential against the capture-off band (THREADS $th)" \
+      timer_chk "N7/threads$th/perf" 0 "per-rank differential against the capture-off band (THREADS $th)" \
         $CMP "$NEUT" perf-diff --on "$ARM_OUT" --off "$o1" "$o2" --cols Compute,MPI,IO,Resize,SWMM,SWMM_SOLVE,SWMM_LOG,Other --abs-floor "$SEC_FLOOR" --diag-positive 0
     }
     run_threads "n7_tr_t$th" cpu_tr "$th" $CAP_ALL && eval "N7_TR_$th=$ARM_OUT"
@@ -669,11 +687,11 @@ case_N10() {
   say "N10: diag_test_busywait_us = $spin"
   run_arm "n10_tb_1" cpu_tb 1 diag_domain_balance=1 diag_test_busywait_us=$spin && local c1=$ARM_OUT
   run_arm "n10_tb_2" cpu_tb 1 diag_domain_balance=1 diag_test_busywait_us=$spin && local c2=$ARM_OUT
-  [ -n "${c1:-}" ] && chk "N10/clean" 0 "clean+T-B arm: the spin lands in DIAG, Compute stays inside the capture-off band, DIAG > 0 (run 1)" \
+  [ -n "${c1:-}" ] && timer_chk "N10/clean" 0 "clean+T-B arm: the spin lands in DIAG, Compute stays inside the capture-off band, DIAG > 0 (run 1)" \
     $CMP "$NEUT" perf-diff --on "$c1" --off $OFFS --cols Compute --abs-floor "$SEC_FLOOR" --diag-positive 0
-  [ -n "${c2:-}" ] && chk "N10/clean2" 0 "clean+T-B arm, second run" $CMP "$NEUT" perf-diff --on "$c2" --off $OFFS --cols Compute --abs-floor "$SEC_FLOOR" --diag-positive 0
+  [ -n "${c2:-}" ] && timer_chk "N10/clean2" 0 "clean+T-B arm, second run" $CMP "$NEUT" perf-diff --on "$c2" --off $OFFS --cols Compute --abs-floor "$SEC_FLOOR" --diag-positive 0
   run_arm "n10_tmtb" cpu_tmtb 1 diag_domain_balance=1 diag_test_busywait_us=$spin && \
-    chk "N10/T-M" 1 "T-M+T-B mutant: the spin runs while COMPUTE_TIME is open, so Compute leaves the band" \
+    timer_chk "N10/T-M" 1 "T-M+T-B mutant: the spin runs while COMPUTE_TIME is open, so Compute leaves the band" \
       $CMP "$NEUT" perf-diff --on "$ARM_OUT" --off $OFFS --cols Compute --abs-floor "$SEC_FLOOR"
 }
 
