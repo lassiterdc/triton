@@ -336,6 +336,12 @@ void    dynwave_getSubstepCounts(int* nSub, int* nNonConvSub);            //TRIT
 // setNodeDepth; 1 gives stock SWMM's canPond = AllowPonding && pondedArea > 0.
 void    dynwave_setStockPonding(int on);                                  //TRITON
 
+// Averaged-area key (swmm_node_area_mean). 0 (default) divides in setNodeDepth by
+// the present trial's area; 1 divides by the mean of the first trial's and the
+// present trial's areas (each raised to MinSurfArea) at a junction at or below its
+// rim at the start of the step and in the present trial.
+void    dynwave_setNodeAreaMean(int on);                                  //TRITON
+
 // M4 test switches (swmm_test_*), each default off and each changing one term of
 // setNodeDepth or getFloodedDepth; the effective-area call hands the engine A_eff =
 // pi d^2 / 4 (ft2) per coupling node, read only under the ponded-state switch.

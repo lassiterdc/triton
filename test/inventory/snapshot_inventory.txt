@@ -277,7 +277,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #   contributes culvert.c: writes through a global
 #   contributes datetime.c: declares 1 non-const file-scope static(s)
 #   contributes dwflow.c: declares 1 non-const file-scope static(s)
-#   contributes dynwave.c: declares 30 non-const file-scope static(s)
+#   contributes dynwave.c: declares 32 non-const file-scope static(s)
 #   contributes error.c: defines 1 file-scope global(s)
 #   contributes exfil.c: writes through a global
 #   EXCLUDED    findroot.c: declares no mutable state and writes no global
@@ -316,7 +316,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #   none -- every declared exclusion holds at this pin
 #
 # scalar-scope census -- a row key is the bare NAME:
-#   none -- each of the 172 file-scope statics the walk reaches is owned by exactly one unit, and none shadows a global
+#   none -- each of the 174 file-scope statics the walk reaches is owned by exactly one unit, and none shadows a global
 # SCALAR-SCOPE COLLISIONS: 0
 #
 # TRIAGE -- object<TAB>field<TAB>liveness<TAB>disposition<TAB>reason
@@ -363,6 +363,7 @@ TotalStepCount	-	long	no	globals.h	extern
 -	EvapRate	LIVE	EXCLUDED	derived within the step: `EvapRate = Evap.rate` (lid.c:1636) is the first step event on this row, so no value crosses the boundary
 -	ExceptionCount	LIVE	EXCLUDED	engine lifecycle counter, reset by swmm_start; carrying a prior segment's exception count would misreport the resumed run
 -	FirstInlet	LIVE	EXCLUDED	pointer/array name: the value is a heap address produced during open/init, meaningless to carry between processes; any state behind it is carried on its own axis
+-	FirstSurfArea	LIVE	EXCLUDED	pointer/array name: `static double* FirstSurfArea` (dynwave.c) is a heap address allocated by dynwave_init, meaningless to carry between processes. The values behind it are per-step scratch: findNodeDepths writes the first trial's surface area when Steps == 0 and setNodeDepth reads it on the same routing step's trials only, so no value crosses a step boundary
 -	ForceMainEqn	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 -	FracPerv	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
 -	Fumax	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
@@ -412,6 +413,7 @@ TotalStepCount	-	long	no	globals.h	extern
 -	NewRuleTime	LIVE	ADMITTED	control-rule clock, live on entry: read at routing.c:191 inside routing_getRoutingStep, which runs before evaluateControlRules advances it by `NewRuleTime += 1000.0*RuleStep` (routing.c:374); routing_open resets it to 0.0 (routing.c:128) on every swmm_start
 -	NewRunoffTime	LIVE	EXCLUDED	runoff clock; not advanced in the coupled hydraulics-only configuration (swmm_start forces Nobjects[SUBCATCH]=0 at swmm5.c:377) -- the same ground EXCLUDED_SCALARS already records for it under Criterion R
 -	NextEvent	LIVE	ADMITTED	event index, live on entry: isBetweenEvents reads Event[NextEvent].end (routing.c:411) before incrementing it (routing.c:413), so it carries the position in the event series across steps; routing_open resets it to 0 (routing.c:126)
+-	NodeAreaMean	LIVE	EXCLUDED	configuration, not resume state: cfg swmm_node_area_mean, handed to the engine by swmm_setNodeAreaMean (dynwave_setNodeAreaMean) after every swmm_open and before any step, replay or snapshot restore, so a resumed run re-derives it from its cfg; a resume must use the value the run started with
 -	NonConvergeCount	LIVE	EXCLUDED	already captured: SERIALIZED_SCALARS carries it under Criterion R, and one quantity is restored once
 -	NormalFlowLtd	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 -	Nperiods	LIVE	ADMITTED	output-period count, live on entry and ADMITTED WITH THE OUTPUT-CONTINUITY WORK (this row was EXCLUDED, and its ground was CIRCULAR). The exclusion read: the period count of a file unrestorable by ANY offset, because output_openOutFile reopens Fout 'w+b' (truncating) and output_open resets Nperiods = 0, so there is nothing for a restored count to index. Every clause was TRUE and the conclusion did not follow: the truncating open is a PROPERTY OF THE CODE, not a constraint on it, and the output-continuity work removes it. With a non-truncating open the count is both restorable and load-bearing on three consumers -- the resumed run's period offsets via output_positionForResume; output_end's trailer, whose fourth INT4 IS this count and which every external .out reader believes; and report.c's four detail-table loops, which run `period = 1 .. Nperiods` reading back from the .out, so the .rpt detail tables and the TRITON-added node{N}.out files truncate with it. A globals.h `long`, hence snap_l
@@ -747,4 +749,4 @@ TTable.file	objects.h member of TTable	EXCLUDED	per-time-series cursor. It SELF-
 # TFILE-TRIAGE ADMITTED: 1 (an empty admitted set is a PASSING result)
 # TFILE-TRIAGE UNTRIAGED COUNT: 0
 #
-# CRITERION P ROWS: 413
+# CRITERION P ROWS: 415

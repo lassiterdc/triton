@@ -1,0 +1,54 @@
+[TITLE]
+Known-answer case 2: water swinging between two shafts (DR-4)
+
+[OPTIONS]
+FLOW_UNITS           CMS
+INFILTRATION         HORTON
+FLOW_ROUTING         DYNWAVE
+LINK_OFFSETS         DEPTH
+IGNORE_QUALITY       YES
+START_DATE           01/01/2000
+START_TIME           00:00:00
+REPORT_START_DATE    01/01/2000
+REPORT_START_TIME    00:00:00
+END_DATE             01/01/2000
+END_TIME             23:00:00
+REPORT_STEP          00:01:00
+WET_STEP             00:00:10
+DRY_STEP             00:00:10
+ROUTING_STEP         00:00:01
+VARIABLE_STEP        0
+MAX_TRIALS           32
+HEAD_TOLERANCE       0.00001
+INERTIAL_DAMPING     NONE
+SURCHARGE_METHOD     EXTRAN
+
+[STORAGE]
+;;Name  Elev  MaxDepth  InitDepth  CurveType   a1   a2  a0  SurDepth  Fevap
+S1      0.0   20.0      3.1        FUNCTIONAL  400  0   0   0         0
+S2      0.0   20.0      2.9        FUNCTIONAL  400  0   0   0         0
+
+[CONDUITS]
+;;Name  From  To  Length  Roughness  InOffset  OutOffset  InitFlow  MaxFlow
+C1      S1    S2  20.0    0.001      0         0          0         0
+
+[OUTFALLS]
+; O1 is detached (no link): SWMM's layout validation requires at least one outlet node.
+;;Name  InvertElev  Type   Gated
+O1      0.0         FREE   NO
+
+[XSECTIONS]
+;;Link  Shape     Geom1  Geom2  Geom3  Geom4  Barrels
+C1      CIRCULAR  1.0    0      0      0      1
+
+[REPORT]
+INPUT      NO
+CONTROLS   NO
+NODES ALL
+LINKS ALL
+
+[COORDINATES]
+;;Node  X      Y
+S1      0.0    0.0
+S2      20.0   0.0
+O1      10.0   10.0

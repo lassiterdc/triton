@@ -149,6 +149,7 @@ int    DLLEXPORT swmm_getNodeStepDiagnostics(double *path3, int capacity); //TRI
 int    DLLEXPORT swmm_getNonConvergedNodes(int *ordinals, int capacity);   //TRITON
 int    DLLEXPORT swmm_setCoupledSubstep(int on);                    //TRITON
 int    DLLEXPORT swmm_setStockPonding(int on);                      //TRITON
+int    DLLEXPORT swmm_setNodeAreaMean(int on);                      //TRITON
 int    DLLEXPORT swmm_setTestSwitches(int pondedConsistent, int storeDropBooked,
                  int minSurfAreaOff, int relaxConverged);           //TRITON
 // --- ponding and full-pipe repair switches, set like swmm_setTestSwitches.

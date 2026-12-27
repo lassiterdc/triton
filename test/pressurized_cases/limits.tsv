@@ -1,0 +1,9 @@
+# Limits of the three known-answer cases (DR-4, DR-16), written before the first graded run.
+# Measures are relative fractions (0.01 is 1 percent).
+# case	method	limit	note
+steady_full_pipe	SLOT	0.01	head loss against the Manning formula of the full pipe, relative
+steady_full_pipe	EXTRAN	0.01	head loss against the Manning formula of the full pipe, relative
+two_shafts	SLOT	0.02	period against 2*pi*sqrt(L*A/(2*g*A_p)), relative
+two_shafts	EXTRAN	0.02	period against 2*pi*sqrt(L*A/(2*g*A_p)), relative
+fill_and_drain	SLOT	0.01	water created over one fill-and-drain cycle, absolute continuity error as a share of the water that went in
+fill_and_drain	EXTRAN	0.01	water created over one fill-and-drain cycle, absolute continuity error as a share of the water that went in

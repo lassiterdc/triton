@@ -147,6 +147,15 @@ namespace ConfigUtils
 		int
 		swmm_substep;
 
+		/**< 0 (absent key) leaves setNodeDepth's normal branch dividing by the
+		*   present trial's area as every earlier build did; 1 divides by the mean
+		*   of the first trial's area and the present trial's area, each raised to
+		*   MinSurfArea as today, at a junction at or below its rim at the start of
+		*   the step and in the present trial. Any other value stops the run at
+		*   startup. Additive; a resume must use the value the run started with. */
+		int
+		swmm_node_area_mean;
+
 		/**< 0 (absent key) books the surface exchange at a coupled node as every earlier
 		*   build did (water sent to the surface is External Outflow, and with ponding
 		*   the Flooding Loss line stays zero); 1 books it by direction, water sent to
@@ -725,6 +734,7 @@ namespace ConfigUtils
 		arglist.swmm_coupling_interval = atoi((argsd("swmm_coupling_interval", argmap, "1")).c_str());
 		arglist.swmm_coupling_lag = atoi((argsd("swmm_coupling_lag", argmap, "0")).c_str());
 		arglist.swmm_substep = atoi((argsd("swmm_substep", argmap, "0")).c_str());
+		arglist.swmm_node_area_mean = atoi((argsd("swmm_node_area_mean", argmap, "0")).c_str());
 		arglist.swmm_book_surface_flood = atoi((argsd("swmm_book_surface_flood", argmap, "0")).c_str());
 		arglist.swmm_stock_ponding = atoi((argsd("swmm_stock_ponding", argmap, "0")).c_str());
 		arglist.swmm_diag_steps = atoi((argsd("swmm_diag_steps", argmap, "0")).c_str());

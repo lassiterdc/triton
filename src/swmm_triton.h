@@ -782,6 +782,14 @@ namespace SWMM_triton
 		return std::string();
 	}
 
+	/// Refusal text for a swmm_node_area_mean value other than 0 or 1, or an empty string.
+	static inline std::string node_area_mean_cfg_error(int v)
+	{
+		if (v != 0 && v != 1)
+			return "swmm_node_area_mean must be 0 or 1, read " + std::to_string(v);
+		return std::string();
+	}
+
 	/// Refusal text for a swmm_book_surface_flood value other than 0 or 1, or an empty string.
 	static inline std::string book_surface_flood_cfg_error(int v)
 	{
@@ -2210,6 +2218,13 @@ namespace SWMM_triton
 		/// the value the run started with, as for swmm_book_surface_flood.
 		int coupled_stock_ponding = 0;
 
+		/// cfg swmm_node_area_mean (0 or 1), set by triton.h before initialize. Handed to
+		/// the engine by init_swmm beside the ponding rule: 0 keeps today's denominator in
+		/// setNodeDepth, 1 divides by the mean of the first-trial and present-trial areas.
+		/// Not written to the side-file header: a resume must use the value the run started
+		/// with, as for swmm_book_surface_flood.
+		int coupled_node_area_mean = 0;
+
 		/// cfg swmm_test_ponded_state_consistent, swmm_test_store_drop_booked,
 		/// swmm_test_min_surfarea_off and swmm_test_relaxation_converged (each 0 or 1), set by
 		/// triton.h before initialize. M4 test switches, each changing one term of the engine's
@@ -2988,6 +3003,7 @@ namespace SWMM_triton
 			swmm_setCoupledSubstep(coupled_substep);
 			swmm_setSurfaceFloodBooking(coupled_book_surface_flood);
 			swmm_setStockPonding(coupled_stock_ponding);
+			swmm_setNodeAreaMean(coupled_node_area_mean);
 			// The M4 test switches and A_eff = pi d^2 / 4 per coupling node, from the manhole
 			// diameters read above (swmm_manhole_table or the constant), at the same point.
 			// A_eff is read by the engine only under swmm_test_ponded_state_consistent.

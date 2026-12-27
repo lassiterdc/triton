@@ -23,7 +23,8 @@
  *
  *   openloop_driver --inp F --rpt F --out F --replay F --log F [--arm NAME]
  *                   [--coupled-nodes F] [--stage F --stage-nodes F]
- *                   [--book-surface-flood 0|1] [--report-prefix P] [--print-interval S]
+ *                   [--book-surface-flood 0|1] [--node-area-mean 0|1] [--report-prefix P]
+ *                   [--print-interval S]
  *                   [--node-trace F] [--substeps N] [--exchange-circshift K]
  *                   [--exchange-reverse] [--exchange-frontload] [--exchange-backload]
  *
@@ -32,6 +33,11 @@
  * are every non-outfall node, which must equal the file's node count. The coupled run's
  * swmm_substep flag is read from the replay header (V3 bit 0) and handed to the engine in every
  * arm, because it is a property of the recorded series, not an input an arm varies.
+ *
+ * --node-area-mean 0|1 (default 0) is swmm_node_area_mean, handed to swmm_setNodeAreaMean: 1
+ * divides setNodeDepth's normal branch by the mean of the first trial's and the present trial's
+ * surface areas (each raised to MinSurfArea) at a junction at or below its rim at the start of the
+ * step and in the present trial. Anything else stops the driver.
  *
  * The log (TSV; '#' lines carry key=value metadata):
  *   R rec dt nsub                   one per record: its dt and the number of swmm_steps taken
@@ -864,7 +870,7 @@ int main(int argc, char **argv)
     const char *prefix = "";
     const char *trace_file = NULL;
     const char *arm_name = "recorded";
-    int arm = ARM_RECORDED, book = 0;
+    int arm = ARM_RECORDED, book = 0, node_area_mean = 0;
     int i, k, n, rc;
     int32_t magic, nfile, width, flags = 0;
     FILE *fr, *fs = NULL, *fl;
@@ -912,6 +918,7 @@ int main(int argc, char **argv)
         else if (!strcmp(key, "--stage")) stage_file = argv[i + 1];
         else if (!strcmp(key, "--stage-nodes")) stage_nodes_file = argv[i + 1];
         else if (!strcmp(key, "--book-surface-flood")) book = atoi(argv[i + 1]);
+        else if (!strcmp(key, "--node-area-mean")) node_area_mean = atoi(argv[i + 1]);
         else if (!strcmp(key, "--report-prefix")) prefix = argv[i + 1];
         else if (!strcmp(key, "--print-interval")) print_interval = atof(argv[i + 1]);
         else if (!strcmp(key, "--node-trace")) trace_file = argv[i + 1];
@@ -929,6 +936,7 @@ int main(int argc, char **argv)
         else { fprintf(stderr, "openloop_driver: unknown option %s\n", key); return 2; }
     }
     if (!inp || !rpt || !out || !replay || !logp) die("--inp, --rpt, --out, --replay and --log are required");
+    if (node_area_mean != 0 && node_area_mean != 1) die("--node-area-mean must be 0 or 1");
     if (!strcmp(arm_name, "recorded")) arm = ARM_RECORDED;
     else if (!strcmp(arm_name, "substep4")) arm = ARM_SUBSTEP4;
     else if (!strcmp(arm_name, "ponding")) arm = ARM_PONDING;
@@ -986,6 +994,7 @@ int main(int argc, char **argv)
     swmm_setCoupledSubstep(substep);
     swmm_setSurfaceFloodBooking(book);
     swmm_setStockPonding(arm == ARM_PONDING ? 1 : 0);
+    swmm_setNodeAreaMean(node_area_mean);
     if ((test_ponded | test_drop | test_minsurf | test_relax) & ~1) die("the --test-* switches are 0 or 1");
     if (test_ponded && arm == ARM_PONDING) die("--test-ponded-state-consistent has no effect with the ponding arm (stock canPond)");
     if (test_ponded && !(manhole_diameter > 0.0)) die("--test-ponded-state-consistent needs --manhole-diameter above zero");

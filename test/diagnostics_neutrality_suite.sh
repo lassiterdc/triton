@@ -24,6 +24,9 @@
 # against the baseline, with and without the reference run's records; test_print_step_shared=1 read from dt_limiter.bin;
 # each swmm_test_* switch of the landing on a copy of the case with MAX_TRIALS 8 must change the result; and the refusals.
 # results.txt carries one row N20/part1..part4 beside the rows of its arms. N8 shows that the comparison can fail.
+# Case N21 (cfg key swmm_node_area_mean) runs the fixed case with MAX_TRIALS 8 and the node trace on, CPU np1 and np8:
+# with the key absent and with it 0 every hydraulic output and the node trace equal the baseline byte for byte; with it 1
+# the hydraulics and the node trace differ; a value of 2 is refused before the first step.
 #
 # Known, unexplained slowdown: N3/cpu_np8/perf fails. The timer columns outside the band have differed between runs
 # (Other on several ranks; SWMM and SWMM_MPI on rank 0, about 0.06 s against the 0.05 s band). The band and the DIAG
@@ -57,7 +60,7 @@ set -u
 THIS=$(readlink -f "$0")
 REPO=$(cd "$(dirname "$THIS")/.." && pwd)
 BASE_SHA=""; TEST_SHA=""; GPU_FLAGS_FILE=""; CPU_FLAGS_FILE=""; WORK=""; KOKKOS_DIR=""
-CASES="N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20"; NP_BIG=8; NO_GPU=0; KEEP_GOING=1; SEC_FLOOR=0.05; BUILD_ONLY=0; N6_PART=all
+CASES="N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21"; NP_BIG=8; NO_GPU=0; KEEP_GOING=1; SEC_FLOOR=0.05; BUILD_ONLY=0; N6_PART=all
 while [ $# -gt 0 ]; do
   case "$1" in
     --baseline-sha) BASE_SHA=$2; shift 2;;
@@ -1709,9 +1712,54 @@ case_N20() {
   n20_part 4 8
 }
 
+# ------------------------------------------------------------------ N21: swmm_node_area_mean
+# With the key off (absent or 0) every output equals the baseline byte for byte on 1 and 8 ranks.
+# With the key on the results differ. The fixed case runs with MAX_TRIALS 8 so a step takes more
+# than one trial and the averaged area differs from the present trial's area. The node trace is on
+# in both arms: DR-2 puts the two mean areas in trace fields 9 and 10 when the key is on, and the
+# trace with the key off has the bytes of today.
+case_N21() {
+  need_cpu || return 1
+  local saved=$CASE_SRC np d="$WORK/src/n21_case" off on
+  local TB="$WORK/n21"; mkdir -p "$TB"
+  printf 'J1\nJ2\nJ3\nJ4\n' > "$TB/trace_nodes.txt"
+  local keys="swmm_diag_node_trace=$TB/trace_nodes.txt"
+
+  rm -rf "$d"; mkdir -p "$d"; cp -r "$saved"/. "$d/"
+  sed -i 's/^\(MAX_TRIALS[[:space:]]*\)[0-9]*/\18/' "$d/swmm/hydraulics.inp"
+  if ! grep -Eq '^MAX_TRIALS[[:space:]]+8[[:space:]]*$' "$d/swmm/hydraulics.inp"; then
+    rec "N21/model" ERROR "the copy of the model does not carry MAX_TRIALS 8"
+    return 1
+  fi
+  CASE_SRC=$d
+
+  for np in 1 "$NP_BIG"; do
+    base_run cpu "$np" "_n21" $keys || continue
+    branch_run "n21_off_np$np" cpu "$np" $keys || continue
+    off=$ARM_OUT
+    HYD=1 chk "N21/off_np$np" 0 "swmm_node_area_mean absent, CPU np$np, MAX_TRIALS 8: branch against the ${BASE_SHA:0:8} baseline, hydraulics and the node trace byte for byte" \
+      $CMP "$NEUT" compare --a "$BASE_OUT" --b "$off" --captures swmm_node_trace.bin
+    branch_run "n21_zero_np$np" cpu "$np" $keys swmm_node_area_mean=0 || continue
+    HYD=0 chk "N21/zero_np$np" 0 "swmm_node_area_mean=0, CPU np$np: equals the key-absent run, byte for byte" \
+      $CMP "$NEUT" compare --a "$off" --b "$ARM_OUT" --captures swmm_node_trace.bin
+    branch_run "n21_on_np$np" cpu "$np" $keys swmm_node_area_mean=1 || continue
+    on=$ARM_OUT
+    HYD=0 chk "N21/on_np$np" 0 "swmm_node_area_mean=1 differs from the key-off run, CPU np$np" ofl_differ "$off" "$on"
+    HYD=0 chk "N21/trace_np$np" 0 "swmm_node_area_mean=1 changes the node trace bytes, CPU np$np (DR-2)" n21_trace_differs "$off" "$on"
+  done
+
+  refusal_arm "N21/refuse/value" "swmm_node_area_mean=2" "swmm_node_area_mean must be 0 or 1, read 2" no_edit swmm_node_area_mean=2
+  CASE_SRC=$saved
+}
+# n21_trace_differs A B : exit 0 when both node trace files exist and differ
+n21_trace_differs() {
+  local a="$1/swmm_node_trace.bin" b="$2/swmm_node_trace.bin"
+  [ -f "$a" ] && [ -f "$b" ] && ! cmp -s "$a" "$b"
+}
+
 # ------------------------------------------------------------------ run
 case_coverage || true
-for c in N1 N2 N3 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20; do
+for c in N1 N2 N3 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20 N21; do
   if want "$c"; then say "=============== $c ==============="; "case_$c"; fi
 done
 

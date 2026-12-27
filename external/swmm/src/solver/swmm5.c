@@ -1032,6 +1032,21 @@ int DLLEXPORT swmm_setStockPonding(int on) //TRITON
 
 //=============================================================================
 
+int DLLEXPORT swmm_setNodeAreaMean(int on) //TRITON
+//
+//  Input:   on = 1 for the averaged-area rule in setNodeDepth, 0 for today's rule
+//  Output:  returns 0
+//  Purpose: swmm_node_area_mean. Called by the host after every swmm_open, before
+//           any step, replay or snapshot restore. Configuration, not snapshot
+//           state; the flag lives in dynwave.c, where it is read.
+//
+{
+    dynwave_setNodeAreaMean(on);
+    return 0;
+}
+
+//=============================================================================
+
 int DLLEXPORT swmm_setTestSwitches(int pondedConsistent, int storeDropBooked,
                                    int minSurfAreaOff, int relaxConverged) //TRITON
 //

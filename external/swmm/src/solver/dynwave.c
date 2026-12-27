@@ -108,6 +108,13 @@ static double  DiagTestP3Neg;          // test-only: thread-order sum of negativ
 static int     SubstepDiagOn = FALSE;  // TRUE when swmm_substep=1 //TRITON
 static int     StockPonding = FALSE;   // TRUE when swmm_stock_ponding=1: canPond follows AllowPonding and pondedArea //TRITON
 
+// --- averaged-area key (swmm_node_area_mean=1) (TRITON). Configuration, not
+//     snapshot state. FirstSurfArea is per-node scratch of one routing step: the
+//     first trial's surface area (the area at the start of the step), written by
+//     findNodeDepths on that trial and read by setNodeDepth on the step's trials.
+static int     NodeAreaMean = FALSE;    // TRUE when swmm_node_area_mean=1 //TRITON
+static double* FirstSurfArea = NULL;    // per node: first-trial surface area (ft2) //TRITON
+
 // --- M4 test switches (swmm_test_*; TRITON). Default off: every statement they guard is skipped
 //     with all four FALSE, so the build reproduces the previous landing bitwise. Each changes one
 //     term of setNodeDepth or getFloodedDepth. EffArea holds A_eff = pi d^2 / 4 (ft2) per coupling
@@ -370,8 +377,9 @@ void dynwave_init()
         return;
     }
     DiagPath3 = (double *) calloc(Nobjects[NODE], sizeof(double));       //TRITON
+    FirstSurfArea = (double *) calloc(Nobjects[NODE], sizeof(double));   //TRITON
     DiagStepRan = FALSE;                                                  //TRITON
-    if ( DiagPath3 == NULL )                                              //TRITON
+    if ( DiagPath3 == NULL || FirstSurfArea == NULL )                    //TRITON
     {
         report_writeErrorMsg(ERR_MEMORY,
             " Not enough memory for dynamic wave routing.");
@@ -468,6 +476,7 @@ void  dynwave_close()
 {
     FREE(Xnode);
     FREE(EffArea);                                                        //TRITON
+    FREE(FirstSurfArea);                                                  //TRITON
     FREE(DiagPath3);                                                      //TRITON
     FREE(DiagPath3Sum);                                                   //TRITON
     FREE(DiagNonConvAny);                                                 //TRITON
@@ -1071,6 +1080,14 @@ int findNodeDepths(double dt)
     // --- compute outfall depths based on flow in connecting link
     for ( i = 0; i < Nobjects[LINK]; i++ ) link_setOutfallDepth(i);
 
+    // --- averaged-area key: keep this routing step's first-trial area, which is
+    //     the area at the start of the step (TRITON)
+    if ( NodeAreaMean && Steps == 0 && FirstSurfArea != NULL )             //TRITON
+    {
+        for ( i = 0; i < Nobjects[NODE]; i++ )
+            FirstSurfArea[i] = Xnode[i].newSurfArea;
+    }
+
     // --- compute new depth for all non-outfall nodes and determine if
     //     depth change from previous iteration is below tolerance
 #ifdef TRITON_DIAG_TEST_OMP_REDUCTION
@@ -1135,6 +1152,9 @@ void setNodeDepth(int i, double dt)
     double  denom;                     // denominator term
     double  corr;                      // correction factor
     double  f;                         // relative surcharge depth
+    double  areaMean = 0.0;            // capture: mean area with the floor (ft2) //TRITON
+    double  areaMeanRaw = 0.0;         // capture: mean area without the floor (ft2) //TRITON
+    int     useAreaMean = FALSE;       // capture: TRUE when the mean area is the denominator //TRITON
     int     volBranch = 0;             // capture: 0 normal, 1 surcharged, 2 flooded //TRITON
     int     trFlags = 0;               // capture: node trace flag bits //TRITON
     double  yPre = 0.0;                // capture: depth estimate before the clamps (ft) //TRITON
@@ -1192,7 +1212,24 @@ void setNodeDepth(int i, double dt)
         // --- if node not surcharged, base depth change on surface area
         if (!isSurcharged)
         {
-            dy = dV / surfArea;
+            // --- averaged-area key (swmm_node_area_mean=1): a junction at or below
+            //     its rim at the start of the step and in the present trial divides
+            //     the volume change by the mean of the first trial's area and the
+            //     present trial's area, each raised to MinSurfArea as today (TRITON)
+            if ( NodeAreaMean && Node[i].type != STORAGE &&             //TRITON
+                 FirstSurfArea != NULL &&
+                 yOld <= Node[i].fullDepth && yLast <= Node[i].fullDepth )
+            {
+                double a0 = FirstSurfArea[i];
+                double a1 = Xnode[i].newSurfArea;
+                double f0 = a0, f1 = a1;
+                if ( !(TestMinSurfAreaOff && f0 > 0.0) ) f0 = MAX(f0, MinSurfArea);
+                if ( !(TestMinSurfAreaOff && f1 > 0.0) ) f1 = MAX(f1, MinSurfArea);
+                useAreaMean = TRUE;
+                areaMean = 0.5 * (f0 + f1);
+                areaMeanRaw = 0.5 * (a0 + a1);
+            }
+            dy = dV / (useAreaMean ? areaMean : surfArea);
             yNew = yOld + dy;
 
             // --- apply under-relaxation to new depth estimate
@@ -1390,8 +1427,8 @@ void setNodeDepth(int i, double dt)
         r[6] = yLast;
         r[7] = yPre;
         r[8] = yNew;
-        r[9] = surfArea;
-        r[10] = Xnode[i].newSurfArea;
+        r[9] = useAreaMean ? areaMean : surfArea;
+        r[10] = useAreaMean ? areaMeanRaw : Xnode[i].newSurfArea;
         r[11] = VolCap.ownArea[i];
         r[12] = Node[i].overflow;
         r[13] = (Node[i].newVolume <= Node[i].fullVolume) ? Node[i].overflow : 0.0;
@@ -1698,6 +1735,20 @@ void dynwave_setStockPonding(int on)                                      //TRIT
 //
 {
     StockPonding = on ? TRUE : FALSE;
+}
+
+//=============================================================================
+
+void dynwave_setNodeAreaMean(int on)                                      //TRITON
+//
+//  Input:   on = TRUE when swmm_node_area_mean=1
+//  Output:  none
+//  Purpose: switches the averaged-area rule in setNodeDepth. Called by
+//           swmm_setNodeAreaMean after every swmm_open, before any step.
+//           Configuration, not snapshot state.
+//
+{
+    NodeAreaMean = on ? TRUE : FALSE;
 }
 
 //=============================================================================

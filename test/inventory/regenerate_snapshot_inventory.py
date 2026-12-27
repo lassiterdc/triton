@@ -1094,6 +1094,19 @@ EXCLUDED_ROUTING_STATE = {
         'swmm_open and before any step, replay or snapshot restore, so a resumed '
         'run re-derives it from its cfg; a resume must use the value the run '
         'started with',
+    ("-", 'NodeAreaMean'):
+        'configuration, not resume state: cfg swmm_node_area_mean, handed to the '
+        'engine by swmm_setNodeAreaMean (dynwave_setNodeAreaMean) after every '
+        'swmm_open and before any step, replay or snapshot restore, so a resumed '
+        'run re-derives it from its cfg; a resume must use the value the run '
+        'started with',
+    ("-", 'FirstSurfArea'):
+        'pointer/array name: `static double* FirstSurfArea` (dynwave.c) is a heap '
+        'address allocated by dynwave_init, meaningless to carry between '
+        'processes. The values behind it are per-step scratch: findNodeDepths '
+        'writes the first trial\'s surface area when Steps == 0 and setNodeDepth '
+        'reads it on the same routing step\'s trials only, so no value crosses a '
+        'step boundary',
     ("-", 'DiagPath3Sum'):
         'pointer/array name: `static double* DiagPath3Sum` (dynwave.c) is a '
         'heap address allocated by dynwave_init, meaningless to carry between '

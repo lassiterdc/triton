@@ -557,6 +557,19 @@ namespace Triton
       swmm_model.coupled_substep = arglist.swmm_substep;
     }
 
+    // Averaged-area key: refuse any value but 0 or 1 before the SWMM start-up, then
+    // hand it to the model, which gives it to the engine before any step.
+    {
+      const std::string area_mean_cfg_err = SWMM_triton::node_area_mean_cfg_error(arglist.swmm_node_area_mean);
+      if (!area_mean_cfg_err.empty())
+      {
+        if (rank == 0) std::cerr << ERROR << area_mean_cfg_err << std::endl;
+        MPI_Barrier(ENSIFY_COMM_WORLD);
+        MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+      }
+      swmm_model.coupled_node_area_mean = arglist.swmm_node_area_mean;
+    }
+
     // Surface-flood booking: refuse any value but 0 or 1 before the SWMM start-up, then
     // hand it to the model, which gives it to the engine before any step.
     {
