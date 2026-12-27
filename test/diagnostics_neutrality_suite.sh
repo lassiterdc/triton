@@ -27,12 +27,13 @@
 #
 # Known, unexplained slowdown: N3/cpu_np8/perf fails. The timer columns outside the band have differed between runs
 # (Other on several ranks; SWMM and SWMM_MPI on rank 0, about 0.06 s against the 0.05 s band). The band and the DIAG
-# allowance are unchanged by the developer's ruling, so the row stays FAIL until the cause is found.
+# allowance are unchanged by the developer's ruling, so the row stays FAIL where the timer rows are read until the cause is found.
 #
 # Run condition for the timer rows (every perf-diff against a capture-off band: the N2, N3, N6, N7 and N10 timer
 # rows): the suite reads them only inside an exclusive Slurm job (sbatch --exclusive) with --work on node-local
 # memory (/dev/shm). Anywhere else they are reported as SKIPPED with the reason, never as passed; every other row
-# runs as usual. N2/cpu_np8/perf has passed under this condition and failed on a shared node with --work on /scratch.
+# runs as usual, and a skipped row's own column and DIAG > 0 asserts run in a row of their own (ID/diag).
+# N2/cpu_np8/perf has passed under this condition and failed on a shared node with --work on /scratch.
 #
 # A byte difference in a hydraulic output at any case reclassifies the failing capture as possibly
 # hydraulics-affecting: the merge stops until the developer rules. The suite reports it and never
@@ -73,7 +74,7 @@ while [ $# -gt 0 ]; do
     --build-only) BUILD_ONLY=1; shift;;   # build every variant the selected cases need, run nothing (a node without the GPU can check the A100 builds)
     --keep-going) KEEP_GOING=1; shift;;
     --sec-floor) SEC_FLOOR=$2; shift 2;;
-    -h|--help) sed -n '2,53p' "$THIS"; exit 0;;
+    -h|--help) sed -n '2,54p' "$THIS"; exit 0;;
     *) echo "unknown argument: $1" >&2; exit 2;;
   esac
 done
@@ -135,10 +136,30 @@ chk() {
   fi
   return $rc
 }
-# timer_chk: chk for a row that reads the timers against a capture-off band; SKIP where those cannot be read
+# what a perf-diff row asserts whatever the venue: every column of COLS exists, and DIAG > 0 on rank 0 (DIAG=0) or
+# on every rank (DIAG=all)
+diag_check() { # diag_check OUT COLS DIAG
+  local out=$1 cols=$2 ranks=$3 hdr c r rc=0
+  hdr=",$(head -1 "$out/performance.txt" | tr -d ' %\r'),"
+  for c in ${cols//,/ }; do case $hdr in *",$c,"*) ;; *) echo "no column $c"; rc=1;; esac; done
+  if [ "$ranks" = all ]; then ranks=$(awk -F'[, ]+' '$1 ~ /^[0-9]+$/ {print $1}' "$out/performance.txt"); fi
+  [ -n "$ranks" ] || { echo "no rank row in $out/performance.txt"; rc=1; }
+  for r in $ranks; do $CMP "$NEUT" perf-nonzero --out "$out" --cols DIAG --rank "$r" || rc=1; done
+  return $rc
+}
+# timer_chk: chk for a perf-diff row, which reads the timers against a capture-off band. Where those cannot be read
+# the row is SKIP, and a row that passes --diag-positive still gets its venue-free asserts as ID/diag.
 timer_chk() {
-  if [ -n "$TIMER_SKIP" ]; then rec "$1" SKIP "timer row not read: $TIMER_SKIP"; return 0; fi
-  chk "$@"
+  if [ -z "$TIMER_SKIP" ]; then chk "$@"; return; fi
+  local id=$1 out="" cols="" diag=""
+  rec "$id" SKIP "timer row not read: $TIMER_SKIP"
+  shift 3
+  while [ $# -gt 0 ]; do
+    case $1 in --on) out=$2;; --cols) cols=$2;; --diag-positive) diag=$2;; esac
+    shift
+  done
+  [ -n "$diag" ] || return 0
+  chk "$id/diag" 0 "the columns of $id exist and DIAG > 0 ($([ "$diag" = all ] && echo every rank || echo rank "$diag"))" diag_check "$out" "$cols" "$diag"
 }
 
 # ------------------------------------------------------------------ sources and builds
@@ -1700,6 +1721,7 @@ say "=== neutrality suite result (baseline $BASE_SHA, test $TEST_SHA; Kokkos tre
 awk -F'\t' '{n[$2]++} END {for (s in n) printf "%s %d\n", s, n[s]}' "$RESULTS" | sort
 NBAD=$(awk -F'\t' '$2=="FAIL" || $2=="ERROR" || $2=="BLIND"' "$RESULTS" | wc -l)
 awk -F'\t' '$2=="FAIL" || $2=="ERROR" || $2=="BLIND" {printf "  %s %s %s\n", $2, $1, $3}' "$RESULTS"
+awk -F'\t' '$2=="SKIP" && $3 ~ /^timer row not read/ {printf "  SKIP %s %s\n", $1, $3}' "$RESULTS"
 if [ "$HYD_FAIL" = 1 ]; then
   say "HYDRAULICS: a hydraulic-output arm FAILED. The failing capture is reclassified as possibly hydraulics-affecting and its merge stops until the developer rules (for N13: a difference at (a) or (b), whose table must not change the hydraulics, is held and reported)."
 fi
