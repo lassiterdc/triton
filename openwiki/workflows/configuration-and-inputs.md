@@ -5,7 +5,7 @@ description: Prepare a cfg and compatible grid/forcing inputs using the actual p
 tags: [configuration, inputs, rasters, forcing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-26T06:46:26.425Z
+    at: 2026-12-28T15:45:35.607Z
 sources:
   - id: openwiki-source-aa1ee9798c4a664b9278054e
     resource: repo://doc/configuration_reference.rst
@@ -49,13 +49,15 @@ sources:
     resource: repo://test/paraboloid.cfg
   - id: openwiki-source-441d62ebd8201cfbd330c293
     resource: repo://test/substep_source_check.py
+  - id: openwiki-source-a81b5da715651a08b32f849b
+    resource: repo://test/test_review_area_mean_second.py
   - id: openwiki-source-f7ab6cb71d4d132453b63fe8
     resource: repo://test/test_review_f2_stock_ponding.py
   - id: openwiki-source-dabb28f368ed3b144d31e1fc
     resource: repo://test/test_review_m4_switches.py
   - id: openwiki-source-957ffda5c3fe8c8b497e2b14
     resource: repo://test/test_review_m7_repair_switches.py
-generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
+generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
 ---
 
 # Preparing configuration, rasters, and forcing
@@ -92,7 +94,7 @@ This is not an INI, YAML, or general quoted-string parser:
 
 Selected real defaults include `checkpoint_id=0`, `it_count=0`, `it_print=10000`, empty optional paths, `input_folder=input`, `output_folder=output`, and observation print interval falling back to the raster print interval. Empty/missing `input_option` becomes `SEQ` for legacy cfgs. SWMM-specific keys are parsed only in a coupled build; snapshot policy and DEM-rim booleans default off, while `swmm_coupling_nodes` defaults empty. Use [SWMM coupling](../integrations/swmm-coupling.md) for that separate input contract.
 
-Evidence: [missing-key defaults](../../src/config_utils.h#L412-L435), [typed cfg population](../../src/config_utils.h#L661-L751), [legacy distribution default](../../src/config_utils.h#L799-L801), [untrimmed split](../../src/string_utils.h#L197-L213).
+Evidence: [missing-key defaults](../../src/config_utils.h#L412-L435), [typed cfg population](../../src/config_utils.h#L681-L793), [legacy distribution default](../../src/config_utils.h#L821-L823), [untrimmed split](../../src/string_utils.h#L197-L213).
 
 ## Paths: input filenames are not relative to the cfg
 
@@ -190,6 +192,8 @@ Omit `inp_filename` for a surface-only run, even in a SWMM-enabled build. A supp
 | `swmm_driven_outfalls` | Empty or an empty list disables driving. A nonempty list requires a coupled model and distinct `FIXED` outfalls with coordinates and exactly one connected link each. Each outfall needs an in-domain cell not shared with a coupling node or another driven outfall; outfalls are not themselves coupling junctions. |
 | `swmm_coupling_interval`, `swmm_coupling_lag` | Defaults `1`, `0`. Parsed integer interval must be at least `1`; lag must be `0` or `1`. The interval counts TRITON steps per SWMM step, lag `1` defers new depths by one TRITON step, and print and run boundaries drain pending work. |
 | `swmm_substep` | Default `0`; parsed integer must be `0` or `1`. At `1`, SWMM may subdivide the time span handed to it according to its routing step limit. It does not change the TRITON surface step or the number of surface steps collected by `swmm_coupling_interval`. The [substep fixture](../../test/coupled_case_substep/swmm/hydraulics.inp) sets `ROUTING_STEP 0.25` and `VARIABLE_STEP 0.75` to exercise subdivision. Keep the flag unchanged on either resume route. |
+| `swmm_node_area_mean` | Default `0`; parsed integer must be `0` or `1`. At `1`, eligible SWMM junction depth updates use the mean of the beginning-of-step and current trial areas. It can be used with end-of-step exchange on a clean start. Keep this key unchanged on snapshot or replay resume: the exchange header does not check it. |
+| `swmm_exchange_end_of_step` | Default `0`; parsed integer must be `0` or `1`. At `1`, TRITON solves exchange using the end-of-step surface depth. Requires interval `1`, lag `0`, `swmm_substep=0`, and no exchange-hold capture. A positive `checkpoint_id` is refused before any checkpoint file is read. |
 | `swmm_book_surface_flood` | Default `0`; parsed integer must be `0` or `1`. At `1`, SWMM accounts for coupled sewer-to-surface exchange as flooding rather than external outflow. This is a reporting/accounting option, not a change to the exchanged flow. |
 | `swmm_stock_ponding` | Default `0` retains the fork's permissive ponding rule. At `1`, dynamic-wave routing uses stock SWMM's eligibility rule: ponding requires `ALLOW_PONDING` and positive ponded area for the node. Parsed integer must be `0` or `1`. Unlike flood booking, this option can change depths and overflow. |
 | `swmm_diag_steps`, `swmm_diag_node_path3_per_step`, `swmm_diag_links` | Off by default. The first two are numeric toggles for SWMM step/interval capture and per-step node capture respectively. For link flow use `ALL` or a nonempty list of distinct valid link names; lists preserve file order. |
@@ -200,7 +204,7 @@ Omit `inp_filename` for a surface-only run, even in a SWMM-enabled build. A supp
 | `swmm_diag_conduit_attribution` | Default `0`. Any nonzero parsed integer enables DCA1 for all conduits, in engine getter order, with one record per print interval and a `.links` sidecar. Refused if the model has no conduits. No node/link selector or substep prerequisite. |
 | `diag_domain_balance`, `diag_wet_cells`, `diag_dt_limiter` | Off by default, available with or without SWMM coupling. A nonzero value enables its capture; the timestep-limiter stream has no records for fixed timesteps. |
 
-In a SWMM-enabled build, startup validates interval and lag, sub-stepping, surface-flood booking, stock ponding, the hydraulic test switches, and substep-capture dependencies before checking `inp_filename`. These checks operate on converted integers (`atoi` is not strict token validation); use literal `0` or `1` for binary switches. With a model and exchange-hold capture enabled, startup aborts on the first incompatible setting (interval, lag, then checkpoint). The hold file has one record per TRITON step and is not positioned on resume. Ordinary `swmm_diag_steps` capture does not impose these restrictions.
+In a SWMM-enabled build, startup validates end-of-step exchange, interval and lag, sub-stepping, averaged area, surface-flood booking, stock ponding, the hydraulic test switches, and substep-capture dependencies before checking `inp_filename`. These checks operate on converted integers (`atoi` is not strict token validation); use literal `0` or `1` for binary switches. With a model and exchange-hold capture enabled, startup aborts on the first incompatible setting (interval, lag, then checkpoint), unless the earlier end-of-step incompatibility already refused startup. The hold file has one record per TRITON step and is not positioned on resume. Ordinary `swmm_diag_steps` capture does not impose these restrictions.
 
 With a model, initialization applies the routing switches after installing the coupling-node slots and before any step or restore. Rank zero declares enabled step, substep, node-volume, node-trace, and conduit-attribution captures before clean start or resume; it resolves capture lists against the opened model at declaration.
 
@@ -224,7 +228,7 @@ Keep the hydraulic switches, ponding, flood booking, and manhole inputs unchange
 
 See [SWMM coupling](../integrations/swmm-coupling.md) for the exchange mechanism and [outputs and diagnostics](outputs-and-diagnostics.md) for artifact names and formats. Preserve model inputs, name ordering, and enabled streams when [resuming a checkpoint](checkpoint-and-resume.md).
 
-Evidence: [defaults](../../src/config_utils.h#L712-L751), [startup validation](../../src/triton.h#L518-L660), [engine switch installation](../../src/swmm_triton.h#L2977-L3023), [link selection](../../src/swmm_triton.h#L1501-L1535), [node-volume declaration](../../src/swmm_triton.h#L3595-L3622), [capture header check](../../src/diag_log.h#L157-L169), [hydraulic repair oracle](../../test/test_review_m7_repair_switches.py#L15-L34).
+Evidence: [defaults](../../src/config_utils.h#L732-L768), [early end-of-step validation](../../src/triton.h#L475-L493), [coupling validation](../../src/triton.h#L557-L715), [engine switch installation](../../src/swmm_triton.h#L3150-L3208), [area selection near the rim](../../test/test_review_area_mean_second.py#L2-L12), [capture header check](../../src/diag_log.h#L157-L169).
 
 ## Timing and verification boundary
 
@@ -232,9 +236,9 @@ Simulation control uses seconds after input conversion. `sim_duration` is the en
 
 `test_print_step_shared` is a surface timestep experiment, not a SWMM or diagnostic prerequisite. It defaults to `0`, accepts only parsed `0` or `1`, and is refused at `1` with fixed stepping. After selecting the adaptive global step `dt`, the solver takes half the time remaining to the next print instant only when `dt < remaining < 2*dt`; the usual clipping still applies. It recomputes the next adaptive step normally rather than reserving a second half. With `diag_dt_limiter` on, the file records the final step actually taken. Keep the switch unchanged across a restart to preserve the timestep policy.
 
-Evidence: [shared-step default](../../src/config_utils.h#L748-L751), [startup refusal](../../src/triton.h#L501-L515), [adaptive split and clip](../../src/triton.h#L2974-L2993), [limiter write](../../src/triton.h#L2624-L2636).
+Evidence: [shared-step default](../../src/config_utils.h#L770-L773), [startup refusal](../../src/triton.h#L533-L545), [adaptive split and clip](../../src/triton.h#L3049-L3062), [limiter write](../../src/triton.h#L2694-L2716).
 
-Evidence: [time keys](../../src/config_utils.h#L697-L701), [time initialization](../../src/triton.h#L450-L459), [forcing conversion](../../src/triton.h#L840-L865), [run-loop condition](../../src/triton.h#L2506-L2514).
+Evidence: [time keys](../../src/config_utils.h#L786-L790), [time initialization](../../src/triton.h#L465-L473), [forcing conversion](../../src/triton.h#L1075-L1101), [run-loop condition](../../src/triton.h#L2689-L2693).
 
 No cfg execution or raster-payload validation was performed during page generation. Large sample rasters and excluded `*.out` files were not opened. Source readers establish the behavior described here; documentation recommendations do not imply startup checks absent from those readers.
 

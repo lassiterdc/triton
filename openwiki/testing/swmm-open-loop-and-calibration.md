@@ -5,8 +5,10 @@ description: Use fixed exchange and stage histories to isolate changes on the fo
 tags: [testing, swmm, open-loop, calibration, diagnostics]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-26T06:46:26.425Z
+    at: 2026-12-28T15:45:35.607Z
 sources:
+  - id: openwiki-source-4b8e7dce368774e92d99ea30
+    resource: repo://test/CMakeLists.txt
   - id: openwiki-source-fc9e2efab2c1eee03bbe9fe5
     resource: repo://test/coupled_case_ponded_chain/swmm/hydraulics.inp
   - id: openwiki-source-058de92abed64f71f18b7b08
@@ -15,12 +17,16 @@ sources:
     resource: repo://test/openloop/build_openloop.sh
   - id: openwiki-source-1adc494107ee6d8144c823dd
     resource: repo://test/openloop/CMakeLists.txt
+  - id: openwiki-source-bee413d4bdd6cfafff64c894
+    resource: repo://test/openloop/compare_baseline.py
   - id: openwiki-source-74660e0531d6a7e9a3a972d3
     resource: repo://test/openloop/openloop_driver.c
   - id: openwiki-source-2cf77ecd8fadace96db3f743
     resource: repo://test/stock_capture/CMakeLists.txt
   - id: openwiki-source-2ff5c82977367a514db8da9b
     resource: repo://test/stock_capture/README.md
+  - id: openwiki-source-a81b5da715651a08b32f849b
+    resource: repo://test/test_review_area_mean_second.py
   - id: openwiki-source-1a96a0f8d6f29ed85c23ad2d
     resource: repo://test/test_review_f1_node_volume.py
   - id: openwiki-source-f7ab6cb71d4d132453b63fe8
@@ -39,7 +45,7 @@ sources:
     resource: repo://test/test_review_m5_m6_openloop.py
   - id: openwiki-source-957ffda5c3fe8c8b497e2b14
     resource: repo://test/test_review_m7_repair_switches.py
-generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
+generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
 ---
 
 # SWMM open-loop verification and stock calibration
@@ -52,15 +58,19 @@ generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
 
 ## Build the fork-linked driver and record provenance
 
-From a clean checkout with the vendored SWMM sources populated, run `bash test/openloop/build_openloop.sh /abs/path/to/build`. Keep the output outside the checkout or Git-ignored. The script needs CMake, Git, an OpenMP-capable C compiler, and the shell utilities `nproc` and `sha256sum`; it does not need MPI or a TRITON host build. It builds the fork's SWMM in Release mode under `OUT_DIR/swmm_build` and links `OUT_DIR/openloop_driver` against that build. This is the standalone fork build, not the paired stock build below.
+From a clean checkout with the vendored SWMM sources populated, run `HHEMT_COMPILE_VENUE=toolchain bash test/openloop/build_openloop.sh /abs/path/to/build` on an authorized toolchain machine. Keep the output outside the checkout or Git-ignored. The script needs CMake, Git, an OpenMP-capable C compiler, and the shell utilities `nproc` and `sha256sum`; it does not need MPI or a TRITON host build. It builds the fork's SWMM in Release mode under `OUT_DIR/swmm_build` and links `OUT_DIR/openloop_driver` against that build. The `openloop_driver` target in the coupled CTest tree also links the fork but does not issue a receipt. Neither route builds the stock pair below.
 
-The script removes an old `OUT_DIR/openloop_build_receipt.json` before checking the tree. It refuses tracked or untracked non-ignored changes, and withholds the receipt if the tree becomes dirty or HEAD changes during the build. On success, the receipt records `commit`, `driver_sha256`, and `libswmm5_sha256`. These identify the build inputs and binary artifacts, not the inputs or result of a subsequent driver run.
+The script removes an old `OUT_DIR/openloop_build_receipt.json` before checking the venue or the tree; absent or different venue opt-in exits 2 before compilation. It refuses tracked or untracked non-ignored changes, and withholds the receipt if the tree becomes dirty or HEAD changes during the build. On success, the receipt records `commit`, `driver_sha256`, and `libswmm5_sha256`. These identify the build inputs and binary artifacts, not the inputs or result of a subsequent driver run.
+
+On the toolchain venue, `python3 test/openloop/compare_baseline.py --baseline <sha>` builds the two detached commits in clean clones: the requested baseline and current `HEAD`, not the working tree. It uses synthetic plain and driven histories for the four named arms, compares output file sets and bytes after removing report wall-clock lines, and requires a changed-byte `.out` control to be detected.
 
 ## Fix the exchange and stage history
 
 Run `openloop_driver` from the standalone build above or the SWMM-enabled test build with `--inp`, `--replay`, `--rpt`, `--out` and `--log`. The exchange input is V2 or V3: each record supplies a duration in seconds and one flow rate in model flow units per coupling slot. The driver widens float32 inputs and also accepts float64. By default the slots must match all non-outfall nodes in SWMM index order; for a subset, pass `--coupled-nodes` in the recorded slot order. For driven outfalls, pass both `--stage` (`outfall_stage.bin`, DOS1) and `--stage-nodes` (`outfall_stage.nodes`). Stage records pair with exchange records by order and must agree on duration within the input-width tolerance. The driver reapplies the recorded stage on every call, converting metres to feet for US models. A head read back after the solve can exceed the imposed stage during critical discharge.
 
 When supplied, the coupling list must be in strictly increasing SWMM node-index order.
+
+After reading the exchange header, the driver opens and starts SWMM, registers the coupling slots, and applies the header's sub-step bit and command-line switches before the first exchange. Each call reapplies stage with `swmm_setValue` and passes prescribed rates and duration to `swmm_step`. Nonzero engine status fails the run. A call that reports the end without advancing is not folded into the captures; the TSV footer records the count of completed records and whether the engine ended first. The driver ends, reports, and closes the model after the loop.
 
 | Arm | Difference from `recorded` |
 |---|---|
@@ -74,6 +84,8 @@ When supplied, the coupling list must be in strictly increasing SWMM node-index 
 With a positive `--print-interval`, select at most one of `--exchange-circshift K`, `--exchange-reverse`, `--exchange-frontload`, or `--exchange-backload`. The driver permutes each slot independently within each print window, including the final partial one. Frontload moves positive (into-sewer) volumes first and backload moves them last, preserving order within each group. Durations and driven stages stay in their original positions. The driver moves `q × dt` and divides by the destination duration, retaining the original rate exactly when durations match. This preserves each window's into-sewer and to-surface totals up to rounding; a zero shift leaves rates unchanged. M5/M6 checks mixed durations and both signs, the final partial window, unchanged stages, refusal cases, and the equivalence of `N=1` to recorded and `N=4` to `substep4`.
 
 The fork driver accepts `--test-ponded-relaxed` and `--test-crown-area-off` as 0 or 1, and `--test-ponded-implicit` as 0, 1, or 2. Relaxed and implicit modes are mutually exclusive and require `--test-ponded-state-consistent 1`. That law requires a positive `--manhole-diameter` in metres and is refused with `--arm ponding`; the driver assigns the resulting area to each coupling node. It validates and applies the switches before the first replay step.
+
+`--node-area-mean` accepts 0 or 1 (default 0) and calls `swmm_setNodeAreaMean`. The open-loop review `test/test_review_area_mean_second.py` sweeps inflows in a two-trial SLOT fixture near the rim. It checks trace records that distinguish the mean of start and present-trial area from present area alone; a candidate next estimate above the rim is not a reason to switch to present area. It does not test the TRITON exchange kernel or coupled resume.
 
 ## Interpret the captures
 
@@ -107,6 +119,6 @@ The stock patch exposes getters for the base quantities; it does not write the f
 
 The F4 oracle checks version `52004`, the paired build inputs and changed-file scope, then compares patched and pristine `.out` and `.rpt` through the library and `runswmm`; it strips analysis begin/end and elapsed-time lines from reports. It checks the API with capture on and off and uses deliberate output corruption to challenge the comparator. Both the unmodified fixture and a ponding-enabled variant are identity arms. The capture identity oracle uses the ponding variant so all branches can be exercised under stock rules.
 
-`python3 test/test_review_f4_stock_capture.py --fixture-only` can pass the repository fixtures without exercising the external cases. For the full comparison, set `F4_SWMM_ONLY_INPUTS="dorian=/abs/dorian.inp,nov2009=/abs/nov2009.inp"`; without those inputs, the default run reports `INCOMPLETE` and exits 3. A fixture pass neither establishes parity on those inputs nor produces a calibrated node-volume tolerance.
+On the toolchain venue, `python3 test/test_review_f4_stock_capture.py --fixture-only` lets the fixture checks return zero when the external identity arm is incomplete; it still prints `INCOMPLETE`, not full acceptance. The default run looks for the external SWMM-only inputs on Rivanna project storage; override with `F4_SWMM_ONLY_INPUTS="dorian=/abs/dorian.inp,nov2009=/abs/nov2009.inp"` and provide the FILE series those inputs reference. Missing inputs yield exit 3 unless `--fixture-only` was given and no other checks failed. A fixture pass neither establishes parity on those inputs nor produces a calibrated node-volume tolerance. Even the full F4 comparison checks instrumentation neutrality in stock SWMM, not agreement with the fork or a coupled run.
 
 Related: [SWMM coupling](../integrations/swmm-coupling.md), [diagnostics neutrality](diagnostics-neutrality.md), [regression and resume](regression-and-resume.md), [outputs and diagnostics](../workflows/outputs-and-diagnostics.md).

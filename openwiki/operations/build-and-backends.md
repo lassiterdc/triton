@@ -5,7 +5,7 @@ description: How CMake selects machine environments, compilers, Kokkos backends,
 tags: [build, cmake, kokkos, deployment]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-16T06:14:01.826Z
+    at: 2026-12-28T15:45:35.607Z
 sources:
   - id: openwiki-source-ed77bc20b48d193bace3dde6
     resource: repo://.gitmodules
@@ -27,6 +27,8 @@ sources:
     resource: repo://external/CMakeLists.txt
   - id: openwiki-source-012f2c78e3b1446dfc35803f
     resource: repo://Makefile
+  - id: openwiki-source-6cc0aa4b43097c9204bc0e4d
+    resource: repo://test/build_venue.py
   - id: openwiki-source-4b8e7dce368774e92d99ea30
     resource: repo://test/CMakeLists.txt
   - id: openwiki-source-058de92abed64f71f18b7b08
@@ -37,14 +39,14 @@ sources:
     resource: repo://test/openloop/CMakeLists.txt
   - id: openwiki-source-2cf77ecd8fadace96db3f743
     resource: repo://test/stock_capture/CMakeLists.txt
-generated: { by: "omp", at: "2026-12-16T06:14:01.826Z" }
+generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
 ---
 
 # Build configuration, backends, and deployment
 
 ## Build ownership and dependencies
 
-The repository-root CMake project builds `triton.exe` from `src/main.cpp`, requires Python's interpreter during configuration, and requires C++17 without compiler extensions. It runs `set_environment()` **before** `project(triton CXX)` so machine settings participate in compiler discovery. Kokkos is always added and linked. `.gitmodules` declares Kokkos and yaml-cpp; initialize those submodules before configuring configurations that need them. yaml-cpp is added and linked only for `ENSEMBLE_BUILD`.
+The repository-root CMake project enables C and C++, builds `triton.exe` from `src/main.cpp`, requires Python's interpreter during configuration, and requires C++17 without compiler extensions. It runs `set_environment()` **before** `project(triton C CXX)` so machine settings participate in compiler discovery. Kokkos is always added and linked. `.gitmodules` declares Kokkos and yaml-cpp; initialize those submodules before configuring configurations that need them. yaml-cpp is added and linked only for `ENSEMBLE_BUILD`.
 
 CMake, not the repository-root Makefile, builds the executable. Use an out-of-source build directory, configure it against the source root, then invoke `cmake --build` or the generated build helper. The root Makefile owns documentation and Docker convenience targets.
 
@@ -101,13 +103,15 @@ Evidence: [optional target wiring](../../CMakeLists.txt#L61-L107), [external sel
 
 With both `BUILD_TESTS=ON` and `TRITON_ENABLE_SWMM=ON`, the root build exposes `openloop_driver`. Build just that target with `cmake --build <build-dir> --target openloop_driver`. This C executable links the bundled fork's `swmm5` and `m`, not the TRITON host, MPI, or Kokkos targets. It feeds recorded exchange and driven-outfall stages directly to the library.
 
-For a receipt-bearing build, run `bash test/openloop/build_openloop.sh <out-dir>` with the bundled SWMM sources present. The script builds SWMM directly with CMake, then compiles the driver with `${CC:-cc}` and OpenMP, without configuring the TRITON host. Use an output directory outside the checkout or ignored by Git. The script removes any old receipt first, refuses a tree with tracked changes or untracked files, and checks that HEAD is unchanged and the tree still clean after the build. Only then does it write `openloop_build_receipt.json` beside the driver, recording the commit and SHA-256 hashes of the driver and `libswmm5`. The root CMake target does not produce this receipt.
+For a receipt-bearing build, run `HHEMT_COMPILE_VENUE=toolchain bash test/openloop/build_openloop.sh <out-dir>` on an authorized build machine with the bundled SWMM sources present. The script removes any old receipt before checking the opt-in and exits 2 without compiling if it is absent or different. The script builds SWMM directly with CMake, then compiles the driver with `${CC:-cc}` and OpenMP, without configuring the TRITON host. Use an output directory outside the checkout or ignored by Git. The script refuses a tree with tracked changes or untracked files and checks that HEAD is unchanged and the tree still clean after the build. Only then does it write `openloop_build_receipt.json` beside the driver, recording the commit and SHA-256 hashes of the driver and `libswmm5`. The root CMake target does not produce this receipt.
+
+Python test helpers that initiate builds also require `HHEMT_COMPILE_VENUE=toolchain`: the shared guard skips under pytest or exits 2 when run as a plain script. This is a guard in the test build entrypoints, not a root CMake option.
 
 The same two root build switches register `EXCHANGE-HOLD-CAPTURE` with CTest. Unlike the open-loop driver, that suite runs the coupled `triton.exe` with one and two MPI ranks.
 
 Stock calibration is a separate CMake project, not another root build option. Configure with `cmake -S test/stock_capture -B <stock-build-dir>`, then build that directory. It builds unpatched and capture-patched EPA SWMM 5.2.4 from the same pinned commit with matching compiler and flags; `SWMM524_GIT_URL` can point at a local clone. See [SWMM open-loop replay and calibration](../testing/swmm-open-loop-and-calibration.md) for when to use each engine and the [stock build README](../../test/stock_capture/README.md#build) for artifact locations.
 
-Evidence: [root test gate](../../CMakeLists.txt#L102-L107), [coupled test registration](../../test/CMakeLists.txt#L93-L110), [driver target and link libraries](../../test/openloop/CMakeLists.txt#L1-L11), [standalone build and receipt](../../test/openloop/build_openloop.sh#L14-L71), [separate stock build](../../test/stock_capture/CMakeLists.txt#L12-L58).
+Evidence: [root test gate](../../CMakeLists.txt#L102-L107), [coupled test registration](../../test/CMakeLists.txt#L93-L110), [driver target and link libraries](../../test/openloop/CMakeLists.txt#L1-L11), [standalone build and receipt](../../test/openloop/build_openloop.sh#L14-L77), [Python compile venue guard](../../test/build_venue.py#L11-L21), [separate stock build](../../test/stock_capture/CMakeLists.txt#L12-L58).
 
 ## Generated helpers and working directory
 

@@ -5,7 +5,7 @@ description: How TRITON distributes raster rows, stages device state, exchanges 
 tags: [mpi, parallelism, gpu, decomposition]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-26T06:46:26.425Z
+    at: 2026-12-28T15:45:35.607Z
 sources:
   - id: openwiki-source-99a4d4e1b6f34174c1134d7f
     resource: repo://src/constants.h
@@ -25,7 +25,7 @@ sources:
     resource: repo://test/substep_source_check.py
   - id: openwiki-source-c0c9e3840da0f06d67f05b32
     resource: repo://test/test_swmm_guard_predicate_closure.py
-generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
+generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
 ---
 
 # MPI decomposition and device execution
@@ -64,9 +64,13 @@ Both SWMM step paths use the global coupled-node count. Every rank in `ENSIFY_CO
 
 In interval mode, all ranks accumulate the same step count and elapsed time, including those with no exchange values. They therefore agree when the interval is due or must drain at a print boundary or the end of the run. Rank zero reorders the gathered flows, logs the step, advances SWMM, and prepares redistributed depths. With `swmm_substep=1`, internal routing substeps stay within that rank-zero call: the hydraulic exchange still has one flow gather and one depth scatter. Checkpoint flush and snapshot operations on rank zero likewise use the global count.
 
+With `swmm_exchange_end_of_step=1`, rank zero retrieves SWMM's $A$ and $S$ in engine slot order at initialization and after each solve, and aborts if the engine returns the wrong count. It reorders depth, $A$, and $S$ through the same slot-to-rank mapping. All ranks enter the extra $A$ and $S$ scatters, even when their receive count is zero. Only manhole owners allocate the $A$, $S$, and $P$ device buffers. They compute $P$ on the host from depth and exchange history, copy the coefficients and depth to the device for the cell solve, then copy exchange flow back and retain it with the step length for the next calculation. $P$ is not scattered.
+
+Sources: [initial coefficients and scatter](../../src/swmm_triton.h#L3156-L3175), [initial scatter](../../src/swmm_triton.h#L3270-L3284), [local buffers](../../src/triton.h#L941-L1006), [local step transfers](../../src/triton.h#L3413-L3441), [coefficient retrieval and redistribution](../../src/triton.h#L3526-L3562).
+
 On the default path, `swmm_diag_exchange_hold=1` adds three diagnostic gathers before the solve: pre-exchange surface depth, the SWMM node depth used by the kernel, and the outflow scale. Only ranks with local manholes allocate and copy the capture's device arrays. All ranks enter the three gathers with the same counts and displacements as the flow gather, including zero-node ranks with a send count of zero. Rank zero logs the capture before calling `swmm_step`.
 
-Sources: [local allocation](../../src/triton.h#L825-L879), [capture transfers, gathers and logging](../../src/triton.h#L3259-L3338). The [capture suite](../../test/exchange_hold_capture_suite.sh#L9-L25) includes a two-rank fixture where rank zero owns no manholes.
+Sources: [local allocation](../../src/triton.h#L941-L1013), [capture transfers and gathers](../../src/triton.h#L3457-L3491), [pre-solve write](../../src/triton.h#L3505-L3518). The [capture suite](../../test/exchange_hold_capture_suite.sh#L9-L25) includes a two-rank fixture where rank zero owns no manholes.
 
 With driven outfalls, the owners sample surface stage before manhole exchange. For each adapter call all ranks reduce the stages to rank zero after the flow gather and before the solve. A broadcast after the depth scatter distributes requested backflow; owners apply the held rate before wet/dry on every surface step, including steps without a SWMM solve.
 
@@ -78,7 +82,7 @@ SWMM diagnostics have three distinct write points. With substep capture enabled,
 
 Sources: [interval schedule](../../src/triton.h#L3080-L3196), [default coupling](../../src/triton.h#L3237-L3364), [diagnostic collectives](../../src/diagnostics.h#L539-L649), [communicator macro](../../src/Ensify.h#L116-L120), [initial timestep](../../src/triton.h#L2718-L2742), [ownership setup](../../src/swmm_triton.h#L2158-L2182), [engine substep source check](../../test/substep_source_check.py#L45-L83).
 
-Diagnostic timing: [rank-zero capture setup](../../src/triton.h#L669-L691), [interval step capture](../../src/triton.h#L3233-L3256), [default step capture](../../src/triton.h#L3395-L3419), [trace and conduit capture](../../src/swmm_triton.h#L3459-L3462), [print-boundary writes and flush](../../src/triton.h#L2656-L2728).
+Diagnostic timing: [rank-zero capture setup](../../src/triton.h#L754-L772), [interval step capture](../../src/triton.h#L3335-L3364), [default step capture](../../src/triton.h#L3549-L3581), [print-boundary writes and flush](../../src/triton.h#L2754-L2836).
 
 ## Dynamic repartitioning and resume
 
@@ -90,7 +94,7 @@ When a change is selected, the model frees auxiliary/device buffers, remaps sour
 
 Before any post-checkpoint repartition, the current partition is written. On a dynamic multi-rank resume, rank zero reads the saved real-row counts, broadcasts them, and reconstructs padded dimensions before input distribution. Parallel input also retains a regular auxiliary partition for loading before conversion.
 
-Sources: [checkpoint trigger](../../src/triton.h#L2632-L2643), [rebuild and balancing](../../src/triton.h#L3541-L3646), [driven-outfall refusal](../../src/triton.h#L3352-L3366), [restore](../../src/triton.h#L467-L489).
+Sources: [checkpoint trigger](../../src/triton.h#L2860-L2871), [rebuild and balancing](../../src/triton.h#L3862-L3968), [driven-outfall refusal](../../src/triton.h#L3678-L3687).
 
 ## Focused verification and boundaries
 

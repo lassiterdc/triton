@@ -5,7 +5,7 @@ description: Select and preserve a surface or coupled checkpoint, understand sna
 tags: [checkpoint, restart, swmm, operations]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-26T06:46:26.425Z
+    at: 2026-12-28T15:45:35.607Z
 sources:
   - id: openwiki-source-34648547d88511ebf4f3016d
     resource: repo://src/config_utils.h
@@ -19,11 +19,13 @@ sources:
     resource: repo://src/triton.h
   - id: openwiki-source-47ce21353e1f2c4629fd35a5
     resource: repo://test/coupled_resume_suite.sh
+  - id: openwiki-source-a10179da0c454e427bfbac09
+    resource: repo://test/diagnostics_neutrality_suite.sh
   - id: openwiki-source-058de92abed64f71f18b7b08
     resource: repo://test/exchange_hold_capture_suite.sh
   - id: openwiki-source-d08c570a9c098cb2385720da
     resource: repo://test/unit/test_quality_resume.py
-generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
+generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
 ---
 
 # Checkpoint artifacts and coupled resume
@@ -91,6 +93,10 @@ Keep `swmm_substep` unchanged on resume. Snapshot and replay both use the same h
 
 Keep `swmm_stock_ponding`, `swmm_book_surface_flood`, hydraulic `swmm_test_*` switches (including the relaxed, implicit, and crown-area repairs), and their manhole geometry inputs unchanged. Keep `test_print_step_shared` unchanged to preserve the surface step schedule. TRITON reapplies the SWMM settings on model startup before either restore path; the exchange header enforces the engine sub-step flag, not these choices. A change can affect the replayed prefix or the live segment without producing `coupling_flags_mismatch`. Even when two configurations select the same capture format, that does not establish hydraulic compatibility.
 
+Keep `swmm_node_area_mean` at the value used to write the checkpoint. Startup reapplies it before either restore route, but the exchange header does not check it. Changing it can change the replayed SWMM history or the live continuation without a header mismatch.
+
+`swmm_exchange_end_of_step=1` refuses startup with a positive `checkpoint_id` before reading checkpoint files. The end-of-step law needs the previous level change, exchange, step length, and the last `A` and `S`, which the restart does not restore. Disabling the key to pass startup changes the exchange law; it is not a supported continuation of that mode.
+
 When driven outfalls are active, both routes require compatible `outfall_stage.bin` and read one stage record per exchange record in the checkpoint prefix. A missing or incompatible stage journal or a short paired prefix refuses resume. Replay applies each recorded stage before the corresponding `swmm_step`; snapshot resume does not re-step. Both routes trim the stage file to the kept exchange count and use the final record's signed outfall discharge to restore the requested backflow rate held until SWMM steps again.
 
 Rank zero declares enabled SWMM captures before choosing clean start, snapshot restore, or replay. Alongside the sub-step streams, preserve enabled `swmm_node_volume.bin`, `swmm_node_trace.bin` (DNT1), and `swmm_conduit_attribution.bin` (DCA1). Startup regenerates their name sidecars; for `swmm_node_volume.nodes`, it refuses a non-outfall name count different from the binary item count. Keep the same model and selection/order: header validation does not compare names. The sub-step callback cannot append during history replay because the stream is still closed. Both routes position the declared captures by timestamp after validating the exchange prefix; surface captures are positioned independently of coupling and seed storage from the restored surface.
@@ -103,7 +109,7 @@ The hold capture is flushed at checkpoints but has no resume positioning path. F
 
 After either successful route, rank zero reorders global node depths and every rank participates in `MPI_Scatterv`, including ranks owning no coupled node. This happens before device state construction. It prevents the first resumed exchange from using initialization's zero-depth sewer values. Whole-model restore guards use the global count, not rank zero's local count.
 
-Evidence: [engine settings](../../src/swmm_triton.h#L2986-L3022), [restore routing and declarations](../../src/triton.h#L701-L754), [exchange header](../../src/swmm_triton.h#L77-L172), [shared resume positioning](../../src/swmm_triton.h#L4315-L4375), [sub-step append guard](../../src/swmm_triton.h#L3570-L3585), [node-volume declaration](../../src/swmm_triton.h#L3595-L3622), [header validation](../../src/diag_log.h#L161-L170), [capture reopen](../../src/diag_log.h#L383-L399).
+Evidence: [early startup guard](../../src/triton.h#L475-L493), [checkpoint refusal](../../src/swmm_triton.h#L793-L820), [engine settings](../../src/swmm_triton.h#L3150-L3188), [restore routing and declarations](../../src/triton.h#L754-L808), [exchange header](../../src/swmm_triton.h#L77-L172), [capture reopen](../../src/diag_log.h#L383-L399).
 
 ## Snapshot decision table
 
@@ -137,6 +143,8 @@ Evidence: [pruning](../../src/swmm_triton.h#L3891-L3900), [disposal](../../src/s
 ## Verification and related pages
 
 The standalone resume suite documents same-rank replay/snapshot legs and compares binary rasters, replay series, and SWMM binary output only after a completion marker. The quality integration adds regenerated-output and active-pollutant controls. Neither means arbitrary output suppression, rank changes, model edits, or a partially copied tree guarantees exact replay. No simulation was executed while generating this page, and no excluded binary output was opened.
+
+[Neutrality case N22](../../test/diagnostics_neutrality_suite.sh#L1764-L1826) compares default-mode hydraulics, saved cfgs, and snapshots against the baseline, stripping explicit zero assignments for the two new keys before comparing cfgs. Its positive-checkpoint test expects startup refusal with end-of-step exchange enabled. Neither comparison is a successful continuation test for that mode.
 
 - [SWMM state snapshots](../architecture/swmm-state-snapshots.md) — serializer layout and compatibility internals.
 - [SWMM coupling](../integrations/swmm-coupling.md) — node mapping and live exchange.

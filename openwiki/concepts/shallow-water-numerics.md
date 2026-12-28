@@ -5,7 +5,7 @@ description: Implementation-level state variables, directional flux accumulation
 tags: [numerics, shallow-water, timestep, forcing, boundaries]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-26T06:46:26.425Z
+    at: 2026-12-28T15:45:35.607Z
 sources:
   - id: openwiki-source-34648547d88511ebf4f3016d
     resource: repo://src/config_utils.h
@@ -17,6 +17,8 @@ sources:
     resource: repo://src/inflow.h
   - id: openwiki-source-c0337859aaa213a6523dbbc6
     resource: repo://src/kernels.h
+  - id: openwiki-source-c26b636827b23cd5791d2bcb
+    resource: repo://src/swmm_triton.h
   - id: openwiki-source-5e2a25d978c214969fec8491
     resource: repo://src/triton.h
   - id: openwiki-source-4b8e7dce368774e92d99ea30
@@ -27,7 +29,9 @@ sources:
     resource: repo://test/test_neutrality_print_steps.py
   - id: openwiki-source-56031df371d5dff62660839e
     resource: repo://test/unit/test_dt_tiebreak.cpp
-generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
+  - id: openwiki-source-f2899d7a5b9533cb52100dbb
+    resource: repo://test/unit/test_exchange_end_of_step.cpp
+generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
 ---
 
 # Shallow-water timestep and forcing
@@ -72,7 +76,7 @@ Fixed mode initializes `global_dt` from `time_step` and bypasses both `compute_l
 
 `diag_dt_limiter` reports the adaptive decision; it does not choose the timestep. The diagnostic finds the local minimum in the existing timestep array, preferring an interior cell over a ghost cell on an exact tie and the lowest flat index within each class. A strictly smaller ghost value still wins. For multiple ranks its `MPI_MINLOC` follows the solver's `MPI_MIN` in the normal build and breaks rank ties by lower rank. Rank zero writes the actual step size and identifies clipping or dry fallback. Fixed increments produce no limiting-cell records.
 
-Sources: [local timestep kernel/reduction](../../src/kernels.h#L1006-L1052), [fallback interval](../../src/triton.h#L2883-L2905), [global timestep and diagnostic ordering](../../src/triton.h#L2945-L2993), [switch default](../../src/config_utils.h#L751), [fixed-mode refusal](../../src/triton.h#L502-L515), [fixed timestep setup](../../src/triton.h#L2577), [fixed/adaptive branch and print condition](../../src/triton.h#L2619-L2669), [initial square-root buffer](../../src/triton.h#L2238), [diagnostic tie-break](../../src/diagnostics.h#L225-L254), [rank reduction and record](../../src/diagnostics.h#L539-L579).
+Sources: [local timestep kernel/reduction](../../src/kernels.h#L1006-L1052), [fallback interval](../../src/triton.h#L2953-L2977), [global timestep and diagnostic ordering](../../src/triton.h#L3016-L3063), [switch default](../../src/config_utils.h#L773), [fixed-mode refusal](../../src/triton.h#L530-L548), [fixed/adaptive branch](../../src/triton.h#L2690-L2713), [diagnostic tie-break](../../src/diagnostics.h#L397-L432), [rank reduction and record](../../src/diagnostics.h#L718-L758).
 
 ## Forcing semantics
 
@@ -102,6 +106,16 @@ For nonzero types, orientation factors write both inner and ghost states and sel
 
 Sources: [boundary placement checks](../../src/extbc.h#L204-L292), [kernel boundary selection](../../src/kernels.h#L1094-L1160), [type behavior and interpolation](../../src/kernels.h#L1169-L1258), [open mirroring](../../src/kernels.h#L1276-L1348), [driver precedence](../../src/triton.h#L3118-L3144).
 
+## Sewer exchange: start depth versus end depth
+
+The default law evaluates manhole flows from surface depth at the start of the exchange and the held sewer depth. With multiple manholes in one cell it evaluates every flow from the same pre-exchange surface depth. If withdrawals would overdraw the cell, it scales those withdrawals together, allowing them to use both the original water and simultaneous inflows. The single-manhole branch retains its separate clipping rule.
+
+`swmm_exchange_end_of_step=1` instead solves all junctions in a cell against one unknown end depth $h_1$. For each junction, the predicted sewer level is $y + R(q + P)$, with $q$ positive into the sewer. For positive area $A$, $R = \Delta t/(A + S\Delta t/2)$; with $A=0$ and $S>0$ it uses $1/S$, and with neither it returns no exchange. Above the rim it solves a signed orifice relation; at or below the rim it uses free fall at the start depth $h_0$, capped by the head available at $h_1$ and never negative.
+
+The cell finds the root of $h_1-h_0+(\Delta t/\Delta x^2)\sum_i q_i(h_1)=0$ by fixed-count bisection when a nonnegative solution exists. If the residual is positive at zero depth, it evaluates the exchanges there and scales only withdrawals. It recomputes the written depth from the sum of the same flows it sends to SWMM (converted to ft³/s), clips negative depth, and zeros momentum below `hextra`.
+
+Sources: [default cell exchange](../../src/swmm_triton.h#L5068-L5165), [junction response](../../src/swmm_triton.h#L831-L870), [end-depth balance and limiter](../../src/swmm_triton.h#L5181-L5298).
+
 ## Wet/dry enforcement and partition seams
 
 SWMM exchange runs **before** `wet_dry`, so the latter sees final post-exchange depths. For a wet cell, a dry adjacent higher bed can zero the corresponding discharge component: the X condition tests either neighbor, not a requirement that both be dry. The Y checks beside partition edges initially consider the local side; after halo exchange, `wet_dry_qy_halo` checks the cross-strip pair using refreshed depths and bed elevations. `wet_dry` also updates the running maximum depth.
@@ -110,13 +124,15 @@ This is distinct from `update_cells` zeroing momentum below `hextra`. Moving cou
 
 `swmm_substep` divides routing work inside the sewer engine call, not the shallow-water timestep. It does not recompute the surface CFL limit, refresh the diagnostic tie-break, or add surface flux, forcing, or wet/dry passes.
 
-Sources: [wet/dry and maximum depth](../../src/kernels.h#L687-L748), [seam correction](../../src/kernels.h#L761-L795), [coupling ordering rationale](../../src/triton.h#L3146-L3165), [post-coupling enforcement](../../src/triton.h#L3443-L3509), [engine substep source check](../../test/substep_source_check.py#L45-L83).
+Sources: [wet/dry and maximum depth](../../src/kernels.h#L687-L748), [seam correction](../../src/kernels.h#L761-L795), [coupling ordering rationale](../../src/triton.h#L3216-L3222), [post-coupling enforcement](../../src/triton.h#L3593-L3634), [engine substep source check](../../test/substep_source_check.py#L45-L83).
 
 ## Verification routes
 
 CTest registers paraboloid, circular dam-break and Allatoona simulations with corresponding raster comparison jobs; fixture dependencies arrange clean output, simulation, then comparison. These are integration regression routes, not isolated proofs of each formula or backend combination. See [regression and resume testing](../testing/regression-and-resume.md) for oracle boundaries and [configuration and inputs](../workflows/configuration-and-inputs.md) for file contracts. [SWMM coupling](../integrations/swmm-coupling.md) owns the separate sewer-exchange law.
 
 Source: [simulation regressions and ordering](../../test/CMakeLists.txt#L27-L89).
+
+The [end-depth unit cases](../../test/unit/test_exchange_end_of_step.cpp#L120-L307) compare single- and shared-cell solutions to reference flows, exercise dry cells and the exact-rim branch, and check that a limited cell drains to zero without scaling sewer inflow. These tests call the cell calculation, not the coupled MPI driver.
 
 The [diagnostic tie-break fixture](../../test/unit/test_dt_tiebreak.cpp#L67-L87) covers north and west ghost twins, interior ties, and a strict ghost minimum. See [outputs and diagnostics](../workflows/outputs-and-diagnostics.md) for capture controls.
 

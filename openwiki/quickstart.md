@@ -5,7 +5,7 @@ description: Build and launch the surface-model sample, find its outputs, and ch
 tags: [quickstart, navigation, build, simulation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-26T06:46:26.425Z
+    at: 2026-12-28T15:45:35.607Z
 sources:
   - id: openwiki-source-ed77bc20b48d193bace3dde6
     resource: repo://.gitmodules
@@ -33,6 +33,8 @@ sources:
     resource: repo://src/swmm_triton.h
   - id: openwiki-source-5e2a25d978c214969fec8491
     resource: repo://src/triton.h
+  - id: openwiki-source-6cc0aa4b43097c9204bc0e4d
+    resource: repo://test/build_venue.py
   - id: openwiki-source-4b8e7dce368774e92d99ea30
     resource: repo://test/CMakeLists.txt
   - id: openwiki-source-a10179da0c454e427bfbac09
@@ -55,7 +57,7 @@ sources:
     resource: repo://test/test_review_f3_openloop.py
   - id: openwiki-source-7854ec20a28418076ba4d440
     resource: repo://test/test_review_f5_openloop_capture.py
-generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
+generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
 ---
 
 # Quickstart and task routing
@@ -125,15 +127,17 @@ The `BIT4BIT` name is not a guarantee of bitwise equality; consult [Regression, 
 
 To verify the pre-exchange depth capture on the actual coupled host, build with both `BUILD_TESTS=ON` and `TRITON_ENABLE_SWMM=ON`, then run `./triton_ctest.sh --output-on-failure -R '^EXCHANGE-HOLD-CAPTURE$'` from that build directory. This test runs a generated fixture at one and two ranks. See [regression prerequisites](testing/regression-and-resume.md) for the MPI launcher and [pre-exchange depth records](workflows/outputs-and-diagnostics.md#pre-exchange-depth-records) for the file format.
 
-For coupled differential checks, use the separate [diagnostics neutrality suite](testing/diagnostics-neutrality.md#provision-comparable-runs) in a provisioned cluster allocation. Pass both `--baseline-sha` and `--test-sha`; the suite uses the same Kokkos source tree for both revisions. To focus on routing substeps and surface-flood booking, select `--cases N16,N17 --no-gpu` and use the [case-specific verification guide](testing/diagnostics-neutrality.md#sub-stepping-and-surface-flood-booking).
+For coupled differential checks, use the separate [diagnostics neutrality suite](testing/diagnostics-neutrality.md#provision-comparable-runs) in a provisioned cluster allocation. On an authorized build machine, run `HHEMT_COMPILE_VENUE=toolchain bash test/diagnostics_neutrality_suite.sh --baseline-sha <sha> --test-sha <sha>` with the required modules and MPI launcher. The suite refuses to build without the opt-in and uses the same Kokkos source tree for both revisions. To focus on routing substeps and surface-flood booking, add `--cases N16,N17 --no-gpu`; see the [case-specific verification guide](testing/diagnostics-neutrality.md#sub-stepping-and-surface-flood-booking).
 
 For driven-outfall substep exchange and routing continuity, select `--cases N18,N19 --no-gpu` with the same two SHA arguments. N18 checks requested exchange against summed substep link volumes and compares path-3 captures; N19 checks the substep continuity bound on the variant without driven outfalls. See [Driven-outfall exchange and continuity bounds](testing/diagnostics-neutrality.md#driven-outfall-exchange-and-continuity-bounds).
 
 For coupled verification of the ponding, full-pipe and shared-step experiments, use `--cases N20 --no-gpu` with the same SHA arguments. [N20](testing/diagnostics-neutrality.md#n20-ponding-full-pipe-and-shared-print-steps) checks default-off parity with and without reference captures, reads applied timesteps from `dt_limiter.bin`, checks that each repair switch changes the intended fixture result, and verifies invalid cfg refusals. Read `N20/part1` through `N20/part4` in `results.txt`. These checks are separate from the surface smoke test.
 
+Use `--cases N21,N22 --no-gpu` for [averaged-area and end-of-step switch checks](testing/diagnostics-neutrality.md#n21-and-n22-coupling-switch-neutrality). N21 checks default trace neutrality and an enabled difference; N22 checks default hydraulic and restart-file neutrality and startup refusals, not successful end-of-step checkpoint continuation.
+
 Use [SWMM-only verification](testing/swmm-open-loop-and-calibration.md) to isolate engine behavior: replay fixed exchange/stage histories with `openloop_driver`, check the fork's node-volume and ponding behavior, or qualify a separately built stock calibration engine. The top-level CMake project exposes `openloop_driver` in a SWMM-enabled test build, but the driver links to `swmm5` directly and the standalone F3/F5 reviews build it without MPI, Kokkos or the TRITON host. None of these tools is required for the surface smoke test.
 
-For a standalone fork build with provenance, run `bash test/openloop/build_openloop.sh /abs/path/to/build` from a clean checkout, with the destination outside the tree or Git-ignored. The script builds the engine and driver without a TRITON host build, refuses a dirty tree, and writes `openloop_build_receipt.json` with the commit and both binary SHA-256 hashes. See [Build the fork-linked driver and record provenance](testing/swmm-open-loop-and-calibration.md#build-the-fork-linked-driver-and-record-provenance).
+For a standalone fork build with provenance, run `HHEMT_COMPILE_VENUE=toolchain bash test/openloop/build_openloop.sh /abs/path/to/build` on an authorized toolchain machine from a clean checkout, with the destination outside the tree or Git-ignored. Use CMake, Git, and an OpenMP-capable C compiler. The script builds the engine and driver without a TRITON host build, refuses a missing venue opt-in or dirty tree, and writes `openloop_build_receipt.json` with the commit and both binary SHA-256 hashes. Python reviews that use the same venue guard skip under pytest or exit 2 as direct scripts without opt-in. See [Build the fork-linked driver and record provenance](testing/swmm-open-loop-and-calibration.md#build-the-fork-linked-driver-and-record-provenance).
 
 ## Choose the next task
 
@@ -150,6 +154,7 @@ For a standalone fork build with provenance, run `bash test/openloop/build_openl
 | Declare coupled junctions or understand shared-cell exchange | [Surface-sewer coupling contract](integrations/swmm-coupling.md) |
 | Choose `swmm_coupling_interval` and `swmm_coupling_lag`; understand when they drain | [Gather, step, scatter, enforce](integrations/swmm-coupling.md#gather-step-scatter-enforce) |
 | Enable `swmm_substep` or `swmm_book_surface_flood` (both default off) | [Engine routing substeps, flood accounting, and ponding](integrations/swmm-coupling.md#engine-routing-substeps-flood-accounting-and-ponding) |
+| Opt into `swmm_node_area_mean` or `swmm_exchange_end_of_step`; check compatible cfg settings and restart limits | [Coupled model and optional captures](workflows/configuration-and-inputs.md#coupled-model-and-optional-captures), [averaged junction area](integrations/swmm-coupling.md#averaged-junction-area), and [end-of-step exchange](integrations/swmm-coupling.md#end-of-step-exchange) |
 | Select stock ponding instead of the fork default (`swmm_stock_ponding=1`, default `0`) | [Coupled model and optional captures](workflows/configuration-and-inputs.md#coupled-model-and-optional-captures) |
 | Test ponded storage, store-drop booking, minimum area, depth relaxation, implicit ponding or crown-area removal | [Experimental hydraulic switches](workflows/configuration-and-inputs.md#experimental-hydraulic-switches) |
 | Share the last short adaptive step before raster output (`test_print_step_shared=1`) | [Timing and verification boundary](workflows/configuration-and-inputs.md#timing-and-verification-boundary) and [N20](testing/diagnostics-neutrality.md#n20-ponding-full-pipe-and-shared-print-steps) |
@@ -183,9 +188,9 @@ For a standalone fork build with provenance, run `bash test/openloop/build_openl
 - `cmake/util.cmake:23-121`: generated launch/build/test/clean helpers and sample symlink.
 - `input/paraboloid/paraboloid.cfg`, `test/paraboloid.cfg`, `test/CMakeLists.txt:1-12`, `test/CMakeLists.txt:65-89`: sample paths and CTest fixtures.
 - `src/config_utils.h:703-704`, `src/main.cpp:66-104`, `src/output.h:524-719`, `src/triton.h:2200-2403`: default output, runtime lifecycle and artifact scheduling.
-- [Differential suite options and provisioning](../test/diagnostics_neutrality_suite.sh#L33-L67), [shared Kokkos tree](../test/diagnostics_neutrality_suite.sh#L112-L132), [focused cases N16–N20](../test/diagnostics_neutrality_suite.sh#L1425-L1646).
-- [Coupling and test-switch defaults](../src/config_utils.h#L725-L751), [substep resume coverage](../test/coupled_resume_suite.sh#L401-L434), [shared-step rule](../src/triton.h#L2979-L2992).
+- [Differential suite options and venue guard](../test/diagnostics_neutrality_suite.sh#L49-L96), [shared Kokkos tree](../test/diagnostics_neutrality_suite.sh#L169-L187), [focused cases N16–N22](../test/diagnostics_neutrality_suite.sh#L1488-L1826).
+- [Coupling and test-switch defaults](../src/config_utils.h#L745-L773), [substep resume coverage](../test/coupled_resume_suite.sh#L401-L434), [shared-step rule](../src/triton.h#L3049-L3062).
 - `CMakeLists.txt:102-107`, `test/CMakeLists.txt:93-110`, `test/exchange_hold_capture_suite.sh:213-237`: coupled CTest and open-loop target registration, and one- and two-rank exchange-hold checks.
-- `test/openloop/CMakeLists.txt:1-11`, `test/openloop/build_openloop.sh:20-70`, `test/stock_capture/README.md:9-24`: direct SWMM linkage, the standalone receipt build, and the separate stock calibration builds.
+- [Standalone receipt build](../test/openloop/build_openloop.sh#L25-L77), [Python review venue guard](../test/build_venue.py#L11-L21), [separate stock calibration builds](../test/stock_capture/README.md#L9-L24).
 - [Coupled capture defaults](../src/config_utils.h#L730-L738), [DNV2/DNV3 sidecar and format selection](../src/swmm_triton.h#L3595-L3622).
 - `test/openloop/openloop_driver.c:85-111,785-819,1040-1084`: exchange timing controls and applied-exchange capture.

@@ -5,7 +5,7 @@ description: Compare matched baseline and candidate builds for hydraulic neutral
 tags: [testing, diagnostics, neutrality, swmm, mpi]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-26T06:46:26.425Z
+    at: 2026-12-28T15:45:35.607Z
 sources:
   - id: openwiki-source-34648547d88511ebf4f3016d
     resource: repo://src/config_utils.h
@@ -25,16 +25,18 @@ sources:
     resource: repo://test/neutrality_compare.py
   - id: openwiki-source-ee76cd5b04a58226b5c21ad5
     resource: repo://test/test_review_1a2_driven_outfall.py
-generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
+generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
 ---
 
 # Diagnostics neutrality and differential verification
 
 ## Provision comparable runs
 
-Use `test/diagnostics_neutrality_suite.sh` with `--baseline-sha` and `--test-sha` (the suite names `faba2232` as its reference baseline). Use a fresh `--work` directory on Rivanna scratch: build directories can be reused by name if they already contain a marked executable. Supply the modules, Slurm allocation, and Open MPI launcher environment before starting. The script archives both commits, uses the candidate's case inputs and comparison tools, and copies one populated Kokkos source tree into both builds. It verifies the copied Kokkos contents by hash and records flags, builds, and executable hashes. Use `--kokkos-dir` if the default checkout has no populated Kokkos tree. The default CPU flags enable OpenMP; `--cpu-cmake-flags-from` and `--cmake-flags-from` take flags from the first `cmake` line of the respective compile scripts. Baseline and candidate use the same backend flags unless a case deliberately varies them. Serial runs launch directly; multi-rank runs use `mpirun`. The default OpenMP pool size is one except where a case explicitly varies it.
+Run `HHEMT_COMPILE_VENUE=toolchain bash test/diagnostics_neutrality_suite.sh --baseline-sha <sha> --test-sha <sha>` on an authorized build machine. Without the opt-in the script exits 2 before creating the work directory or compiling. Supply the modules, Slurm allocation, and Open MPI launcher environment. Use a fresh `--work` directory: build directories can be reused by name if they already contain a marked executable. The script archives both commits, uses the candidate's case inputs and comparison tools, and copies one populated Kokkos tree into both builds. It verifies those copies by hash and records flags, builds, and executable hashes. Use `--kokkos-dir` if the checkout has no populated Kokkos tree. The default CPU flags enable OpenMP; `--cpu-cmake-flags-from` and `--cmake-flags-from` take flags from the first `cmake` line of the respective compile scripts. Baseline and candidate use the same backend flags unless a case deliberately varies them. Serial runs launch directly; multi-rank runs use `mpirun`. The default OpenMP pool size is one except where a case explicitly varies it.
 
-Select a subset with `--cases`, set the larger rank count with `--np-big` (default 8), and split the A100 matrix with `--n6-part small|big|all` to match the allocation. `--build-only` skips solver runs. Without GPU flags, or with `--no-gpu`, N6 and the GPU arm of N9 are skipped, not passed. N4 is emitted by N1, not dispatched separately. Inspect `results.txt`, `build_record.txt`, and `logs/`: `FAIL`, `ERROR`, and `BLIND` count against the suite. A must-fail comparison passes only on exit 1; an unexpected success is `BLIND`. N9's direct comparison of `-O3` and default C builds records a difference as `REPORT` rather than gating on byte equality.
+`--cases` is a comma-separated filter on top-level dispatch (default N1–N22). Baseline coverage is attempted even with a filter. N4 is emitted by N1, not dispatched on its own, and N8 can run N1 to obtain its comparison input. Set the larger rank count with `--np-big` (default 8) and split the A100 matrix with `--n6-part small|big|all` to match the allocation. `--build-only` skips solver runs, and without GPU flags or with `--no-gpu`, N6 and the GPU arm of N9 are `SKIP`, not `PASS`.
+
+The summary counts rows in `results.txt` by status; its final exit is 1 if any row is `FAIL`, `ERROR`, or `BLIND`, and 0 otherwise. Zero exit is not proof that skipped arms ran. A must-fail comparison passes only on exit 1; unexpected success is `BLIND`. N9's direct comparison of `-O3` and default C builds records differences as `REPORT` rather than gating on byte equality. Use `build_record.txt` and `logs/` to interpret results.
 
 ## Read the oracles separately
 
@@ -42,6 +44,8 @@ Select a subset with `--cases`, set the larger rank count with `--np-big` (defau
 - **Non-vacuity:** the fixed-case coverage arm looks for non-convergence, flooding, a wetted type-1 exterior boundary, nonzero east/north edge flow, and nonzero initial storage. Capture checks reject unexpected or missing files, malformed headers or partial records, and inconsistent counts. They reconcile T1a with the step/node and link streams when enabled and with exchange-side-file records when available. Surface checks include CSV shape and the edge-flux end stamp when requested; the fixed-step limiter stream is expected to contain only its header. N3 independently derives first-interval storage change from depth grids and tests initial seeding and the final partial balance interval.
 - **Restart integrity:** N5 compares captures as well as hydraulics against a clean run, verifies the logged snapshot and replay routes, and tests interrupted writes. The kill helper requires an isolated, live process group and waits for the selected checkpoint or capture marker. The flush-before-config case resumes at the most recent published config, not at the uncommitted capture tail. Related arms exercise surface-only captures when coupling is disabled or compiled out; N11 checks that surface capture placement is not inadvertently gated by SWMM.
 - **Timer attribution:** compare each candidate rank and timer with capture-off repeats. The tolerance is the largest of the off-run spread, absolute floor, and configured relative floor; only positive MPI drift gets an additional allowance, equal to the largest rank's `DIAG` minus the rank's own `DIAG`. Positive `DIAG` can also be required on specified ranks. N6's skew control tests for time incorrectly charged to `DIAG` before the timestep minimum, and N10's injected busy wait must land in `DIAG`, not `Compute`. The resume suite's section G separately checks the performance schema, SWMM timer nesting, and a per-rank sum against `Simulation`. That sum is a file-integrity check, not attribution evidence: `Other` is the residual.
+
+The capture-off band rows in N2, N3, N6, N7, and N10 are read only when `--work` is on `tmpfs` or `ramfs` (for example, `/dev/shm`) and Slurm reports `OverSubscribe=NO` for the active job (`sbatch --exclusive`). Otherwise those rows are `SKIP` with a reason, repeated in the summary. When a skipped timer row requested positive `DIAG`, a separate `/diag` row still checks column presence and positive `DIAG` on the requested ranks. Other checks are not suppressed by this timer venue rule.
 
 ## Options that intentionally change hydraulics
 
@@ -81,6 +85,11 @@ N20 is in the default matrix; use `--cases N20` to select it alone, or add `N8` 
 3. With the switch off, at least one interval ends with a step shorter than its predecessor by more than $10^{-9}$ s. Without this control the fixture has not demonstrated the problem the switch addresses.
 
 The comparator exits 1 if a criterion fails and 2 for missing or malformed input or no complete interval in either run. `test/test_neutrality_print_steps.py` exercises the tolerances, single-step intervals, and incomplete tails with synthetic records; it is not a coupled solver run.
+
+## N21 and N22: coupling-switch neutrality
+
+- **N21 — `swmm_node_area_mean`:** At one CPU rank and `--np-big`, use the fixed case with `MAX_TRIALS 8` and node tracing for J1–J4. Compare the absent-key run to the baseline, then explicit zero to the absent-key run, requiring byte equality of hydraulics and `swmm_node_trace.bin`. Setting 1 must change both hydraulics and trace bytes; 2 must be refused before stepping.
+- **N22 — `swmm_exchange_end_of_step`:** At both CPU rank counts compare each candidate arm (absent, explicit zero, and both this key and `swmm_node_area_mean` zero) to the baseline for hydraulic and restart equality. The restart helper requires a nonempty matching filename list across `cfg` and `swmm`. It compares snapshot bytes directly but strips exact `swmm_exchange_end_of_step=0` and `swmm_node_area_mean=0` lines from both checkpoint configs before comparison. It does not require raw config bytes to match in the explicit-zero arms. Separate startup arms refuse value 2 and refuse value 1 with interval 2, lag 1, SWMM sub-stepping, or checkpoint start. N22 does not assert the hydraulic result of a valid value-1 run.
 
 ## Pre-exchange depth capture: focused local check
 

@@ -5,7 +5,7 @@ description: Build and launch YAML-defined TRITON ensembles, understand per-memb
 tags: [ensemble, mpi, configuration, execution]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-12T06:18:14.124Z
+    at: 2026-12-28T15:45:35.607Z
 sources:
   - id: openwiki-source-8a69e9dd86720528c61788e4
     resource: repo://cmake/util.cmake
@@ -33,7 +33,7 @@ sources:
     resource: repo://test/paraboloid_ens1.cfg
   - id: openwiki-source-56af69d1f891deac5ab40ced
     resource: repo://test/paraboloid_ens2.cfg
-generated: { by: "omp", at: "2026-12-12T06:18:14.124Z" }
+generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
 ---
 
 # Ensemble execution with Ensify
@@ -117,8 +117,8 @@ With `BUILD_TESTS` and `ENSEMBLE_BUILD` enabled, `ENSEMBLE_PARABOLOID` runs the 
 
 - `src/Ensify.h:20-100`: YAML conversion, split loop, streams, argument construction, failures and cleanup.
 - `src/main.cpp:66-104`: initialization, member model construction and finalization ordering.
-- `src/triton.h:429-447`, `src/mpi_utils.h:145-171`, `src/output.h:360-381,965-974`: model arguments and member-local MPI consumers.
-- `src/swmm_triton.h:2156-2180,2446-2453`: world-communicator gathers and member-communicator broadcasts.
+- `src/triton.h:446-462`, `src/mpi_utils.h:145-171`, `src/output.h:360-381,965-974`: model arguments and member-local MPI consumers.
+- [`src/swmm_triton.h:2887-2911`](../../src/swmm_triton.h#L2887-L2911), [`src/swmm_triton.h:3256-3284`](../../src/swmm_triton.h#L3256-L3284): world-communicator gathers versus member-communicator broadcasts and scatters.
 - `src/main.cpp:78-97`, `src/output.h:1868-1881,2017-2033`: model-owned run log.
 - `CMakeLists.txt:78-81`, `external/CMakeLists.txt:1-5`, `cmake/util.cmake:35-68`: build switch, dependency and launcher.
 - `test/ensembles_ensify.yaml`, `test/paraboloid_ens1.cfg:14-18`, `test/paraboloid_ens2.cfg:14-18`, `test/CMakeLists.txt:14-25`: example and regression contract.

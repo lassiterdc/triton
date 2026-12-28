@@ -5,7 +5,7 @@ description: How source-derived report and routing inventories, explicit triage,
 tags: [testing, swmm, snapshots, inventory]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-26T06:46:26.425Z
+    at: 2026-12-28T15:45:35.607Z
 sources:
   - id: openwiki-source-c26b636827b23cd5791d2bcb
     resource: repo://src/swmm_triton.h
@@ -25,7 +25,7 @@ sources:
     resource: repo://test/test_snapshot_inventory_closure_modes.py
   - id: openwiki-source-5a3e33c1d6c6fc2379101a5b
     resource: repo://test/test_snapshot_inventory_criterion_p.py
-generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
+generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
 ---
 
 # Snapshot inventory and closure checks
@@ -96,11 +96,25 @@ The two ponding switches have different configuration owners: `AllowPonding` com
 
 The same configuration exclusion applies to the M4 test switches, the relaxed and implicit ponding switches, and the full-pipe crown-area switch: the host reapplies them before stepping, replay, or restore. `EffArea` is reconstructed from manhole diameters, not a retained heap address. In contrast, `Xnode.storeUnmet` is trial-local: the inventory records that `setNodeDepth` writes it each trial and `findNodeDepths` reads it immediately. `VolCap.trialTerms` and `trialAgree` are also overwritten per trial; its term sums and agreement maximum/count reset per step. Conduit attribution and node trace similarly separate rebuilt selection and enablement from step accumulators and trial scratch.
 
+Criterion P also marks these five entries `LIVE / EXCLUDED`, for different reasons:
+
+| Quantity | Why it is not in the engine snapshot |
+|---|---|
+| `NodeAreaMean` | Configuration from `swmm_node_area_mean`, reapplied after opening SWMM and before stepping, replay, or restore. Keep the original setting on resume. |
+| `FirstSurfArea` | Same-step scratch: the first routing trial writes its surface area and the trials in that step consume it. |
+| `ExchangeEndOfStep` | Configuration from `swmm_exchange_end_of_step`, reapplied at startup. The enabled mode refuses checkpoint starts. |
+| `CouplingPrevExchange` | Actual cross-step history: the prior routing step's exchange per node is used by the enabled mode's replacement logic. With the mode off it is not read; with it on, checkpoint starts are refused. |
+| `LastAreaUsed` | Area used by the last trial, rewritten on every trial and exported after a step only in the enabled end-of-step mode. It is not a resume input because that mode cannot start from a checkpoint. |
+
+The pointer addresses are not transferable. More importantly, the exclusion of `CouplingPrevExchange` relies on the host restriction, not on its contents being same-step scratch. Adding end-of-step restart support would require revisiting that history and the host's retained level change, exchange, and step length.
+
+Evidence: [inventory decisions](../../test/inventory/regenerate_snapshot_inventory.py#L1097-L1132), [committed inventory](../../test/inventory/snapshot_inventory.txt), [startup setters](../../src/swmm_triton.h#L3141-L3157), [checkpoint refusal](../../src/swmm_triton.h#L796-L820) and [host validation](../../src/triton.h#L474-L493).
+
 The host declares enabled SubCap and VolCap captures from cfg before choosing a restore or replay route. Rank 0 regenerates `swmm_node_volume.nodes` from the opened model's non-outfall names after checking their count against the binary width. It is model metadata, not a serialized engine field or capture cursor. TRITON folds step totals, component terms and branch counts into a separate print-interval diagnostic. Either ponding repair switch selects `DNV3` instead of `DNV2`: the record adds the maximum agreement gap and summed over-tolerance count per node, 12 additional bytes per node. The crown-area switch alone does not select `DNV3`. This changes the host capture format, not what these inventory exclusions require of the engine snapshot payload.
 
-`exchange_hold.bin` is different: it is a TRITON-side per-step stream, not an engine snapshot field or a resume-positioned diagnostic. Coupled startup rejects enabling it on resume, with an interval other than 1, or with nonzero lag. Its records pair with individual exchanges from a clean start.
+`exchange_hold.bin` is different: it is a TRITON-side per-step stream, not an engine snapshot field or a resume-positioned diagnostic. Coupled startup rejects enabling it on resume, with an interval other than 1, with nonzero lag, or with end-of-step exchange. Its records pair with individual exchanges from a clean start.
 
-Evidence: [host switch setup](../../src/swmm_triton.h#L2986-L3012), [configuration and scratch triage](../../test/inventory/regenerate_snapshot_inventory.py#L1337-L1427), [startup capture declarations](../../src/triton.h#L701-L719), [node-volume declaration and folding](../../src/swmm_triton.h#L3595-L3662), [agreement aggregation and record layout](../../src/swmm_triton.h#L1263-L1299).
+Evidence: [host switch setup](../../src/swmm_triton.h#L3150-L3207), [configuration and scratch triage](../../test/inventory/regenerate_snapshot_inventory.py#L1373-L1427), [hold-capture startup guard](../../src/triton.h#L689-L715), [startup capture declarations](../../src/triton.h#L754-L773), [node-volume declaration and folding](../../src/swmm_triton.h#L3595-L3662), [agreement aggregation and record layout](../../src/swmm_triton.h#L1263-L1299).
 
 Tracked driven-outfall links are registered again at startup when sub-stepping is enabled. The host reads their just-completed step volumes for exchange, and the sub-step callback can also record their contributions. This is not merely an optional capture: the exchange uses the accumulated volume even without the callback. Neither the generator's explicit tables nor the committed inventory show a tracked-link entry by name; the host calls establish how it uses the data, not how the pruned engine initializes, resets, or serializes it.
 

@@ -5,12 +5,14 @@ description: Build gates, fixture ordering, focused CTest entrypoints, and stand
 tags: [testing, ctest, swmm, restart]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-26T06:46:26.425Z
+    at: 2026-12-28T15:45:35.607Z
 sources:
   - id: openwiki-source-8a69e9dd86720528c61788e4
     resource: repo://cmake/util.cmake
   - id: openwiki-source-d44494ef3e497fea81240ef8
     resource: repo://CMakeLists.txt
+  - id: openwiki-source-5e2a25d978c214969fec8491
+    resource: repo://src/triton.h
   - id: openwiki-source-4b8e7dce368774e92d99ea30
     resource: repo://test/CMakeLists.txt
   - id: openwiki-source-47ce21353e1f2c4629fd35a5
@@ -35,8 +37,12 @@ sources:
     resource: repo://test/snapshot/test_state_snapshot.cpp
   - id: openwiki-source-441d62ebd8201cfbd330c293
     resource: repo://test/substep_source_check.py
+  - id: openwiki-source-27937ca87e917135161ec558
+    resource: repo://test/test_known_answer_pressurized.py
   - id: openwiki-source-5c60efd4e0aaf293b98149a5
     resource: repo://test/test_neutrality_print_steps.py
+  - id: openwiki-source-607e225e23060f14020ea3aa
+    resource: repo://test/test_review_end_of_step_second.py
   - id: openwiki-source-b77c4c1d9caf3490a270d766
     resource: repo://test/test_review_f3_openloop.py
   - id: openwiki-source-8b647cf483ffaf98ad58033c
@@ -55,6 +61,8 @@ sources:
     resource: repo://test/test_review_m5_m6_openloop.py
   - id: openwiki-source-957ffda5c3fe8c8b497e2b14
     resource: repo://test/test_review_m7_repair_switches.py
+  - id: openwiki-source-986a9c91f97dd332a83a3e6d
+    resource: repo://test/test_review_still_water.py
   - id: openwiki-source-c0c9e3840da0f06d67f05b32
     resource: repo://test/test_swmm_guard_predicate_closure.py
   - id: openwiki-source-067d862a7f99c83abd27847f
@@ -65,11 +73,13 @@ sources:
     resource: repo://test/unit/CMakeLists.txt
   - id: openwiki-source-c82914037a426374077d0a2b
     resource: repo://test/unit/test_coupled_cells_review.cpp
+  - id: openwiki-source-f2899d7a5b9533cb52100dbb
+    resource: repo://test/unit/test_exchange_end_of_step.cpp
   - id: openwiki-source-d08c570a9c098cb2385720da
     resource: repo://test/unit/test_quality_resume.py
   - id: openwiki-source-56d2799c89ed33060f1c34bf
     resource: repo://test/unit/test_zero_node_refusal.py
-generated: { by: "omp", at: "2026-12-26T06:46:26.425Z" }
+generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
 ---
 
 # Regression, coupling, and resume verification
@@ -115,6 +125,14 @@ Evidence: [unit registry](../../test/unit/CMakeLists.txt#L7-L144), [conservation
 
 Additional CTest groups cover interval weighting, lag and drain rules; T1 record layout and recovery from cuts at every byte of the last record; and SWMM step-capture getter behavior on a generated dynamic-wave model. The registry also covers surface capture placement and timer ordering, manhole tables, the driven-outfall kernel and engine API, and the DEM-rim exemption. Several review targets are source checks rather than solver runs. See [interval and SWMM capture registrations](../../test/unit/CMakeLists.txt#L146-L270) and [surface capture and hydraulic-option registrations](../../test/unit/CMakeLists.txt#L297-L487).
 
+### End-of-step exchange
+
+In a coupled test build, `ctest -R exchange_end_of_step` selects seven `UNIT-exchange_end_of_step-*` cases. They call the cell kernel directly: one-node closed form, multiple nodes sharing one ending surface depth, dry cells, zero area with and without EXTRAN surcharge area, exact-rim branch, shared limiter, and history terms across unequal steps. These cases do not launch the coupled solver. `python3 test/test_review_end_of_step_second.py --no-build` checks that the case-sensitive filter matches the registrations; it does not run CTest. The full reviewer also runs a one-rank hold-capture probe with both keys on. It accepts a refusal naming both keys or a completed capture with a positive held depth; current startup code takes the refusal path before checkpoint reads.
+
+`test/test_review_still_water.py` runs the coupled host (or uses `TRITON_EXE`) to measure residual exchange, volume closure and minimum depth in closed still water, and spill and head in a steady-feed case. It covers SLOT and EXTRAN, fixed and print-shortened steps, and requires the enabled arms at one and eight ranks to meet the limits. A disabled still-water arm that meets the limits fails the test because it no longer demonstrates the failure the fixture is meant to expose. Neither this check nor N22's disabled-arm restart-file comparison establishes enabled-mode resume: startup rejects that combination.
+
+`test/test_known_answer_pressurized.py` instead uses open-loop SWMM to compare full-pipe Manning loss, a two-shaft oscillation period, and fill-and-drain continuity under both surcharge methods and both node-area-mean settings. An outside-limit result is recorded, not by itself a failure; a previously within-limit row moving outside, missing measurements, or off/on output differences in the storage-only two-shaft case fail the check.
+
 ### Zero-node refusal
 
 `UNIT-ZERO-NODE-REFUSAL` writes a temporary DEM, SWMM model without a coupling FLOW declaration, and cfg, then invokes the current executable through a temporary project/bin symlink using the configured launcher. It requires **both** a nonzero return code and `couples no node` in combined output. An unrelated startup error or a warning followed by successful completion cannot satisfy both conditions. CTest sets a five-second timeout and `RUN_SERIAL=TRUE`; registration is SERIAL-backend-only. Temporary artifacts are removed.
@@ -139,6 +157,8 @@ Evidence: [comparison and runtime checks](../../test/unit/test_quality_resume.py
 ## Pre-exchange depth capture integration
 
 `./triton_ctest.sh -R '^EXCHANGE-HOLD-CAPTURE$'` runs the built coupled TRITON executable on a generated fixture at one and two ranks. The suite needs Bash, Python 3, and a working two-rank launcher (`MPI_LAUNCH`, default `mpirun --oversubscribe -np 2`); CTest supplies a dedicated build-tree work directory, which the suite replaces. Unlike the SERIAL-only tests above, its registration has no backend filter within the SWMM-enabled test tree. See [the hold-capture oracles](diagnostics-neutrality.md#pre-exchange-depth-capture-focused-local-check) for byte comparisons, exchange reconstruction, and startup controls.
+
+The suite compares the one-rank capture-off/on hydraulics and checks that the two-rank capture preserves the one-rank bytes even with no coupling nodes owned by rank zero. Its resume arm enables capture in `off1`'s actual checkpoint-1 cfg and requires refusal before completion or creation of a hold file. This is a startup compatibility check, not capture continuation evidence.
 
 ## Snapshot serializer and refusal coverage
 
@@ -170,7 +190,7 @@ The substep and booking review scripts are standalone, not CTest entries:
 With `BUILD_TESTS=ON` and `TRITON_ENABLE_SWMM`, the test tree also builds `openloop_driver`. That target links `swmm5` and `m`, not the TRITON host, MPI, or Kokkos. The F3 and F5 open-loop reviews are not CTest entries: run `python3 test/test_review_f3_openloop.py` for the recorded series and input-isolation oracle, and `python3 test/test_review_f5_openloop_capture.py` for step and node-volume capture parity and rejection controls. They build against the fork's SWMM library using `cc` and CMake and use synthetic recorder harnesses, not outputs from a coupled TRITON run. See [SWMM open-loop and calibration](swmm-open-loop-and-calibration.md).
 
 - `python3 test/test_review_f5_node_volume_sidecar.py` requires open-loop output and compares the number of nonblank lines in `swmm_node_volume.nodes` with the fourth 32-bit field (item count) in the binary header. Missing and short lists are rejection controls; a matching list is a positive control. The predicate alone reports no defect if the binary is absent, so both output-bearing test legs separately require it. Set `TRITON_CAPTURE_DIR` to an existing capture directory from a real coupled run with `swmm_diag_node_volume=1`; the script checks that artifact without launching TRITON. When unset, the coupled-output leg is skipped even if the script prints an overall pass. This check does not verify the identities or ordering of the names. [Predicate and test legs](../../test/test_review_f5_node_volume_sidecar.py#L36-L91).
-- `python3 test/test_review_f6_exchange_hold.py` uses `g++`, `cc`, CMake, Git, and tar, but no MPI, Kokkos, or TRITON host build. It runs the extracted exchange kernel in a small harness, checks the file layout and startup predicates from source, and builds the open-loop driver to check receipt hashes and dirty-tree refusal. Those source and harness checks do not replace the coupled CTest run.
+- `HHEMT_COMPILE_VENUE=toolchain python3 test/test_review_f6_exchange_hold.py` uses `g++`, `cc`, CMake, Git, and tar, but no MPI, Kokkos, or TRITON host build. It runs the extracted exchange kernel in a small harness, checks the file layout and startup predicates from source, and builds the open-loop driver to check receipt hashes and refusal for both untracked and tracked changes. Those source and harness checks do not replace the coupled CTest run.
 
 ### Focused engine and open-loop reviews
 

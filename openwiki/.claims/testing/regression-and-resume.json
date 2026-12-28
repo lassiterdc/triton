@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:988d6f5192b3d6586d80b2cff25a72815b8464bade3116660935a940c0e36ffe",
+  "pageVersion": "sha256:d2ff3a309b0c1c9d57a38a688239cf3edef70f9166c62a2da3fe7c949332ff92",
   "claims": [
     {
       "id": "claim_d46759721c2c400ebd8338cb41b5e90f",
@@ -185,8 +185,8 @@
       "statement": "The standalone T1 consistency test, called by neutrality case N2, compares independently derived capture timestamps, counts, values and units; full mode adds restart parity, partial-record recovery and capture-off checks.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L388-L400",
-          "version": "repo-lines-v1:sha256:aca60460f098d4fd0c456f4f86291c2678062e1f3cf11c9f9229ad329f8fa66d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkMzUxMmZlYTdlNTJlOWE5N2FiMjRmODYyNmYxMDg4MDc1MjBlN2FmZTZhM2Q4NjliOTk2Zjk2OGU1ZWVkZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2ZjBhNzk2MDRhZWU0ZWMyMjNiNzQ3NzA1ZDYzZGNhOGRmMzUxMmE5MzA4OTMwMWYzZmZmMGVhZWQ0MzE4ZjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2ZmM0YjYzNjk0ZjVkYmMxYTM4Y2QwODFlMGQ3NWRjOTViNGVkZDY0YTQxODYzZTU0ZDcxMGYxMmMwYWJhNTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1MmU2NTQ5OGQwNzgwYTllYjRhYjg4ODE1YzgwMmM4YWU5NjBjNzVhMTQwYjk3MDdmODc3YzU2OGFmNzQ4OGYifQ"
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L439-L458",
+          "version": "repo-lines-v1:sha256:c6e1a1f60a7018011f51e5a0718a6b8176baed64ac6396df2508a34b36718381:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwZjg5NTMwNGNjNmRjZmVhOTM5ZGYwNzM5Y2ZjMDYxOGJkNWVhNTkxZmE0MDNhZjI2NWViNWE2N2ViZTgwNGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzNTdlZDFjYWVmNTFkZWVlZjBiYzBjNDEwYWNiM2I5Y2I1OWE0YzA5NmViNjJhZjAyNzUwNjJkNGUzYWU3ZTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmM2M1NGJiM2IzMzNhYTJmYzA3MWQyZjA0NTI5N2RhMDg3NjAxZjkyNmI0MjA5Y2I0MmExYWE0MTAzYTVlNmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlZDk1NzZhNzk2OWEyOTZmMDNmNDAyZmNhYzM0ZDI2OTRlNjE4NDRkMTE3MGE4YzU2YjgxZmM3NDlhNzk5YmMifQ"
         },
         {
           "resource": "repo://test/test_t1_capture_consistency.py#L1-L20",
@@ -223,7 +223,7 @@
           "version": "repo-lines-v1:sha256:be3d9ab989bd81c20f65ceeb4ff3d69938fa939a12fc7453354526ec89aaf114:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyZjAxMjhjZTZmZWZiNDkyMDU1NTE3Nzg3ZjY5MDU4YWMyNDE3MzdkNTRiY2Q3OGU2YjY3YmYyMmM0ODYwMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4NTgwMjBhOTA1YTgzODkzZmYyZDk2ZDZjZTczZTZhNmQ4NjVmMTQ1N2FkZjAyZDYwMjI4MDNhYmZiYzNkNzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyNTkyYTY4MzYwMzRiNDY4ZmZjODA0YTViM2I2YjgyYmZhMTUzNGUzNjhjMTlkMmQyNWUzMDAxOWIxMDkyMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUwNjM4YjlmNTY0MGYzOWM5ZjVmZjlkNDdkOGZjMzY2Y2Q5YWNmNjYxZGZmNDdlY2MyMjcyNGNlNjVmNjhiNjAifQ"
         },
         {
-          "resource": "repo://test/review_1b1_booking.py#L347-L352",
+          "resource": "repo://test/review_1b1_booking.py#L350-L355",
           "version": "repo-lines-v1:sha256:c89bddffde909fc808f8ebad9f0b50a716e05c2ae82c5e92b23c2cf254c775c3:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjlhMzViMDQ4YjI3MWMwZDhmMjkxOGM4MWMxYjYxNGRjYWRjMTY2ZDg3ZjliMDA5OWUxNDliNThlZmMwZWEzNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjY3NTUyNjIxYmMzOGNkYTI4ZmQwMDlmMjFjZTBiN2FjYTU1ZDJmY2MxOWI3NDg1MWI2NzZmMmQ3YzA5YjliMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDNkMTcxZGU3NTQzMWEwMjFhMGQ5NGZhNzZmYWJmMGQ3MTM5Yzg5OGMxYTBiNDRiNDNjYTYwOTAzZmExYjg0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTE1NmRlNTMwNGUxNzdlNDE3NjAxN2RjMThiZjRmYWY4NTkzMDFkMWY5Mjk3ZWI5ZTAwN2QzZTczYTUwOGZiNyJ9"
         },
         {
@@ -284,7 +284,7 @@
     },
     {
       "id": "claim_b5baaebaf5f24072a8410c4b3122d0bc",
-      "statement": "The standalone F6 review runs an extracted exchange-kernel harness, source-checks the capture contract and startup guards, and checks the open-loop build receipt and dirty-tree refusal without running a coupled TRITON executable.",
+      "statement": "The standalone F6 review runs an extracted exchange-kernel harness, source-checks the capture contract and startup guards, and on the toolchain venue checks the open-loop build receipt and refusal for both untracked files and tracked edits without running a coupled TRITON executable.",
       "evidence": [
         {
           "resource": "repo://test/test_review_f6_exchange_hold.py#L2-L33",
@@ -292,11 +292,11 @@
         },
         {
           "resource": "repo://test/test_review_f6_exchange_hold.py#L281-L316",
-          "version": "repo-lines-v1:sha256:ce31fc8a00b97cd6ed6584d7c78a56d1a066ee01a0cbbce7d64102b39b4948d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjYzQ1ZjA4ZWE5Yzk5NmE4OGQyZGEzMzdlY2YwNmQ2MWU4YjAxNDc0Njk3OGI4MjY5OTM4OGYyMGEzYzc4NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhNWM0Y2EwZmJjOWQ2NzQxNjMzOGY1YmZhM2IzMDkxMGNkY2VkMTg4ZTExMmZhNGViYTdmMzAxZTYxOGVjYjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlODE3OTExYzUxM2RiZjA4YWQxMjA2ZjY4MjRhNjViMjNlZWE0YmEyZTlkNGYzYzg2MDI5ZjNjOTM5YjkyMGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhYzM5ZDU1YjFjNDA5YWVlN2MzMThhZThmZWU0ZjEyOWVlODM1OWViMjczNjU3NWJlYmI4MDcxN2E1Mzk2OWQifQ"
+          "version": "repo-lines-v1:sha256:a6ba9c61249179703edab4a3caed0f39b489f66963790c71b2c6a0cf3de7ba30:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwYzEwZWRkMGVkYTlkMmI4ZjFhOTk0ODZlNzFlMzhmYzY2MWU4OGNlOGY5NzRiNjFjZDE5Mjc5NzFlMjZhNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlOGNjMDU3NDk5ZDUzYjYxNmRjNTliNWFiN2NkYzZkMmE4ZDI0Nzc5YjlmZTE1OGY1ZGI2ZWUzNmQ3ZDk0ZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhYzM5ZDU1YjFjNDA5YWVlN2MzMThhZThmZWU0ZjEyOWVlODM1OWViMjczNjU3NWJlYmI4MDcxN2E1Mzk2OWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiZjYxMjlmMTM3YTNhMGNlYzU0MGQ2NmY0N2U2MDEwYTZjMTVkNTRlODhiZjc1NWUwNTU1ODhlNWZiNWQxOTMifQ"
         },
         {
-          "resource": "repo://test/test_review_f6_exchange_hold.py#L343-L380",
-          "version": "repo-lines-v1:sha256:f1c32f3b1e1557e97e8f2d63175672fa8e72ac2df7b0bd7631416fafa548afff:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjNWNkNjJkNTE4MzQ1MGZlZDk2YzkzYWFlYTU0OTIxNjQwZTMyYjU4MTFmMmFmNDcyNjZiZDcwN2M1ZTc3MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1NzY2OWU5NjliZWE3ZjZlNDZlZjg0ZmQ4MTM0YjE4MjQyNzMxNzdmODkyMTE5NzEwNDY0MjhmYjUwYjRlMmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1ZDYxNGRiMGI5OTgwZDA0ZWIwOTA0N2ZhMTZkNzUxOWFjZjE1ZGY3MDc3OGRhZWIzYjdkYjJkMTFmODFmMTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjYmI1Zjc2MGU3Zjg4ZDkzY2EzZDg4YjA1MWIxODlkNWE4NDdjYjFlMjY4YjU5MDI0NDUwN2RkYTE3MTQ5OWQifQ"
+          "resource": "repo://test/test_review_f6_exchange_hold.py#L346-L384",
+          "version": "repo-lines-v1:sha256:753b084704bc5260ffa0365805751b6c939b0d7621512ba66037586f9a180d3c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjNWNkNjJkNTE4MzQ1MGZlZDk2YzkzYWFlYTU0OTIxNjQwZTMyYjU4MTFmMmFmNDcyNjZiZDcwN2M1ZTc3MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1NzY2OWU5NjliZWE3ZjZlNDZlZjg0ZmQ4MTM0YjE4MjQyNzMxNzdmODkyMTE5NzEwNDY0MjhmYjUwYjRlMmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1ZDYxNGRiMGI5OTgwZDA0ZWIwOTA0N2ZhMTZkNzUxOWFjZjE1ZGY3MDc3OGRhZWIzYjdkYjJkMTFmODFmMTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjYmI1Zjc2MGU3Zjg4ZDkzY2EzZDg4YjA1MWIxODlkNWE4NDdjYjFlMjY4YjU5MDI0NDUwN2RkYTE3MTQ5OWQifQ"
         }
       ]
     },
@@ -347,7 +347,7 @@
           "version": "repo-lines-v1:sha256:6ea1c0b1a14594a74227d0805d0113edd34e9be962a9a5d94efe184ec424b5b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzM2M1YWFkYzM5MjBlYjc4ZmM1YWQyOTgwMWY4MjRiZmNlMzdlY2IzZjZkY2Q0YTFmZDQ1NTQ5MDYyZWQwOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzNmU5ZjJiNDVmODBiNzVmYjk5ZWUxZmJlNWQxZTZiM2ViNjFlODRkMGFmZGQ3ZThkMzdjYjYyODAwNTlkZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYjM1NGFlYjkzM2QxOTU1MmU1Nzc4NGZmZDdmMzQ3MWVjYjU1MGJhN2VlZDczODI2MzBjZjBhZjExNzRkMDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0MDE1MTNjODU0N2NiODZhMjc4NTA2NDllODc0OGQxMWU3YjYwZmUwYjQwMGMzMGQ5NDEwOTU1MzNjOGMxZGUifQ"
         },
         {
-          "resource": "repo://test/test_review_m5_m6_openloop.py#L367-L462",
+          "resource": "repo://test/test_review_m5_m6_openloop.py#L379-L474",
           "version": "repo-lines-v1:sha256:33a129c8e49a00700990e4c69f0435108c9f085d3c22ba4f7a9759bf775c010e:eyJzZWxlY3RlZExpbmVDb3VudCI6OTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4MWFjMDk4OWUzMmY2NTVlZTQxN2E2NTI0Y2MxMjJlMTFhZjBhNjdkN2E4OGUxZDQ0YjRmNTAzNjNhOWU5MWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2NTBhOGRmMzU3YjM4MGRkNDEyYTNlNzRjMmZiNDRjOTlmY2M3ODAzZGU0NTkwNTE2ODlkMjhiODA4OWZhODkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyOWZjYWYwYmIxNzhmMzgzZmQ2NWU2M2JkOTFjMTMyYWJkYmE2YTdkODVhODMzNjFmYmYwMjAxYThlMmJlMzAifQ"
         }
       ]
@@ -399,7 +399,7 @@
       "statement": "The standalone print-step comparator review uses synthetic timestep streams, including tolerance, incomplete-tail and switch-off controls, without building a solver; coupled N20 part 2 instead feeds actual solver timestep captures to the comparator.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1606-L1613",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1677-L1684",
           "version": "repo-lines-v1:sha256:778671feaad94c52eb4039088696780fb29cd25244c0409c0fe7a63da7eec93f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ1NGVjNzNiODdmMGQ2YWJkMmI5MDA5ZGNlZjMxZjE3MzY0ZTJiNjVmM2IwMTJkM2NkOGUwMmJhY2QzMjQxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGNjYTM0ZDA5ZWFkZjVmYzFkZmUzYTAwODFkOGM0YWM2ZDg5N2I1ZWVmYTk1M2JhYmRhMWI3OWVlM2M2MjU3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDgwODljYTk2YTM3ZTlhNWU0NTAwODFiNDBmY2JkODg5NzExZjYyMzU1MGEwNjgwM2JiNGY1MTYzZTdhMTc0MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODg0ZTI1OTkxODdiNDAzYjJhMGUzM2M0NzYxZjRhZDZkYzIzZDlhZDZmNjNhZmJiZWNkYjVhMjRjYmNjMzBjNCJ9"
         },
         {
@@ -411,10 +411,84 @@
           "version": "repo-lines-v1:sha256:aaabd0f6b5d9ae32d70b0482213421698001abfc940895c7b333dae998d75257:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkMzU2YzlhY2Q5YTM3NjIwOTBmYzY1MGExMTFkNDdlOThjMjNhMDA1YjM3ODRiNTU4ZTc2MTUzMTNlNzZiNzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmYjUyZWU1YjliZGYyMTEyNzI3ZTQ5YTRiMzFjNjRkMTNiMjFiNDNlYmU1YjZhYzA2MGI4ZjhlYWJjYzZmMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRjMThhZTk0MmM5OTlkZTZiMWQwNmUwMTU5MDBiY2JjZWU4MmIxZGIyYTkxYWI3ZGIxYTkwYTNjYzBmNzFiY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlODNiOGQ3YWNiMjFhODdjYTlkMDQzOGZjN2UzZTZlNTgwOWRlMWRlZGM3N2RlMmI4MTVjZGM5ZWE4YzE4MzkifQ"
         }
       ]
+    },
+    {
+      "id": "claim_c999426acd9244b798384a058f61b472",
+      "statement": "The coupled CTest registry exposes seven case-sensitive exchange_end_of_step tests of the standalone cell kernel, including reference solutions, dry and exact-rim branches, shared-cell limiting and history across unequal steps; these do not launch TRITON.",
+      "evidence": [
+        {
+          "resource": "repo://test/unit/CMakeLists.txt#L489-L514",
+          "version": "repo-lines-v1:sha256:51844defdee02509dcb368299dce622034b4d0cbeed245638af65f890a4e0d6c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkNzNiODc0NDFhNzg4OTkxNDRhNjVlMjBjODY3ZTIyYjljNWU3Nzg2MzIzZTBmZjVkYWNkYTlhMzc4MWQwMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjZGU5Nzc0NjhhOGY4NDcwZjhhNTk1MDA4NTZlMGJlZDA0OTg4YWNkMGQwZjJhZDliYmE0MDEzYzBiZThhYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhNTkyNDFlMTQ5ZGRiODc2OTNmOWUwYWZmNDY5MmI2MDY5M2FhNTgwYmIwOTQ5YmQ0ODg2YzY5OTNiODgyMTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://test/unit/test_exchange_end_of_step.cpp#L114-L346",
+          "version": "repo-lines-v1:sha256:ab9d7b00a843369c0f59769c2e0191c493d6fed933f56f7bbed93af8c65688ce:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI2NmJhMmI1OTk2NzMyZTcxMzkwZDNlMGNjNWI5YmZkZmU1OGFlM2Q2ZDM4M2NlYWEzMjc0YjM3NTk2NTVkZWJlIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJmYWVkMGE5YTE4NTQ2MWEzODIwODkzNjcyMjE5YTQzYjk4ZjMxOTMzYjc0ZmM4OWRmOGJiOGFiZDUyZmU5NjVlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI4Mzc4MmVjZGJjNzQ5OGJjZGQxMTg3YzBjMWE5MWIzNGUwNjE4ODg2NmI5YTcyYzgzYWM5OGQ4NzZjYjRjNTljIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_4f9e7c3e46f24790a75fe7b136ac5cc8",
+      "statement": "The end-of-step reviewer independently checks CTest name selection and, in its full mode, runs a one-rank hold capture probe that accepts a named refusal or a positive held depth. The current coupled startup refuses both keys together before checkpoint reads.",
+      "evidence": [
+        {
+          "resource": "repo://src/triton.h#L474-L493",
+          "version": "repo-lines-v1:sha256:c96138b77e0bb2ba458d2cbeb890574a30a61a48f8b59c537988dd038102019f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0ZTljNDNlNjY3ZjA0YWQ3ZTc2YTU3MGIxYzViMjVjMjRlOWNmNTM4MjM5Njg3NDc1ODQwMDVhOGJlYjIzMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkYWNhZTNmNTg3YzI0ZDFlN2M4Njk0OTdjZGQ5ZDVlNzEwMWNlN2Y5MjAzOWY0YTM3ZDE0MmU0YzIzODg5M2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwYTIxNjc5ZjkwMjBlMjlkMjMxOTZlODQ2YzQ2MzA5M2I4YTE2MGMxMDkwMTE2ZmMwMjZlMjM0MTJhZGYzNTUifQ"
+        },
+        {
+          "resource": "repo://test/test_review_end_of_step_second.py#L31-L84",
+          "version": "repo-lines-v1:sha256:8830cadd87ea2cdf3e3c31a2d437978725837f465c90434f9c95871c7ba316fa:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwNDFlYzg2Y2RmNmI5ODM5YWJhYjBmNDI4ZWY1NmYzZWE0NTM2MTFlYWRiZTJiMjU5Mzc3MmVlYjNkMmFmZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0MTlhODI1ZTUyNjg2NjYxN2M0ZTgzYWM3ZTkyNWJmY2QwYzcwNDVlN2E2YTZmZmQ0Nzg3ZDJlMjkyMzU0YjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyNTYxNWVjODA4ODU1NjI3NDY1MTQ5NTE3MGY3NTYzNzRmYmE2ZWJiNTYxYzQxZDZiMDU4YzIxNWY3ODc1ZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNDEzNDBjYzIzOWExNTljZTliNjAyMmU5ZjYzMjI4MzJlMmVhZDc2Y2FlOWU0NzU0ZDIxMGViOGZiNmQ1ZTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_89320e4e89ae41fea7e3b4c8230915d2",
+      "statement": "The still-water review measures closed-system exchange, volume closure and depth plus steady-feed spill and head across SLOT and EXTRAN and variable schedules; all enabled one- and eight-rank arms must meet limits, while disabled still-water arms must demonstrate the known failure.",
+      "evidence": [
+        {
+          "resource": "repo://test/test_review_still_water.py#L2-L34",
+          "version": "repo-lines-v1:sha256:675f7181c73e4c28ab1bb89d89ed2e8b36d2fbe2754b6278f1260475b9b7d07f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlNDQzNTc4YjA2NGZmZDBlZjk2MTUxMWUwNTVhMGQ1MmNhOTg3OTI2OTFhOTkwNjUwYTc3ZjQ1NGZiYTJjZjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlMDhmNDMyYmY5ZTNkMGQ3NWJlMWRmOThhMmUyZmRkMmRkNmNiMTE3ZGQ4ODE5M2Q1ZjEyMWQ5MzZkYTJjYmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2ODJjYmRiNGM4YjA3NTE4YmY0ODZjNTg5OTBmYzM5MTc4M2FhMjBhOTE2YmZiMjdhZDIxMWViMWQ1YzM2NDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY4MGJjNWExOTZkNTBhMTZiNDhiNGNkYTY3YTFjY2YxMzRjZDgxY2Q1Y2QxOTg2NGY3YjYxM2Y0ZDBhNWRhZWQifQ"
+        },
+        {
+          "resource": "repo://test/test_review_still_water.py#L492-L522",
+          "version": "repo-lines-v1:sha256:36b4a188d1b5e609a6a14634746b058d7e1203449759a2782c2b231674ce2e44:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyNzNkMzljMzE4YWZlNmI1NTQ1NWJiOTI3ZjJhZGY3Yzk5ZGFhYTk1Mjg3NzkxOTNhOTJmNDA0ZjRkMThkOTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNkMDMxMTY3MjA3NGRiZDlmNWQxYzk0N2E5NjFjMzhjNzdkY2RkZTg5ODZiOGNhMWZmNGY2NjE4MTUzMzRhOWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhNWQ0OWY4NzNmNGNmM2EwMDJjNzliNDViZjEzOWQyNjcyNzRiODU0ZjFlZTFkZmIwOWQyNmI3YzlkNGI2Y2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0MjlmZDc4MWYzMzU2OTI2OWI0NWY0NmZlM2NhYjgzYTYzODQwYjliZDhmMDdmYmU1MWI1YzA3ZTRiZjM2ZTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7471b5d2de4e49fda63a548f72d2ea86",
+      "statement": "The SWMM-only pressurized known-answer review uses full-pipe Manning loss, two-shaft period and fill-and-drain continuity; it fails on loss of a previously within-limit result, loss of a measurement, or off/on storage-only output differences, but not on an outside-limit finding alone.",
+      "evidence": [
+        {
+          "resource": "repo://test/test_known_answer_pressurized.py#L338-L390",
+          "version": "repo-lines-v1:sha256:173dd661cd01a2d3fae238cc4102299854ae9b0834934ae2a2dcf9e566230f9e:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjNDFmZGNkOWRjNDc4ZDI2ZjQyNzJjZjliNGE4ZmI4MGJmY2MzYTBlNDc1NTk4N2U1MzQ0OWEwYzAzZWQ0NjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2MjMzYjNmZmVhMzJhMjNkZjUzMDY1MzQzNDhmMmRlZTc3NmE1YTZmNzRmYjUzMzE3NWRkYzUzOWE4ZmU0NjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1ZWIyZGZiMDcwZTNjZTViNmJmYTE2M2Y1YTBkZjQxMzM5ODY1NTdlNGJlZWI3ZTAxM2U2MTZlMDdlNDIxNzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNDEzNDBjYzIzOWExNTljZTliNjAyMmU5ZjYzMjI4MzJlMmVhZDc2Y2FlOWU0NzU0ZDIxMGViOGZiNmQ1ZTgifQ"
+        },
+        {
+          "resource": "repo://test/test_known_answer_pressurized.py#L6-L27",
+          "version": "repo-lines-v1:sha256:8d5be2aa62ba5a88b16d519d1beb28efb5f30da606d3299a51b23fa596af3fce:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiOTJhZDc2NDYzZWZlZmViYzM2MTBiMTg2N2FjZDkyNzk1NTgxNzY2YTllYThmNzBlM2I5OTEyZmZjMGY2Y2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzNmU5ZjJiNDVmODBiNzVmYjk5ZWUxZmJlNWQxZTZiM2ViNjFlODRkMGFmZGQ3ZThkMzdjYjYyODAwNTlkZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlZDYyNWU5NjI4NTc0ZDM5NjVlMWVkMWY0MTFjYWE5ODNjOWRjZDhlN2E5ZjUzZjExM2E5NDZiODE5MzFhNTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2NzI3ODQ3MmRiNGZkNmM0YjA5MWRhNDg4MDMwYjhhNTlkYzgzZTY1MWVjNWNiZGU1NjJhZTYyZGFmZTc3MTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2eeaf45d996544068ad6df7e5f78392b",
+      "statement": "EXCHANGE-HOLD-CAPTURE compares one- and two-rank capture bytes even with no coupling nodes on rank zero and tests refusal when hold capture is enabled in a real checkpoint cfg; the refusal is not a capture resume test.",
+      "evidence": [
+        {
+          "resource": "repo://test/exchange_hold_capture_suite.sh#L213-L231",
+          "version": "repo-lines-v1:sha256:f94ba4b6f51a0caa24b9c773c7de57c963780a18da700fa6c25a4dbd70bff577:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyMDkxOWE3MGZkZTU2ODI4Yjk2MmQzMmQwNjMyMjFlOTk4NDRkY2Y1ZDQwZjI1ZTkwNTJjNTM4MmI2Y2NmMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NjlkMjM3Y2Q0MjBiOWQzOGI5ODFhMGE0ZjY3NzAxOTBhNGE4M2RjYTFmZTU2YzRmNWJhMWUyY2JjMGVmNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwODQ3OTRhOGVmOTE2MmZmMzY1Yjg0NzY4ZDI2NDAyODg0NTUzMjgxZjVhMDU4Y2JkZjQ4YTgxY2U4MWRlODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0MGU4NTY3MDk0ODk0OTQyZTAxNDNlZWFiZWZlNWM4YzYxMzBlMzllM2M1MzJiYzI4NjJkZWM0ZDFiZDg3NmQifQ"
+        },
+        {
+          "resource": "repo://test/exchange_hold_capture_suite.sh#L449-L453",
+          "version": "repo-lines-v1:sha256:742fbcc9c8f307468fa66937b9db98a9befd7dbcb22bdc95af1186b6a21f45f7:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjQxYjY4M2ZhNzE1MjgxMTQzN2Y5ZTAxMzhmMWQ3MDFhNjE5OGFiYzMwNjg3NDQyZjc3NTI1YTNmY2M4ZmI0ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTEzMTcyMzBiZTBmMTkwM2QzNmFiNGZhZDRmM2Y5NzIwYjc5ZGQwOTIyOTc5ZTJkZTk2Y2Y3Y2RiZjM1NjM4NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTAyY2VjN2U5NzUwYjljYTlhNGU5ZDhjZjlmZWEyNjk0MzM4OTRjYzY3ZDU1MzAwZTE5NGE2YjQwYTBmMDA1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOThlZmRmNDVhZTYzYzUyNDliYjM0ZTQ4Yzk5ODQxYTcyMDIzYjVjMDI5YmVhZTA5YTAyMGY0NGY0MGM5NDc0OSJ9"
+        },
+        {
+          "resource": "repo://test/exchange_hold_capture_suite.sh#L467-L479",
+          "version": "repo-lines-v1:sha256:2948d8c83aaec23f06c765e99e4c6abeb9e6ad68dcee3612302d179a74be34f1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5ZjdjYjFmMTcwMDM5MTljZDliYTUyYzNiOWQwNjFjMzM1ZGUwMDJlY2NiMjdmMmM4MDcyZmNhNDBhNzM4MTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkNzI2NDU2ZTAyNjAyZjg4MGU3NjNlNjRiZGI1MTM5M2E1OTkwNjVmZDU3YjIwMzAyZWFhOTcxNzc1MTMxYjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiMDRjNTAwNDc0ZjU0YWI0MDQ3YTcwODk2MWE3NTA0YjE4NDBjN2RjOTdjNjQwZDdmMGQ4YzgxMDg0YmM5NWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyYWRkOGFkOThhMWZjNzg1OTFjNGQ0NDQ3MTA3NTdlMDIyM2U4Y2VhYzY5Nzk4ZGFmZmNiYTZmZTQyNGFmOTIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-26T06:46:26.425Z"
+    "at": "2026-12-28T15:45:35.607Z"
   }
 }
