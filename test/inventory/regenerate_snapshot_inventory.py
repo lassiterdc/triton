@@ -301,6 +301,12 @@ ADMITTED_ROUTING_STATE = {
         "routing state: hydraulic residence time accumulated across steps",
     ("Xnode", "dYdT"):
         "routing state: depth derivative carried across Picard iterations and steps",
+    ("NodeStore", "carry"):
+        "routing state: the water each node has not yet stored, read by the next step's trials "
+        "under swmm_node_volume_exact; serialized only with the update on",
+    ("NodeStore", "pipe"):
+        "routing state: each conduit's end water at the end of the last step, from which the next "
+        "step's change of pipe water is taken; serialized only with the update on",
     ("Xnode", "oldSurfArea"):
         "routing state: written only in setNodeDepth's non-surcharged branch and read only in its surcharged branch, by design; appears in NO struct body in objects.h and is the single field that refuses a hand-written list",
     # --- SCALAR AXIS: routing state ADMITTED by Criterion P ------------------
@@ -1424,6 +1430,38 @@ EXCLUDED_ROUTING_STATE = {
         'per-step count: dynwave_resetStepDiagnostics zeroes it at the top of every '
         'swmm_step and only dynwave_getNodeVolumeAgreement reads it, after the step',
     # --- conduit attribution capture (dynwave.c ConduitCap) ------------------
+    ('NodeStore', 'parts'):
+        'configuration, not resume state: cfg swmm_node_volume_exact, handed to the engine by swmm_setNodeVolumeExact after every swmm_open and before any step, replay or snapshot restore; a resume must use the value the run started with',
+    ('NodeStore', 'carryTrial'):
+        'per-routing-step scratch of the volume-exact update: setNodeDepth writes it on every trial and closeNodeStores reads it in the same step, so no value crosses a step boundary',
+    ('NodeStore', 'netVolume'):
+        'per-routing-step scratch of the volume-exact update: setNodeDepth writes it on every trial and closeNodeStores reads it in the same step, so no value crosses a step boundary',
+    ('NodeStore', 'charge'):
+        'per-routing-step scratch of the volume-exact update: chargeNodes zeroes it before each use, so no value crosses a step boundary',
+    ('NodeStore', 'pipeNow'):
+        'per-routing-step scratch of the volume-exact update: findPipeStores writes it before each use, so no value crosses a step boundary',
+    ('NodeStore', 'pipeSurf'):
+        'per-routing-step scratch of the volume-exact update: findPipeStores writes it before each use, so no value crosses a step boundary',
+    ('NodeStore', 'pipeCharge'):
+        'per-routing-step scratch of the volume-exact update: chargeNodes writes it before each use, so no value crosses a step boundary',
+    ('NodeStore', 'carryMax'):
+        'capture output of one swmm_step: dynwave_resetStepDiagnostics zeroes it at the top of every swmm_step and only dynwave_getNodeCarry reads it',
+    ('MomCap', 'on'):
+        'configuration of a capture, not resume state: set by swmm_setConduitMomentum after every swmm_open',
+    ('MomCap', 'n'):
+        'configuration of a capture: the conduit count, rebuilt by dynwave_setConduitMomentum',
+    ('MomCap', 'linkOf'):
+        'pointer/array name: heap address rebuilt by dynwave_setConduitMomentum',
+    ('MomCap', 'v'):
+        'capture output of one swmm_step, zeroed by dynwave_resetStepDiagnostics; no routing statement reads it',
+    ('MomCap', 'nSteps'):
+        'capture counter of one swmm_step, zeroed by dynwave_resetStepDiagnostics',
+    ('-', 'FullAreaFlow'):
+        'configuration, not resume state: cfg swmm_slot_full_area_flow, set by swmm_setSlotFullAreaFlow after every swmm_open',
+    ('-', 'SlotIntegral'):
+        'configuration, not resume state: set by dynwave_setNodeVolumeExact after every swmm_open',
+    ('-', 'SlotTable'):
+        'derived from the crown cutoff alone and rebuilt by dwflow_setSlotIntegral',
     ("ConduitCap", 'on'):
         'configuration, not resume state: set by dynwave_setConduitAttribution after '
         'every swmm_open',

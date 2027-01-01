@@ -7,3 +7,6 @@ two_shafts	SLOT	0.02	period against 2*pi*sqrt(L*A/(2*g*A_p)), relative
 two_shafts	EXTRAN	0.02	period against 2*pi*sqrt(L*A/(2*g*A_p)), relative
 fill_and_drain	SLOT	0.01	water created over one fill-and-drain cycle, absolute continuity error as a share of the water that went in
 fill_and_drain	EXTRAN	0.01	water created over one fill-and-drain cycle, absolute continuity error as a share of the water that went in
+# The two cases of test_node_volume_exact.py, both keys on, written before the first graded run.
+closed_chain	SLOT	0.0001	sum over nodes of |inflow - water really stored|, as a share of the water that went in; above it with the keys off
+hanging_outlet	SLOT	0.01	steady flow of the pipe against the inflow and Manning at the upstream depth, relative

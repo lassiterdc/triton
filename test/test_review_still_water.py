@@ -25,6 +25,9 @@ that change because the print interval cuts every last one short (courant set so
 step is 0.36 s and the print interval 1.13 s: three 0.36 s steps and a 0.05 s cut, the
 series of DR-6). The model states HEAD_TOLERANCE 0.00001 m and MAX_TRIALS 32.
 
+SLOT runs a third arm (key 2 in the table): the key with swmm_node_volume_exact=1 and
+swmm_slot_full_area_flow=1, on the same ranks and against the same limits.
+
 With the key off the results are recorded (rank 1), still water as a known failure: a
 key-off still-water arm that comes within the limits fails this test, because the case
 would no longer show the failure it exists for. With the key on every arm must be within
@@ -77,6 +80,7 @@ STILL_ARMS = ("one", "two", "spill")
 FEED_ARMS = (("feed01", 0.1), ("feed03", 0.3))
 RANKS_ON = (1, 8)                  # the key-on arms run on 1 and 8 ranks
 RANK_OFF = 1                       # the key-off results are recorded on 1 rank
+VOLUME_KEYS = 2                    # the key with the two volume keys, SLOT only
 
 
 class NoNumber(Exception):
@@ -312,14 +316,19 @@ def measure_feed(trace_recs, h_rasters, print_interval, feed):
 # running one combination
 # ---------------------------------------------------------------------------
 
+def keys_on(method):
+    return (1, VOLUME_KEYS) if method == "SLOT" else (1,)
+
+
 def run_one(exe, work, case, arm, method, sched_name, sched, rank, key, feed=None):
     tag = "%s_%s_%s_%s_np%d_k%d" % (case, arm, method, sched_name, rank, key)
     d = work / "runs" / tag
     if d.exists():
         shutil.rmtree(str(d))
     make_case.write_arm(d, case, arm, method)
-    (d / "run.cfg").write_text(make_case.cfg_text(sched["time_step"], sched["print_interval"], key,
-                                                  fixed=sched["fixed"], courant=sched.get("courant")))
+    (d / "run.cfg").write_text(make_case.cfg_text(sched["time_step"], sched["print_interval"], key > 0,
+                                                  fixed=sched["fixed"], courant=sched.get("courant"),
+                                                  volume_keys=key == VOLUME_KEYS))
     (d / "build").mkdir()
     os.symlink(str(exe), str(d / "build" / "triton.exe"))
     cmd = make_launcher(rank) + ["./build/triton.exe", "run.cfg"]
@@ -457,13 +466,15 @@ def combinations():
             for sname, sched in SCHEDULES:
                 out.append(("still_water", arm, method, sname, sched, RANK_OFF, 0, None))
                 for rank in RANKS_ON:
-                    out.append(("still_water", arm, method, sname, sched, rank, 1, None))
+                    for key in keys_on(method):
+                        out.append(("still_water", arm, method, sname, sched, rank, key, None))
     for arm, feed in FEED_ARMS:
         for method in METHODS:
             for sname, sched in SCHEDULES:
                 out.append(("steady_feed", arm, method, sname, sched, RANK_OFF, 0, feed))
                 for rank in RANKS_ON:
-                    out.append(("steady_feed", arm, method, sname, sched, rank, 1, feed))
+                    for key in keys_on(method):
+                        out.append(("steady_feed", arm, method, sname, sched, rank, key, feed))
     return out
 
 
@@ -511,7 +522,7 @@ def main():
             if status == "outside":
                 print("FINDING: %s %s %s %s np%d key=%d misses a limit: %r"
                       % (case, arm, method, sname, rank, key, m))
-            if key == 1 and status != "within":
+            if key > 0 and status != "within":
                 failures.append("key on arm %s %s %s %s np%d missed a limit: %r"
                                 % (case, arm, method, sname, rank, m))
             if key == 0 and case == "still_water" and status == "within":

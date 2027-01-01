@@ -894,6 +894,22 @@ namespace SWMM_triton
 		return std::string();
 	}
 
+	/// Refusal text for swmm_node_volume_exact=1 with a setting it cannot be used with, or
+	/// an empty string: stock ponding and the ponding test switches.
+	static inline std::string node_volume_exact_cfg_error(int stock_ponding, int ponded_consistent,
+	                                                      int store_drop_booked, int ponded_relaxed,
+	                                                      int ponded_implicit)
+	{
+		const char* other = stock_ponding != 0 ? "swmm_stock_ponding"
+			: ponded_consistent != 0 ? "swmm_test_ponded_state_consistent"
+			: store_drop_booked != 0 ? "swmm_test_store_drop_booked"
+			: ponded_relaxed != 0 ? "swmm_test_ponded_relaxed"
+			: ponded_implicit != 0 ? "swmm_test_ponded_implicit" : nullptr;
+		if (other)
+			return std::string("swmm_node_volume_exact=1 cannot be used with ") + other;
+		return std::string();
+	}
+
 	/// Refusal text for a combination of the two ponding switches, or an empty string: each
 	/// acts only on a node with A_eff, so under swmm_test_ponded_state_consistent=1, and the
 	/// two solve the same node in different ways.
@@ -1265,7 +1281,14 @@ namespace SWMM_triton
 	/// record ends with f64[n] agreement_max (ft3), the largest |stored volume - A_eff x
 	/// ponded depth| of an accepted routing step, and i32[n] steps_over, the accepted routing
 	/// steps above 0.003 m3; a record is then 8 + 112n bytes.
+	/// With swmm_node_volume_exact=1 the file is DNV4: each record ends with f64[n]
+	/// carry_end (ft3), the water carried at the interval's end, and f64[n] carry_level_max
+	/// (ft), the largest carried water of any routing step as a level (volume over the
+	/// node's surface area); a record is then 8 + 116n bytes. Under it dvol holds the shaft
+	/// water and dlink the change of the pipe water charged to the node, so dv - dvol -
+	/// dlink is the change of the carried water.
 	static inline std::size_t node_volume_record_bytes(int n) { return 8 + 100 * (std::size_t)n; }
+	static constexpr int32_t MAGIC_SWMM_NODE_VOLUME_V4 = 0x444E5634; // "DNV4"
 
 	/// The interval sums of swmm_node_volume.bin. As node_path3_interval_t: they live in the
 	/// writer's own memory, so no value crosses a SWMM step boundary inside the solver, and
@@ -1292,6 +1315,9 @@ namespace SWMM_triton
 		bool                 agreement = false; ///< DNV3: records carry the two agreement columns
 		std::vector<double>  agree_max;      ///< largest store-law gap of an accepted step, per node
 		std::vector<int32_t> agree_over;     ///< accepted steps above 0.003 m3, per node
+		bool                 carried = false; ///< DNV4: records carry the two carried-water columns
+		std::vector<double>  carry_end;       ///< water carried after the last step, per node (ft3)
+		std::vector<double>  carry_level_max; ///< largest carried water of a step as a level, per node (ft)
 
 		/// Sizes the sums for n_nodes non-outfall nodes and zeroes them.
 		void reset(int n_nodes)
@@ -1315,6 +1341,19 @@ namespace SWMM_triton
 			n_flood.assign(m, 0);
 			agree_max.assign(m, 0.0);
 			agree_over.assign(m, 0);
+			carry_end.assign(m, 0.0);
+			carry_level_max.assign(m, 0.0);
+		}
+
+		/// Adds the two carried-water values per non-outfall ordinal (node-major) of the step
+		/// add_step took: the state after it, and its largest level.
+		void add_carry(const double* carry)
+		{
+			for (std::size_t k = 0; k < (std::size_t)n; ++k)
+			{
+				carry_end[k] = carry[2 * k];
+				carry_level_max[k] = std::max(carry_level_max[k], carry[2 * k + 1]);
+			}
 		}
 
 		/// Adds one SWMM step: vol holds 5 values per non-outfall ordinal (dv, dvol, dlink,
@@ -1361,7 +1400,8 @@ namespace SWMM_triton
 		std::vector<char> take(double t_end)
 		{
 			std::vector<char> b;
-			b.reserve(node_volume_record_bytes(n) + (agreement ? 12 * (std::size_t)n : 0));
+			b.reserve(node_volume_record_bytes(n) + (agreement ? 12 * (std::size_t)n : 0)
+			          + (carried ? 16 * (std::size_t)n : 0));
 			step_diag_put(b, &t_end, 8);
 			if (n > 0)
 			{
@@ -1384,6 +1424,11 @@ namespace SWMM_triton
 					step_diag_put(b, agree_max.data(), 8 * (std::size_t)n);
 					step_diag_put(b, agree_over.data(), 4 * (std::size_t)n);
 				}
+				if (carried)
+				{
+					step_diag_put(b, carry_end.data(), 8 * (std::size_t)n);
+					step_diag_put(b, carry_level_max.data(), 8 * (std::size_t)n);
+				}
 			}
 			reset(n);
 			return b;
@@ -1401,6 +1446,59 @@ namespace SWMM_triton
 	/// sum of |newFlow| x dt, and n_steps the interval's routing-step count. The volume changes are
 	/// differences of snapshots, derived in hhemt, never accumulated here.
 	static inline std::size_t conduit_attribution_record_bytes(int m) { return 16 + 72 * (std::size_t)m; }
+
+	/// swmm_conduit_momentum.bin (DCM1, cfg swmm_diag_conduit_momentum): one record per print
+	/// interval for the m true conduits of swmm_conduit_momentum.links: {f64 t_end, i32
+	/// n_steps, i32 reserved, then six f64[m] columns: full_time (s) with both ends full,
+	/// head_diff_time (ft s) and flow_sq_time (cfs2 s), the integrals over that time of the
+	/// head difference and of q|q|, q_start and q_end (cfs per barrel) at the interval's start
+	/// and end, and max_miss (ft), the largest |head difference - friction - change of flow|
+	/// of a routing step with both ends full}, 16 + 48m bytes. n_steps counts the SWMM steps
+	/// of the interval that routed. test/openloop/openloop_driver.c writes the same layout.
+	static constexpr int32_t MAGIC_SWMM_CONDUIT_MOMENTUM = 0x44434D31; // "DCM1"
+	static inline std::size_t conduit_momentum_record_bytes(int m) { return 16 + 48 * (std::size_t)m; }
+
+	/// The interval state of swmm_conduit_momentum.bin; take() writes and resets it.
+	struct conduit_momentum_interval_t
+	{
+		int                 m = 0;
+		int32_t             n_steps = 0;   ///< routing SWMM steps since the last take()
+		std::vector<double> col;           ///< six columns of m, column-major
+
+		void reset(int m_conduits)
+		{
+			m = m_conduits;
+			n_steps = 0;
+			col.assign(6 * (std::size_t)(m > 0 ? m : 0), 0.0);
+		}
+
+		/// Adds one SWMM step that routed: v holds 6 values per conduit, node-major.
+		void add_step(const double* v)
+		{
+			const std::size_t c = (std::size_t)m;
+			for (std::size_t k = 0; k < c; ++k)
+			{
+				for (std::size_t j = 0; j < 3; ++j) col[j * c + k] += v[6 * k + j];
+				if (n_steps == 0) col[3 * c + k] = v[6 * k + 3];
+				col[4 * c + k] = v[6 * k + 4];
+				col[5 * c + k] = std::max(col[5 * c + k], v[6 * k + 5]);
+			}
+			++n_steps;
+		}
+
+		std::vector<char> take(double t_end)
+		{
+			std::vector<char> b;
+			b.reserve(conduit_momentum_record_bytes(m));
+			const int32_t reserved = 0;
+			step_diag_put(b, &t_end, 8);
+			step_diag_put(b, &n_steps, 4);
+			step_diag_put(b, &reserved, 4);
+			if (m > 0) step_diag_put(b, col.data(), 8 * col.size());
+			reset(m);
+			return b;
+		}
+	};
 
 	/// The interval state of swmm_conduit_attribution.bin. The end snapshot of the last step is kept
 	/// across take() as the next interval's start snapshot; the sums are zeroed by take().
@@ -2130,6 +2228,23 @@ namespace SWMM_triton
 		/// the interval. Called by capture_step_diag.
 		void capture_conduit_attribution_step();
 
+		/// Takes the engine's present state as the start of the first attribution interval
+		/// (swmm_node_volume_exact=1: the pipes hold water before the first step).
+		void seed_conduit_attribution();
+
+		/// Declares swmm_conduit_momentum.bin (cfg swmm_diag_conduit_momentum) and switches the
+		/// engine's record on, beside declare_conduit_attribution and for the same reason.
+		void declare_conduit_momentum(bool on);
+
+		/// True when swmm_conduit_momentum.bin is declared.
+		bool conduit_momentum_enabled() const { return sd_cm_; }
+
+		/// Adds the momentum values of the SWMM step just taken to the interval sums.
+		void capture_conduit_momentum_step();
+
+		/// Writes the swmm_conduit_momentum.bin record of the interval ending at t_end.
+		void write_conduit_momentum_interval(double t_end, bool only_if_pending = false);
+
 		/// Writes the swmm_conduit_attribution.bin record of the interval ending at t_end; with
 		/// only_if_pending a final partial interval with no SWMM step in it writes nothing.
 		void write_conduit_attribution_interval(double t_end, bool only_if_pending = false);
@@ -2311,6 +2426,11 @@ namespace SWMM_triton
 		/// init_swmm beside the ponding rule. Not written to the side-file header.
 		int coupled_exchange_end_of_step = 0;
 
+		/// cfg swmm_node_volume_exact and swmm_slot_full_area_flow (0 or 1), set by triton.h
+		/// before initialize and handed to the engine after the ponding switches.
+		int coupled_node_volume_exact = 0;
+		int coupled_slot_full_area_flow = 0;
+
 		/// cfg swmm_test_ponded_state_consistent, swmm_test_store_drop_booked,
 		/// swmm_test_min_surfarea_off and swmm_test_relaxation_converged (each 0 or 1), set by
 		/// triton.h before initialize. M4 test switches, each changing one term of the engine's
@@ -2481,6 +2601,11 @@ namespace SWMM_triton
 		std::vector<double>      sd_ca_snap_;
 		std::vector<double>      sd_ca_att_;
 		conduit_attribution_interval_t sd_ca_interval_;
+		diag_log::capture_file   cf_conduit_momentum_;
+		bool                     sd_cm_ = false;
+		std::vector<double>      sd_cm_buf_;       ///< 6 values per conduit, node-major
+		conduit_momentum_interval_t sd_cm_interval_;
+		std::vector<double>      sd_vol_carry_;    ///< DNV4: 2 values per non-outfall node
 
 		/// Node trace state (rank 0). cf_node_trace_ is swmm_node_trace.bin and sd_trace_ is true
 		/// when it is declared; sd_trace_n_ is the traced node count and sd_trace_buf_ takes the
@@ -3187,6 +3312,21 @@ namespace SWMM_triton
 				MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
 			}
 			{
+				// After the ponding settings, which the engine refuses beside the update.
+				const int nv_rc = swmm_setNodeVolumeExact(coupled_node_volume_exact);
+				if (nv_rc != 0) {
+					std::cerr << ERROR "SWMM refused swmm_node_volume_exact=1 (code " << nv_rc
+					          << ": 1 SURCHARGE_METHOD is not SLOT, 2 a ponding setting, 3 a Type1 pump on a junction)."
+					          << std::endl;
+					MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+				}
+				if (swmm_setSlotFullAreaFlow(coupled_slot_full_area_flow) != 0) {
+					std::cerr << ERROR "SWMM refused swmm_slot_full_area_flow=1: SURCHARGE_METHOD is not SLOT."
+					          << std::endl;
+					MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+				}
+			}
+			{
 				std::vector<int> a_eff_node;
 				std::vector<double> a_eff_m2;
 				for (int i = 0; i < global_num_of_swmm_links; i++) {
@@ -3710,6 +3850,7 @@ namespace SWMM_triton
 		capture_node_volume_step();
 		capture_node_trace_step();
 		capture_conduit_attribution_step();
+		capture_conduit_momentum_step();
 	}
 
 	void swmm_triton::declare_substep_diag(bool on, const std::string& nodes_key)
@@ -3807,10 +3948,15 @@ namespace SWMM_triton
 		write_diag_sidecar(capture_dir_ + "swmm_node_volume.nodes", format_name_list(names));
 		sd_vol_interval_.agreement = coupled_test_ponded_relaxed != 0 || coupled_test_ponded_implicit != 0;
 		const bool v3 = sd_vol_interval_.agreement;
+		const bool v4 = coupled_node_volume_exact != 0;   // never with v3: refused together
+		sd_vol_interval_.carried = v4;
 		cf_node_volume_.declare_binary(capture_dir_ + "swmm_node_volume.bin",
-		                               v3 ? diag_log::MAGIC_SWMM_NODE_VOLUME_V3 : diag_log::MAGIC_SWMM_NODE_VOLUME, n,
+		                               v4 ? MAGIC_SWMM_NODE_VOLUME_V4
+		                               : v3 ? diag_log::MAGIC_SWMM_NODE_VOLUME_V3 : diag_log::MAGIC_SWMM_NODE_VOLUME, n,
 		                               diag_log::fixed_record_reader(node_volume_record_bytes(n)
-		                                                             + (v3 ? 12 * (std::size_t)n : 0)));
+		                                                             + (v3 ? 12 * (std::size_t)n : 0)
+		                                                             + (v4 ? 16 * (std::size_t)n : 0)));
+		sd_vol_carry_.assign(2 * (std::size_t)n, 0.0);
 		diag_files.push_back(&cf_node_volume_);
 		sd_vol_buf_.assign(5 * (std::size_t)n, 0.0);
 		sd_vol_terms_.assign(6 * (std::size_t)n, 0.0);
@@ -3850,6 +3996,13 @@ namespace SWMM_triton
 			else if (aw != n)
 				diag_log::fatal("swmm_getNodeVolumeAgreement wrote " + std::to_string(aw) + " of " + std::to_string(n) + " nodes");
 			sd_vol_interval_.add_agreement(sd_vol_agree_max_.data(), sd_vol_agree_over_.data());
+		}
+		if (sd_vol_interval_.carried)
+		{
+			const int cw = swmm_getNodeCarry(sd_vol_carry_.data(), (int)sd_vol_carry_.size());
+			if (cw != n)
+				diag_log::fatal("swmm_getNodeCarry wrote " + std::to_string(cw) + " of " + std::to_string(n) + " nodes");
+			sd_vol_interval_.add_carry(sd_vol_carry_.data());
 		}
 	}
 
@@ -3941,6 +4094,66 @@ namespace SWMM_triton
 		sd_ca_att_.assign(3 * (std::size_t)m, 0.0);
 		sd_ca_interval_.reset(m);
 		sd_ca_ = true;
+	}
+
+	void swmm_triton::seed_conduit_attribution()
+	{
+		if (rank_ != 0 || !sd_ca_) return;
+		const int m = sd_ca_interval_.m;
+		if (swmm_getConduitSnapshot(sd_ca_snap_.data(), (int)sd_ca_snap_.size()) != m)
+			diag_log::fatal("swmm_getConduitSnapshot did not write " + std::to_string(m) + " conduits");
+		for (std::size_t k = 0; k < (std::size_t)m; ++k)
+		{
+			sd_ca_interval_.prev_v[k] = sd_ca_snap_[3 * k];
+			sd_ca_interval_.prev_h1[k] = sd_ca_snap_[3 * k + 1];
+			sd_ca_interval_.prev_h2[k] = sd_ca_snap_[3 * k + 2];
+		}
+		sd_ca_interval_.have_prev = true;
+	}
+
+	void swmm_triton::declare_conduit_momentum(bool on)
+	{
+		if (rank_ != 0 || !on) return;
+		if (swmm_setConduitMomentum(1) != 0) diag_log::fatal("swmm_setConduitMomentum refused its argument");
+		const int total = swmm_getCount(swmm_LINK);
+		std::vector<int> link_index((std::size_t)(total > 0 ? total : 1));
+		const int m = swmm_getConduitMomentumLinks(link_index.data(), (int)link_index.size());
+		if (m <= 0)
+			diag_log::fatal("swmm_diag_conduit_momentum=1 but the SWMM model lists no conduit to capture");
+		std::vector<std::string> names;
+		char buf[1024];
+		for (int c = 0; c < m; ++c)
+		{
+			buf[0] = '\0';
+			swmm_getName(swmm_LINK, link_index[(std::size_t)c], buf, (int)sizeof(buf));
+			names.emplace_back(buf);
+		}
+		write_diag_sidecar(capture_dir_ + "swmm_conduit_momentum.links", format_name_list(names));
+		cf_conduit_momentum_.declare_binary(capture_dir_ + "swmm_conduit_momentum.bin", MAGIC_SWMM_CONDUIT_MOMENTUM, m,
+		                                    diag_log::fixed_record_reader(conduit_momentum_record_bytes(m)));
+		diag_files.push_back(&cf_conduit_momentum_);
+		sd_cm_buf_.assign(6 * (std::size_t)m, 0.0);
+		sd_cm_interval_.reset(m);
+		sd_cm_ = true;
+	}
+
+	void swmm_triton::capture_conduit_momentum_step()
+	{
+		if (rank_ != 0 || !sd_cm_) return;
+		const int w = swmm_getConduitMomentum(sd_cm_buf_.data(), (int)sd_cm_buf_.size());
+		if (w == 0) return;   // no dynamic wave solution in this step
+		if (w != sd_cm_interval_.m)
+			diag_log::fatal("swmm_getConduitMomentum wrote " + std::to_string(w) + " of "
+			                + std::to_string(sd_cm_interval_.m) + " conduits");
+		sd_cm_interval_.add_step(sd_cm_buf_.data());
+	}
+
+	void swmm_triton::write_conduit_momentum_interval(double t_end, bool only_if_pending)
+	{
+		if (rank_ != 0 || !sd_cm_) return;
+		if (only_if_pending && sd_cm_interval_.n_steps == 0) return;
+		const std::vector<char> rec = sd_cm_interval_.take(t_end);
+		cf_conduit_momentum_.append(rec.data(), rec.size());
 	}
 
 	void swmm_triton::capture_conduit_attribution_step()

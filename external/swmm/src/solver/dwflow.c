@@ -52,9 +52,53 @@ static double getHydRad(TXsect* xsect, double y);
 static double checkNormalFlow(int j, double q, double y1, double y2,
               double a1, double r1);
 
+static void   getEndDepths(int j, double* h1, double* h2, double* y1,
+              double* y2);
+static double getSlotIntegral(double yNorm);
+
 //=============================================================================
 
 static double* EndAreaSink = NULL;           //TRITON: 3 per conduit sub-index: a1, a2, aMid of the last solve (NULL when off)
+static int     SlotIntegral = FALSE;         //TRITON: slot area = integral of the slot width (swmm_node_volume_exact)
+static int     FullAreaFlow = FALSE;         //TRITON: swmm_slot_full_area_flow=1
+
+// --- integral of the normalized Sjoberg slot width from the SLOT crown cutoff,
+//     tabulated to SLOT_TOP, the depth ratio above which the width is constant (TRITON)
+#define SLOT_TABLE_N 256
+static const double SLOT_TOP = 1.78;
+static double SlotTable[SLOT_TABLE_N + 1];
+
+static double slotWidthRatio(double yNorm)    //TRITON
+{
+    return 0.5423 * exp(-pow(yNorm, 2.4));
+}
+
+void dwflow_setSlotIntegral(int on)           //TRITON
+//
+//  Input:   on = TRUE to store above the crown cutoff the integral of the slot width
+//  Output:  none
+//  Purpose: switches the slot area rule and builds its table. Called with no
+//           routing step running (the table is read by every routing thread).
+//
+{
+    int    i;
+    double h = (SLOT_TOP - CrownCutoff) / SLOT_TABLE_N;
+
+    SlotIntegral = on ? TRUE : FALSE;
+    if ( !SlotIntegral ) return;
+    SlotTable[0] = 0.0;
+    for (i = 0; i < SLOT_TABLE_N; i++)
+    {
+        double y = CrownCutoff + i * h;
+        SlotTable[i + 1] = SlotTable[i] + h / 6.0 * (slotWidthRatio(y) +
+            4.0 * slotWidthRatio(y + 0.5 * h) + slotWidthRatio(y + h));
+    }
+}
+
+void dwflow_setFullAreaFlow(int on)           //TRITON
+{
+    FullAreaFlow = on ? TRUE : FALSE;
+}
 
 void dwflow_setEndAreaSink(double* sink)     //TRITON
 //
@@ -82,10 +126,10 @@ void  dwflow_findConduitFlow(int j, int steps, double omega, double dt)
 {
     int    k;                          // index of conduit
     int    n1, n2;                     // indexes of end nodes
-    double z1, z2;                     // upstream/downstream invert elev. (ft)
     double h1, h2;                     // upstream/dounstream flow heads (ft)
     double y1, y2;                     // upstream/downstream flow depths (ft)
     double a1, a2;                     // upstream/downstream flow areas (ft2)
+    double s1, s2, sMid;               // stored-water areas at ends & middle (ft2) //TRITON
     double r1;                         // upstream hyd. radius (ft)
     double yMid, rMid, aMid;           // mid-stream or avg. values of y, r, & a
     double aWtd, rWtd;                 // upstream weighted area & hyd. radius
@@ -119,29 +163,10 @@ void  dwflow_findConduitFlow(int j, int steps, double omega, double dt)
     Conduit[k].evapLossRate = 0.0; 
     Conduit[k].seepLossRate = 0.0;
 
-    // --- get most current heads at upstream and downstream ends of conduit
+    // --- get most current heads and flow depths at both ends of conduit
     n1 = Link[j].node1;
     n2 = Link[j].node2;
-    z1 = Node[n1].invertElev + Link[j].offset1;
-    z2 = Node[n2].invertElev + Link[j].offset2;
-    h1 = Node[n1].newDepth + Node[n1].invertElev;
-    h2 = Node[n2].newDepth + Node[n2].invertElev;
-    h1 = MAX(h1, z1);
-    h2 = MAX(h2, z2);
-
-    // --- get unadjusted upstream and downstream flow depths in conduit
-    //    (flow depth = head in conduit - elev. of conduit invert)
-    y1 = h1 - z1;
-    y2 = h2 - z2;
-    y1 = MAX(y1, FUDGE);
-    y2 = MAX(y2, FUDGE);
-
-    // --- flow depths can't exceed full depth of conduit if slot not used
-    if ( SurchargeMethod != SLOT )
-    {
-        y1 = MIN(y1, xsect->yFull);
-        y2 = MIN(y2, xsect->yFull);
-    }
+    getEndDepths(j, &h1, &h2, &y1, &y2);
 
     // -- get area from solution at previous time step
     aOld = Conduit[k].a2;
@@ -172,6 +197,11 @@ void  dwflow_findConduitFlow(int j, int steps, double omega, double dt)
     //aMid = (a1+a2)/2.0;
     //rMid = (r1+getHydRad(xsect,y2))/2.0;
 
+    // --- the areas the water occupies; the momentum equation may use less (TRITON)
+    s1 = a1;
+    s2 = a2;
+    sMid = aMid;
+
     // --- check if conduit is flowing full
     if ( y1 >= xsect->yFull &&
          y2 >= xsect->yFull) isFull = TRUE;
@@ -198,6 +228,16 @@ void  dwflow_findConduitFlow(int j, int steps, double omega, double dt)
         Link[j].newVolume = Conduit[k].a1 * link_getLength(j) * barrels;
         Link[j].newFlow = 0.0;
         return;
+    }
+
+    // --- swmm_slot_full_area_flow: at most the full pipe area in the momentum
+    //     equation; the slot still stores water (TRITON)
+    if ( FullAreaFlow && !xsect_isOpen(xsect->type) )                     //TRITON
+    {
+        a1 = MIN(a1, xsect->aFull);
+        a2 = MIN(a2, xsect->aFull);
+        aMid = MIN(aMid, xsect->aFull);
+        aOld = MIN(aOld, xsect->aFull);
     }
 
     // --- compute velocity from last flow estimate
@@ -304,19 +344,87 @@ void  dwflow_findConduitFlow(int j, int steps, double omega, double dt)
     // --- save new values of area, flow, depth, & volume
     if ( EndAreaSink )                                                    //TRITON
     {
-        EndAreaSink[3 * k] = a1;
-        EndAreaSink[3 * k + 1] = a2;
-        EndAreaSink[3 * k + 2] = aMid;
+        EndAreaSink[3 * k] = s1;
+        EndAreaSink[3 * k + 1] = s2;
+        EndAreaSink[3 * k + 2] = sMid;
     }
-    Conduit[k].a1 = aMid;
+    Conduit[k].a1 = sMid;
     Conduit[k].q1 = q;
     Conduit[k].q2 = q;
     Link[j].newDepth  = MIN(yMid, xsect->yFull);
-    aMid = (a1 + a2) / 2.0;
+    aMid = (s1 + s2) / 2.0;
 //  aMid = MIN(aMid, xsect->aFull);  //Slot can have aMid > aFull 
-    Conduit[k].fullState = link_getFullState(a1, a2, xsect->aFull);
+    Conduit[k].fullState = link_getFullState(s1, s2, xsect->aFull);
     Link[j].newVolume = aMid * link_getLength(j) * barrels;
     Link[j].newFlow = q * barrels;
+}
+
+//=============================================================================
+
+void getEndDepths(int j, double* h1, double* h2, double* y1, double* y2)  //TRITON
+//
+//  Input:   j = link index of a conduit
+//  Output:  heads and flow depths at its two ends (ft)
+//  Purpose: the end heads and depths of a conduit from its nodes' present depths.
+//
+{
+    int    n1 = Link[j].node1;
+    int    n2 = Link[j].node2;
+    double z1 = Node[n1].invertElev + Link[j].offset1;
+    double z2 = Node[n2].invertElev + Link[j].offset2;
+
+    *h1 = Node[n1].newDepth + Node[n1].invertElev;
+    *h2 = Node[n2].newDepth + Node[n2].invertElev;
+    *h1 = MAX(*h1, z1);
+    *h2 = MAX(*h2, z2);
+
+    // --- get unadjusted upstream and downstream flow depths in conduit
+    //    (flow depth = head in conduit - elev. of conduit invert)
+    *y1 = *h1 - z1;
+    *y2 = *h2 - z2;
+    *y1 = MAX(*y1, FUDGE);
+    *y2 = MAX(*y2, FUDGE);
+
+    // --- flow depths can't exceed full depth of conduit if slot not used
+    if ( SurchargeMethod != SLOT )
+    {
+        *y1 = MIN(*y1, Link[j].xsect.yFull);
+        *y2 = MIN(*y2, Link[j].xsect.yFull);
+    }
+}
+
+//=============================================================================
+
+void dwflow_getEndStores(int j, double* v1, double* v2, double* surf1,
+                         double* surf2)                                   //TRITON
+//
+//  Input:   j = link index of a true conduit
+//  Output:  v1, v2 = water held in the conduit's upstream and downstream half
+//           (ft3, all barrels), from the area at each end; surf1, surf2 = the
+//           surface area the conduit gives each end node (ft2, per barrel)
+//  Purpose: the pipe water of the present node depths and conduit flow, with the
+//           end depths findSurfArea uses (critical and dry ends included). Leaves
+//           the link's flow class and surface areas as they were.
+//
+{
+    int    k = Link[j].subIndex;
+    double h1, h2, y1, y2;
+    double half;
+    TXsect* xsect = &Link[j].xsect;
+    double oldSurf1 = Link[j].surfArea1;
+    double oldSurf2 = Link[j].surfArea2;
+    int    oldClass = Link[j].flowClass;
+
+    getEndDepths(j, &h1, &h2, &y1, &y2);
+    findSurfArea(j, Conduit[k].q1, Conduit[k].modLength, &h1, &h2, &y1, &y2);
+    half = link_getLength(j) / 2.0 * Conduit[k].barrels;
+    *v1 = getArea(xsect, y1, getSlotWidth(xsect, y1)) * half;
+    *v2 = getArea(xsect, y2, getSlotWidth(xsect, y2)) * half;
+    *surf1 = Link[j].surfArea1;
+    *surf2 = Link[j].surfArea2;
+    Link[j].surfArea1 = oldSurf1;
+    Link[j].surfArea2 = oldSurf2;
+    Link[j].flowClass = oldClass;
 }
 
 //=============================================================================
@@ -633,6 +741,34 @@ double getWidth(TXsect* xsect, double y)
 
 //=============================================================================
 
+double getSlotIntegral(double yNorm)                                      //TRITON
+//
+//  Input:   yNorm = depth / full depth, at or above the crown cutoff
+//  Output:  integral of (slot width / max. width) from the cutoff to yNorm
+//  Purpose: cubic Hermite reading of the table of dwflow_setSlotIntegral.
+//
+{
+    double h = (SLOT_TOP - CrownCutoff) / SLOT_TABLE_N;
+    double x, t, t2, t3, d0, d1, y0;
+    int    i;
+
+    if ( yNorm >= SLOT_TOP )
+        return SlotTable[SLOT_TABLE_N] + 0.01 * (yNorm - SLOT_TOP);
+    x = (yNorm - CrownCutoff) / h;
+    i = (int)x;
+    if ( i > SLOT_TABLE_N - 1 ) i = SLOT_TABLE_N - 1;
+    t = x - i;
+    t2 = t * t;
+    t3 = t2 * t;
+    y0 = CrownCutoff + i * h;
+    d0 = slotWidthRatio(y0) * h;
+    d1 = slotWidthRatio(y0 + h) * h;
+    return (2.0 * t3 - 3.0 * t2 + 1.0) * SlotTable[i] + (t3 - 2.0 * t2 + t) * d0 +
+           (-2.0 * t3 + 3.0 * t2) * SlotTable[i + 1] + (t3 - t2) * d1;
+}
+
+//=============================================================================
+
 double getArea(TXsect* xsect, double y, double wSlot)
 //
 //  Input:   xsect = ptr. to conduit cross section
@@ -641,6 +777,9 @@ double getArea(TXsect* xsect, double y, double wSlot)
 //  Purpose: computes area of flow cross-section in a conduit.
 //
 {
+    if ( SlotIntegral && wSlot > 0.0 )                                    //TRITON
+        return xsect_getAofY(xsect, CrownCutoff * xsect->yFull) +
+               xsect->wMax * xsect->yFull * getSlotIntegral(y / xsect->yFull);
     if ( y >= xsect->yFull ) return xsect->aFull + (y - xsect->yFull) * wSlot;
     return xsect_getAofY(xsect, y);
 }

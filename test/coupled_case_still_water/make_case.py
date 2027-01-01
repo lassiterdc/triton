@@ -33,7 +33,8 @@ K = 0.6 * pi * 0.61^2 / 4 * sqrt(2 g) = 0.7767, and (q/K)^2 is 0.0166 m at 0.1 m
 
 write_arm(dst, case, arm, method) writes elevation.dem, init_h.dem, swmm/hydraulics.inp,
 coupled.txt (swmm_coupling_nodes) and traced.txt (swmm_diag_node_trace), with the sewer
-method SLOT or EXTRAN. cfg_text(dt, print_interval, key, fixed) returns the run's cfg.
+method SLOT or EXTRAN. cfg_text(dt, print_interval, key, fixed) returns the run's cfg; with
+volume_keys=True it also sets swmm_node_volume_exact=1 and swmm_slot_full_area_flow=1 (SLOT only).
 """
 import math
 import os
@@ -207,9 +208,12 @@ swmm_exchange_end_of_step=%d
 """
 
 
-def cfg_text(time_step, print_interval, key, fixed=True, courant=None):
-    return CFG_TEMPLATE % (D, LOSS, 1 if fixed else 0, time_step, print_interval,
+def cfg_text(time_step, print_interval, key, fixed=True, courant=None, volume_keys=False):
+    text = CFG_TEMPLATE % (D, LOSS, 1 if fixed else 0, time_step, print_interval,
                            (courant if courant is not None else (0.5 if fixed else CFL_COURANT)), int(key))
+    if volume_keys:
+        text += "swmm_node_volume_exact=1\nswmm_slot_full_area_flow=1\n"
+    return text
 
 
 def write_arm(dst, case, arm, method):

@@ -1047,6 +1047,90 @@ int DLLEXPORT swmm_setNodeAreaMean(int on) //TRITON
 
 //=============================================================================
 
+int DLLEXPORT swmm_setNodeVolumeParts(int parts) //TRITON
+//
+//  Input:   parts = SWMM_NODE_STORE_* bits, 0 for today's node update
+//  Output:  returns 0, or the refusal code swmm5.h lists
+//  Purpose: switches the parts of the volume-exact node update and counts the
+//           water then in the pipes and shafts as initial storage. With parts 0
+//           nothing is touched. Configuration; its state is in the snapshot.
+//
+{
+    int rc;
+
+    if ( !IsOpenFlag || !IsStartedFlag || NewRoutingTime > 0.0 ) return 5;
+    if ( parts == 0 && !dynwave_getNodeStoreParts() ) return 0;
+    rc = dynwave_setNodeVolumeExact(parts);
+    if ( rc == 0 )
+    {
+        // --- the initial storage totals were taken at swmm_start
+        massbal_close();
+        massbal_open();
+    }
+    return rc;
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_setNodeVolumeExact(int on) //TRITON
+//
+//  Input:   on = 1 for swmm_node_volume_exact=1
+//  Output:  returns 0, or the refusal code swmm5.h lists
+//
+{
+    return swmm_setNodeVolumeParts(on ? (SWMM_NODE_STORE_CHARGE |
+        SWMM_NODE_STORE_SLOT | SWMM_NODE_STORE_SHAFT | SWMM_NODE_STORE_CARRY) : 0);
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_setSlotFullAreaFlow(int on) //TRITON
+//
+//  Input:   on = 1 for swmm_slot_full_area_flow=1
+//  Output:  returns 0, 1 if the surcharge method is not SLOT, 5 if not started
+//  Purpose: the momentum equation uses at most the full pipe area.
+//
+{
+    if ( !IsOpenFlag || !IsStartedFlag ) return on ? 5 : 0;
+    if ( on && SurchargeMethod != SLOT ) return 1;
+    dwflow_setFullAreaFlow(on);
+    return 0;
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_getNodeCarry(double *out, int capacity) //TRITON
+{
+    if ( !IsOpenFlag || !IsStartedFlag ) return -1;
+    return dynwave_getNodeCarry(out, capacity);
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_setConduitMomentum(int on) //TRITON
+{
+    if ( !IsOpenFlag || !IsStartedFlag ) return on ? 5 : 0;
+    return dynwave_setConduitMomentum(on);
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_getConduitMomentum(double *out, int capacity) //TRITON
+{
+    if ( !IsOpenFlag || !IsStartedFlag ) return -1;
+    return dynwave_getConduitMomentum(out, capacity);
+}
+
+//=============================================================================
+
+int DLLEXPORT swmm_getConduitMomentumLinks(int *out, int capacity) //TRITON
+{
+    if ( !IsOpenFlag || !IsStartedFlag ) return -1;
+    return dynwave_getConduitMomentumLinks(out, capacity);
+}
+
+//=============================================================================
+
 int DLLEXPORT swmm_setExchangeEndOfStep(int on) //TRITON
 //
 //  Input:   on = 1 for swmm_exchange_end_of_step=1 (DR-6's booking in routeFlow)

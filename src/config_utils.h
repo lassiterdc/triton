@@ -167,6 +167,32 @@ namespace ConfigUtils
 		int
 		swmm_exchange_end_of_step;
 
+		/**< 0 (absent key) keeps today's node update. 1 (SLOT only) conserves the water a node
+		*   stores: each trial moves the level by (net inflow of the step + water left over from
+		*   the last step - change of the node's own store - change of the pipe water charged to
+		*   the node) over the surface area, and what is left when the trials stop is carried into
+		*   the next step. A junction stores MinSurfArea x depth below and above the rim, the slot
+		*   stores the integral of its width, and the pipe water at the start is counted.
+		*   swmm_node_area_mean does not act under it. Refused with any value but 0 or 1, without
+		*   SLOT, with swmm_stock_ponding=1 or a ponding test switch, and with a Type1 pump drawing
+		*   on a junction. A resume must use the value the run started with. */
+		int
+		swmm_node_volume_exact;
+
+		/**< 0 (absent key) keeps today's momentum equation. 1 (SLOT only) uses at most the full
+		*   pipe area at both ends and in the middle of a conduit; the slot still stores water. Any
+		*   other value, or another surcharge method, stops the run at startup. */
+		int
+		swmm_slot_full_area_flow;
+
+		/**< Per-conduit momentum record (rank 0): 1 writes swmm_conduit_momentum.bin (DCM1) and
+		*   swmm_conduit_momentum.links, one record per print interval: time with both ends full,
+		*   the time integrals over it of head difference and q|q|, the flow at the interval's
+		*   start and end, and the largest miss of a routing step. 0 (absent key) writes no file.
+		*   Changes no result. */
+		int
+		swmm_diag_conduit_momentum;
+
 		/**< 0 (absent key) books the surface exchange at a coupled node as every earlier
 		*   build did (water sent to the surface is External Outflow, and with ponding
 		*   the Flooding Loss line stays zero); 1 books it by direction, water sent to
@@ -747,6 +773,9 @@ namespace ConfigUtils
 		arglist.swmm_substep = atoi((argsd("swmm_substep", argmap, "0")).c_str());
 		arglist.swmm_node_area_mean = atoi((argsd("swmm_node_area_mean", argmap, "0")).c_str());
 		arglist.swmm_exchange_end_of_step = atoi((argsd("swmm_exchange_end_of_step", argmap, "0")).c_str());
+		arglist.swmm_node_volume_exact = atoi((argsd("swmm_node_volume_exact", argmap, "0")).c_str());
+		arglist.swmm_slot_full_area_flow = atoi((argsd("swmm_slot_full_area_flow", argmap, "0")).c_str());
+		arglist.swmm_diag_conduit_momentum = atoi((argsd("swmm_diag_conduit_momentum", argmap, "0")).c_str());
 		arglist.swmm_book_surface_flood = atoi((argsd("swmm_book_surface_flood", argmap, "0")).c_str());
 		arglist.swmm_stock_ponding = atoi((argsd("swmm_stock_ponding", argmap, "0")).c_str());
 		arglist.swmm_diag_steps = atoi((argsd("swmm_diag_steps", argmap, "0")).c_str());

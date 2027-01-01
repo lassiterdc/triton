@@ -53,6 +53,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include "headers.h"
+#include "swmm5.h"                     // SWMM_NODE_STORE_* //TRITON
 
 //-----------------------------------------------------------------------------
 //     Constants 
@@ -296,9 +297,72 @@ static void freeConduitAttr(void)                                         //TRIT
     ConduitCap.nSteps = 0;
 }
 
+// --- volume-exact node update (swmm_node_volume_exact=1) (TRITON). NodeStore.parts
+//     holds the SWMM_NODE_STORE_* parts that are on: the key switches all four, a driver
+//     may switch each alone. 0 (default): every statement it guards is skipped.
+//     Carried water (`carry`) and the pipe water at the end of the last routing
+//     step (`pipe`) are routing state and are in the snapshot; the rest is scratch.
+typedef struct                                                            //TRITON
+{
+    int     parts;             // SWMM_NODE_STORE_* bits, 0 when off //TRITON
+    double* carry;             // per node: net inflow not yet stored (ft3) //TRITON
+    double* carryTrial;        // per node: the same from the last trial, when pipe water is not charged (ft3) //TRITON
+    double* carryMax;          // per node: this swmm_step's largest |carry| / surface area (ft) //TRITON
+    double* netVolume;         // per node: the last trial's net inflow volume (ft3) //TRITON
+    double* charge;            // per node: change of the pipe water charged to the node (ft3) //TRITON
+    double* pipe;              // 2 per conduit sub-index: end water at the end of the last step (ft3) //TRITON
+    double* pipeNow;           // 2 per conduit sub-index: end water at the present depths (ft3) //TRITON
+    double* pipeSurf;          // 2 per conduit sub-index: end surface areas, set with pipeNow (ft2) //TRITON
+    double* pipeCharge;        // 2 per conduit sub-index: change charged to each end node (ft3) //TRITON
+} TNodeStore;
+static TNodeStore NodeStore;                                              //TRITON
+
+static void freeNodeStore(void)                                           //TRITON
+{
+    FREE(NodeStore.carry);
+    FREE(NodeStore.carryTrial);
+    FREE(NodeStore.carryMax);
+    FREE(NodeStore.netVolume);
+    FREE(NodeStore.charge);
+    FREE(NodeStore.pipe);
+    FREE(NodeStore.pipeNow);
+    FREE(NodeStore.pipeSurf);
+    FREE(NodeStore.pipeCharge);
+    NodeStore.parts = 0;
+}
+
+// --- per-conduit momentum record (swmm_diag_conduit_momentum=1) (TRITON). Capture
+//     only. Per true conduit, over one swmm_step: the time both ends were full,
+//     the integrals over that time of the head difference and of q|q|, the flow
+//     at the start and end of the step, and the largest miss of one routing step.
+#define MOM_VALUES 6                                                      //TRITON
+typedef struct                                                            //TRITON
+{
+    int     on;                // TRUE when swmm_diag_conduit_momentum=1 //TRITON
+    int     n;                 // true conduits //TRITON
+    int*    linkOf;            // per list position: the link index //TRITON
+    double* v;                 // MOM_VALUES per list position, this swmm_step //TRITON
+    int     nSteps;            // routing steps this swmm_step //TRITON
+} TConduitMomentum;
+static TConduitMomentum MomCap;                                           //TRITON
+
+static void freeConduitMomentum(void)                                     //TRITON
+{
+    FREE(MomCap.linkOf);
+    FREE(MomCap.v);
+    MomCap.on = FALSE;
+    MomCap.n = 0;
+    MomCap.nSteps = 0;
+}
+
 //-----------------------------------------------------------------------------
 //  Function declarations
 //-----------------------------------------------------------------------------
+static void   findPipeStores(void);                                       //TRITON
+static void   chargeNodes(void);                                          //TRITON
+static void   closeNodeStores(void);                                      //TRITON
+static void   foldConduitMomentum(double dt);                             //TRITON
+static double getOwnStore(int node, double y);                            //TRITON
 static void   initRoutingStep(void);
 static void   initNodeStates(void);
 static void   findBypassedLinks();
@@ -370,6 +434,10 @@ void dynwave_init()
     double z;
 
     VariableStep = 0.0;
+    freeNodeStore();                                                      //TRITON
+    freeConduitMomentum();                                                //TRITON
+    dwflow_setSlotIntegral(FALSE);                                        //TRITON
+    dwflow_setFullAreaFlow(FALSE);                                        //TRITON
     Xnode = (TXnode *) calloc(Nobjects[NODE], sizeof(TXnode));
     if ( Xnode == NULL )
     {
@@ -509,6 +577,8 @@ void  dynwave_close()
     FREE(VolCap.terms);                                                   //TRITON
     freeConduitAttr();                                                    //TRITON
     freeNodeTrace();                                                      //TRITON
+    freeNodeStore();                                                      //TRITON
+    freeConduitMomentum();                                                //TRITON
 }
 
 //=============================================================================
@@ -601,6 +671,10 @@ int dynwave_execute(double tStep)
     //  --- identify any capacity-limited conduits
     findLimitedLinks();
 
+    // --- what this routing step stored, at the depths it ended with (TRITON)
+    if ( NodeStore.parts ) closeNodeStores();                             //TRITON
+    if ( MomCap.on && MomCap.v ) foldConduitMomentum(tStep);              //TRITON
+
     // --- per-node volume capture: fold this routing step's last trial into the
     //     swmm_step's per-node sums, so a sub-stepped step sums its sub-steps
     //     exactly as it sums its trials (TRITON)
@@ -612,7 +686,9 @@ int dynwave_execute(double tStep)
             if ( Node[k].type == OUTFALL ) continue;
             VolCap.dV[k] += VolCap.trialDV[k];
             VolCap.dVolume[k] += Node[k].newVolume - Node[k].oldVolume;
-            VolCap.dLink[k] += VolCap.trialDY[k] * VolCap.trialShare[k];
+            if ( NodeStore.parts & SWMM_NODE_STORE_CHARGE )                    //TRITON
+                VolCap.dLink[k] += NodeStore.charge[k];
+            else VolCap.dLink[k] += VolCap.trialDY[k] * VolCap.trialShare[k];
             VolCap.grossIn[k] += Node[k].inflow * tStep;
             VolCap.grossOut[k] += Node[k].outflow * tStep;
             if ( VolCap.trialBranch[k] == 2 )      VolCap.nFlooded[k]++;
@@ -640,10 +716,19 @@ int dynwave_execute(double tStep)
             int    j = ConduitCap.linkOf[c];
             int    n1 = Link[j].node1, n2 = Link[j].node2;
             double barrels = Conduit[Link[j].subIndex].barrels;
-            ConduitCap.attrib[3 * c] += (Node[n1].newDepth - Node[n1].oldDepth) *
-                                        Link[j].surfArea1 * barrels;
-            ConduitCap.attrib[3 * c + 1] += (Node[n2].newDepth - Node[n2].oldDepth) *
-                                            Link[j].surfArea2 * barrels;
+            if ( NodeStore.parts & SWMM_NODE_STORE_CHARGE )                    //TRITON
+            {
+                int s = Link[j].subIndex;
+                ConduitCap.attrib[3 * c] += NodeStore.pipeCharge[2 * s];
+                ConduitCap.attrib[3 * c + 1] += NodeStore.pipeCharge[2 * s + 1];
+            }
+            else
+            {
+                ConduitCap.attrib[3 * c] += (Node[n1].newDepth - Node[n1].oldDepth) *
+                                            Link[j].surfArea1 * barrels;
+                ConduitCap.attrib[3 * c + 1] += (Node[n2].newDepth - Node[n2].oldDepth) *
+                                                Link[j].surfArea2 * barrels;
+            }
             ConduitCap.attrib[3 * c + 2] += fabs(Link[j].newFlow) * tStep;
         }
         ConduitCap.nSteps++;
@@ -790,6 +875,8 @@ void initNodeStates()
         {
             Xnode[i].newSurfArea = node_getSurfArea(i, Node[i].newDepth);
         }
+        if ( (NodeStore.parts & SWMM_NODE_STORE_SHAFT) && Node[i].type != STORAGE ) //TRITON
+            Xnode[i].newSurfArea = 0.0;
         if ( (VolCap.on || TraceCap.on) && VolCap.ownArea ) VolCap.ownArea[i] = Xnode[i].newSurfArea; //TRITON
 
         // --- initialize nodal inflow & outflow
@@ -1085,6 +1172,13 @@ int findNodeDepths(double dt)
     // --- compute outfall depths based on flow in connecting link
     for ( i = 0; i < Nobjects[LINK]; i++ ) link_setOutfallDepth(i);
 
+    // --- volume-exact update: the pipe water at this trial's depths (TRITON)
+    if ( NodeStore.parts & SWMM_NODE_STORE_CHARGE )                            //TRITON
+    {
+        findPipeStores();
+        chargeNodes();
+    }
+
     // --- averaged-area key: keep this routing step's first-trial area, which is
     //     the area at the start of the step (TRITON)
     if ( NodeAreaMean && Steps == 0 && FirstSurfArea != NULL )             //TRITON
@@ -1168,6 +1262,9 @@ void setNodeDepth(int i, double dt)
     double  cFloor = 0.0;              // capture: volume the flooded branch created (ft3) //TRITON
     double  aEff = 0.0;                // A_eff of a forced-ponded coupling node when switch (a) is on (ft2) //TRITON
     int     isHeld;                    // TRUE when the implicit ponded step takes this trial //TRITON
+    int     shaft;                     // TRUE when the node's own store is a function of depth //TRITON
+    int     charged;                   // TRUE when the node answers for pipe water //TRITON
+    double  dVsolve;                   // net inflow volume plus carried water (ft3) //TRITON
 
     // --- see if node can pond water above it
     canPond = (AllowPonding && Node[i].pondedArea > 0.0);
@@ -1183,7 +1280,11 @@ void setNodeDepth(int i, double dt)
     yLast = Node[i].newDepth;
     Node[i].overflow = 0.0;
     surfArea = Xnode[i].newSurfArea;
-    if ( !(TestMinSurfAreaOff && surfArea > 0.0) )                        //TRITON
+    shaft = (NodeStore.parts & SWMM_NODE_STORE_SHAFT) != 0;                    //TRITON
+    charged = (NodeStore.parts & SWMM_NODE_STORE_CHARGE) != 0;                 //TRITON
+    if ( shaft && Node[i].type != STORAGE )                               //TRITON
+        surfArea += MinSurfArea;      // the shaft is added, not a floor
+    else if ( !(TestMinSurfAreaOff && surfArea > 0.0) )                   //TRITON
         surfArea = MAX(surfArea, MinSurfArea);
     if ( aEff > 0.0 && isPonded ) surfArea = aEff;                        //TRITON
     Xnode[i].storeUnmet = FALSE;                                          //TRITON
@@ -1191,6 +1292,8 @@ void setNodeDepth(int i, double dt)
     // --- determine average net flow volume into node over the time step
     dQ = Node[i].inflow - Node[i].outflow;
     dV = 0.5 * (Node[i].oldNetInflow + dQ) * dt;
+    dVsolve = dV;                                                         //TRITON
+    if ( NodeStore.parts & SWMM_NODE_STORE_CARRY ) dVsolve += NodeStore.carry[i]; //TRITON
     isHeld = (TestPondedImplicit && aEff > 0.0 &&                         //TRITON
               (Node[i].oldVolume > Node[i].fullVolume ||
                Node[i].newDepth > Node[i].fullDepth));
@@ -1215,8 +1318,19 @@ void setNodeDepth(int i, double dt)
     // --- the engine's own depth estimate, before any stop at the rim or the crown
     if ( !isHeld )                                                        //TRITON
     {
+        // --- volume-exact update: move the level by the water not yet stored,
+        //     from the present trial's level (TRITON)
+        if ( !isSurcharged && charged )                                   //TRITON
+        {
+            double left = dVsolve - (Node[i].newVolume - Node[i].oldVolume) -
+                          NodeStore.charge[i];
+            double w = (Steps > 0 && !TestRelaxConverged) ? Omega : 1.0;
+            areaUsed = surfArea;
+            yNew = yLast + w * left / surfArea;
+        }
+
         // --- if node not surcharged, base depth change on surface area
-        if (!isSurcharged)
+        else if (!isSurcharged)
         {
             // --- averaged-area key (swmm_node_area_mean=1): a junction at or below
             //     its rim at the start of the step and in the present trial divides
@@ -1236,7 +1350,7 @@ void setNodeDepth(int i, double dt)
                 areaMeanRaw = 0.5 * (a0 + a1);
             }
             areaUsed = useAreaMean ? areaMean : surfArea;            //TRITON
-            dy = dV / areaUsed;
+            dy = dVsolve / areaUsed;
             yNew = yOld + dy;
 
             // --- apply under-relaxation to new depth estimate
@@ -1311,7 +1425,7 @@ void setNodeDepth(int i, double dt)
         if ( !isPonded ) Xnode[i].oldSurfArea = surfArea;
 
         // --- don't allow a ponded node to drop much below full depth
-        if ( isPonded && yNew < Node[i].fullDepth )
+        if ( isPonded && yNew < Node[i].fullDepth && !shaft )             //TRITON
         {
             yNew = Node[i].fullDepth - FUDGE;
             trFlags |= TRACE_FLAG_PONDED_DROP;                            //TRITON
@@ -1348,10 +1462,25 @@ void setNodeDepth(int i, double dt)
 
     // --- find flooded depth & volume (a held node always takes this branch and keeps
     //     the depth of its own step: it is handed A_eff = 0)
-    if ( yNew > yMax || isHeld )                                          //TRITON
+    // --- shaft store: one law below and above the rim (TRITON)
+    if ( shaft )                                                          //TRITON
     {
-        yNew = getFloodedDepth(i, canPond, dV, yNew, yMax, dt,
-                               isHeld ? 0.0 : aEff);                      //TRITON
+        Node[i].newVolume = getOwnStore(i, yNew);
+        Node[i].overflow = (Node[i].newVolume -
+                            MAX(Node[i].oldVolume, Node[i].fullVolume)) / dt;
+        if ( Node[i].overflow < FUDGE ) Node[i].overflow = 0.0;
+        DiagPath3[i] = 0.0;
+        if ( yNew > yMax )
+        {
+            volBranch = 2;
+            if ( SubCap.on && SubCap.flooded ) SubCap.flooded[i] = TRUE;
+        }
+    }
+    else if ( yNew > yMax || isHeld )                                     //TRITON
+    {
+        yNew = getFloodedDepth(i, canPond,
+                               charged ? dVsolve - NodeStore.charge[i] : dVsolve,
+                               yNew, yMax, dt, isHeld ? 0.0 : aEff);      //TRITON
         volBranch = 2;                                                    //TRITON
         if ( SubCap.on && SubCap.flooded ) SubCap.flooded[i] = TRUE;      //TRITON
         if ( canPond && Node[i].oldVolume + dV < Node[i].fullVolume )
@@ -1363,12 +1492,23 @@ void setNodeDepth(int i, double dt)
         Node[i].newVolume = node_getVolume(i, yNew);
         DiagPath3[i] = Node[i].newVolume - (Node[i].oldVolume + dV);      //TRITON
         dDrop = MAX(0.0, (Node[i].oldVolume + dV) - Node[i].newVolume);   //TRITON
+        if ( charged ) DiagPath3[i] = dDrop = 0.0;                        //TRITON
         if ( TestStoreDropBooked && dDrop > 0.0 &&                        //TRITON
              (isPonded || yOld > Node[i].fullDepth) )
         {
             Node[i].overflow = dDrop / dt;
             if ( Node[i].overflow < FUDGE ) Node[i].overflow = 0.0;
         }
+    }
+
+    // --- volume-exact update: what a trial leaves over. Without the pipe charge
+    //     the stored water is taken to be area times depth change (TRITON)
+    if ( NodeStore.parts )                                                //TRITON
+    {
+        NodeStore.netVolume[i] = dV;
+        NodeStore.carryTrial[i] =
+            (charged || volBranch == 2 || !(NodeStore.parts & SWMM_NODE_STORE_CARRY))
+            ? 0.0 : dVsolve - areaUsed * (yNew - yOld);
     }
 
     // --- compute change in depth w.r.t. time
@@ -1447,9 +1587,361 @@ void setNodeDepth(int i, double dt)
         r[15] = Node[i].outflow - Node[i].losses - (lat < 0.0 ? -lat : 0.0);
         r[16] = lat - qx;
         r[17] = qx;
-        r[18] = (yNew - yOld) * (Xnode[i].newSurfArea - VolCap.ownArea[i]);
+        r[18] = charged ? NodeStore.charge[i]
+                        : (yNew - yOld) * (Xnode[i].newSurfArea - VolCap.ownArea[i]);
         r[19] = yNew - yLast;
     }
+}
+
+//=============================================================================
+
+double getOwnStore(int i, double y)                                       //TRITON
+//
+//  Input:   i = node index; y = depth (ft)
+//  Output:  returns the water standing in the node itself (ft3)
+//  Purpose: the shaft law of the volume-exact update. A junction stores
+//           MinSurfArea x depth, above the rim too; a storage node its curve, and
+//           above the rim its area at the rim.
+//
+{
+    if ( Node[i].type != STORAGE ) return MinSurfArea * y;
+    if ( y <= Node[i].fullDepth || Node[i].fullDepth <= 0.0 )
+        return node_getVolume(i, y);
+    return Node[i].fullVolume +
+           (y - Node[i].fullDepth) * node_getSurfArea(i, Node[i].fullDepth);
+}
+
+//=============================================================================
+
+void findPipeStores(void)                                                 //TRITON
+//
+//  Purpose: each true conduit's end water and end surface areas at the present
+//           node depths.
+//
+{
+    int i;
+
+#pragma omp parallel for num_threads(NumThreads)
+    for ( i = 0; i < Nobjects[LINK]; i++ )
+    {
+        if ( isTrueConduit(i) )
+        {
+            int k = Link[i].subIndex;
+            dwflow_getEndStores(i, &NodeStore.pipeNow[2 * k],
+                &NodeStore.pipeNow[2 * k + 1], &NodeStore.pipeSurf[2 * k],
+                &NodeStore.pipeSurf[2 * k + 1]);
+        }
+    }
+}
+
+//=============================================================================
+
+void chargeNodes(void)                                                    //TRITON
+//
+//  Purpose: charges each conduit's change of water since the last step to its end
+//           nodes: each end its own half, or the whole change to the end that has
+//           all the surface area. The two charges add up to the true change.
+//
+{
+    int i;
+
+    for ( i = 0; i < Nobjects[NODE]; i++ ) NodeStore.charge[i] = 0.0;
+    for ( i = 0; i < Nobjects[LINK]; i++ )
+    {
+        double c1, c2;
+        int    k;
+        if ( !isTrueConduit(i) ) continue;
+        k = Link[i].subIndex;
+        c1 = NodeStore.pipeNow[2 * k] - NodeStore.pipe[2 * k];
+        c2 = NodeStore.pipeNow[2 * k + 1] - NodeStore.pipe[2 * k + 1];
+        if ( NodeStore.pipeSurf[2 * k] == 0.0 && NodeStore.pipeSurf[2 * k + 1] > 0.0 )
+        {
+            c2 += c1;
+            c1 = 0.0;
+        }
+        else if ( NodeStore.pipeSurf[2 * k + 1] == 0.0 && NodeStore.pipeSurf[2 * k] > 0.0 )
+        {
+            c1 += c2;
+            c2 = 0.0;
+        }
+        NodeStore.pipeCharge[2 * k] = c1;
+        NodeStore.pipeCharge[2 * k + 1] = c2;
+        NodeStore.charge[Link[i].node1] += c1;
+        NodeStore.charge[Link[i].node2] += c2;
+    }
+}
+
+//=============================================================================
+
+void closeNodeStores(void)                                                //TRITON
+//
+//  Purpose: at the end of a routing step, finds what was really stored at the
+//           final depths and carries the rest of the net inflow to the next step.
+//
+{
+    int i;
+    int charged = (NodeStore.parts & SWMM_NODE_STORE_CHARGE) != 0;
+    int carried = (NodeStore.parts & SWMM_NODE_STORE_CARRY) != 0;
+
+    if ( charged )
+    {
+        findPipeStores();
+        chargeNodes();
+    }
+    for ( i = 0; i < Nobjects[NODE]; i++ )
+    {
+        double c;
+        if ( Node[i].type == OUTFALL ) continue;
+        c = NodeStore.carryTrial[i];
+        if ( charged && carried )
+            c = NodeStore.netVolume[i] + NodeStore.carry[i] -
+                (Node[i].newVolume - Node[i].oldVolume) - NodeStore.charge[i];
+        NodeStore.carry[i] = c;
+        if ( LastAreaUsed[i] > 0.0 )
+            NodeStore.carryMax[i] = MAX(NodeStore.carryMax[i], fabs(c) / LastAreaUsed[i]);
+    }
+    if ( !charged ) return;
+    for ( i = 0; i < Nobjects[LINK]; i++ )
+    {
+        int k;
+        if ( !isTrueConduit(i) ) continue;
+        k = Link[i].subIndex;
+        NodeStore.pipe[2 * k] = NodeStore.pipeNow[2 * k];
+        NodeStore.pipe[2 * k + 1] = NodeStore.pipeNow[2 * k + 1];
+        Link[i].newVolume = NodeStore.pipe[2 * k] + NodeStore.pipe[2 * k + 1];
+    }
+}
+
+//=============================================================================
+
+void foldConduitMomentum(double dt)                                       //TRITON
+//
+//  Input:   dt = the routing step just solved (sec)
+//  Purpose: adds the step to the momentum record of every conduit. The miss of a
+//           step with both ends full is |head difference - friction - change of
+//           flow| (ft), each from the full pipe's geometry.
+//
+{
+    int c;
+
+    for ( c = 0; c < MomCap.n; c++ )
+    {
+        int     j = MomCap.linkOf[c];
+        int     k = Link[j].subIndex;
+        int     n1 = Link[j].node1, n2 = Link[j].node2;
+        double  z1 = Node[n1].invertElev + Link[j].offset1;
+        double  z2 = Node[n2].invertElev + Link[j].offset2;
+        double  h1 = MAX(Node[n1].newDepth + Node[n1].invertElev, z1);
+        double  h2 = MAX(Node[n2].newDepth + Node[n2].invertElev, z2);
+        double  q = Conduit[k].q1;
+        double  qOld = Link[j].oldFlow / Conduit[k].barrels;
+        double  aFull = Link[j].xsect.aFull;
+        double* v = MomCap.v + MOM_VALUES * c;
+        double  miss;
+
+        if ( MomCap.nSteps == 0 ) v[3] = qOld;
+        v[4] = q;
+        if ( h1 - z1 < Link[j].xsect.yFull || h2 - z2 < Link[j].xsect.yFull ) continue;
+        v[0] += dt;
+        v[1] += (h1 - h2) * dt;
+        v[2] += q * fabs(q) * dt;
+        miss = fabs((h1 - h2) - Conduit[k].modLength *
+            (Conduit[k].roughFactor * q * fabs(q) /
+                 (aFull * aFull * pow(Link[j].xsect.rFull, 1.33333)) +
+             (q - qOld) / (aFull * dt)) / GRAVITY);
+        v[5] = MAX(v[5], miss);
+    }
+    MomCap.nSteps++;
+}
+
+//=============================================================================
+
+int dynwave_setNodeVolumeExact(int parts)                                 //TRITON
+//
+//  Input:   parts = SWMM_NODE_STORE_* bits, 0 for today's node update
+//  Output:  returns 0, 1 if the surcharge method is not SLOT, 2 with stock
+//           ponding or a ponding test switch on, 3 for a Type1 pump drawing on a
+//           junction, 4 if memory ran out
+//  Purpose: switches the volume-exact node update and sets its state at the start
+//           depths, the water then standing in the pipes and shafts included.
+//           Called by swmm_setNodeVolumeParts before the first step.
+//
+{
+    int    i, k, nNodes = Nobjects[NODE], nPipes;
+
+    freeNodeStore();
+    dwflow_setSlotIntegral(FALSE);
+    if ( (parts & 15) == 0 ) return 0;
+    if ( SurchargeMethod != SLOT ) return 1;
+    if ( StockPonding || TestPondedConsistent || TestStoreDropBooked ||
+         TestPondedRelaxed || TestPondedImplicit ) return 2;
+    for ( i = 0; i < Nobjects[LINK]; i++ )
+        if ( Link[i].type == PUMP && Pump[Link[i].subIndex].type == TYPE1_PUMP &&
+             Node[Link[i].node1].type != STORAGE ) return 3;
+
+    nPipes = Nlinks[CONDUIT] > 0 ? Nlinks[CONDUIT] : 1;
+    NodeStore.carry = (double *) calloc(nNodes, sizeof(double));
+    NodeStore.carryTrial = (double *) calloc(nNodes, sizeof(double));
+    NodeStore.carryMax = (double *) calloc(nNodes, sizeof(double));
+    NodeStore.netVolume = (double *) calloc(nNodes, sizeof(double));
+    NodeStore.charge = (double *) calloc(nNodes, sizeof(double));
+    NodeStore.pipe = (double *) calloc(2 * (size_t)nPipes, sizeof(double));
+    NodeStore.pipeNow = (double *) calloc(2 * (size_t)nPipes, sizeof(double));
+    NodeStore.pipeSurf = (double *) calloc(2 * (size_t)nPipes, sizeof(double));
+    NodeStore.pipeCharge = (double *) calloc(2 * (size_t)nPipes, sizeof(double));
+    if ( !NodeStore.carry || !NodeStore.carryTrial || !NodeStore.carryMax ||
+         !NodeStore.netVolume || !NodeStore.charge || !NodeStore.pipe ||
+         !NodeStore.pipeNow || !NodeStore.pipeSurf || !NodeStore.pipeCharge )
+    {
+        freeNodeStore();
+        return 4;
+    }
+    NodeStore.parts = parts & 15;
+    dwflow_setSlotIntegral((parts & SWMM_NODE_STORE_SLOT) != 0);
+
+    for ( i = 0; i < Nobjects[LINK]; i++ ) link_setOutfallDepth(i);
+    if ( NodeStore.parts & SWMM_NODE_STORE_SHAFT )
+    {
+        for ( i = 0; i < nNodes; i++ )
+        {
+            if ( Node[i].type == OUTFALL ) continue;
+            if ( Node[i].type != STORAGE )
+                Node[i].fullVolume = MinSurfArea * Node[i].fullDepth;
+            Node[i].newVolume = getOwnStore(i, Node[i].newDepth);
+            Node[i].oldVolume = Node[i].newVolume;
+        }
+    }
+    if ( NodeStore.parts & SWMM_NODE_STORE_CHARGE )
+    {
+        findPipeStores();
+        for ( i = 0; i < Nobjects[LINK]; i++ )
+        {
+            if ( !isTrueConduit(i) ) continue;
+            k = Link[i].subIndex;
+            NodeStore.pipe[2 * k] = NodeStore.pipeNow[2 * k];
+            NodeStore.pipe[2 * k + 1] = NodeStore.pipeNow[2 * k + 1];
+            Link[i].newVolume = NodeStore.pipe[2 * k] + NodeStore.pipe[2 * k + 1];
+            Link[i].oldVolume = Link[i].newVolume;
+        }
+    }
+    return 0;
+}
+
+//=============================================================================
+
+int dynwave_getNodeCarry(double* out, int capacity)                       //TRITON
+//
+//  Output:  returns the non-outfall node count written, or -1 if the update is
+//           off, the buffer is NULL or shorter than 2 values per node
+//  Purpose: per non-outfall node, node-major: the water carried now (ft3) and the
+//           largest carried water of any routing step of the swmm_step that just
+//           returned, as a level (ft).
+//
+{
+    int i, k = 0, n = dynwave_getNonOutfallNodeCount();
+
+    if ( !NodeStore.parts || out == NULL || capacity < 2 * n ) return -1;
+    for ( i = 0; i < Nobjects[NODE]; i++ )
+    {
+        if ( Node[i].type == OUTFALL ) continue;
+        out[k++] = NodeStore.carry[i];
+        out[k++] = DiagStepRan ? NodeStore.carryMax[i] : 0.0;
+    }
+    return n;
+}
+
+//=============================================================================
+
+int dynwave_getNodeStoreRefs(int node, double** carry)                    //TRITON
+//
+//  Output:  returns 1 if the address was handed out, 0 otherwise
+//  Purpose: the snapshot's access to a node's carried water.
+//
+{
+    if ( !NodeStore.parts || node < 0 || node >= Nobjects[NODE] ) return 0;
+    *carry = &NodeStore.carry[node];
+    return 1;
+}
+
+int dynwave_getPipeStoreRefs(int k, double** end1, double** end2)         //TRITON
+//
+//  Output:  returns 1 if the addresses were handed out, 0 otherwise
+//  Purpose: the snapshot's access to a conduit's end water (sub-index k).
+//
+{
+    if ( !NodeStore.parts || k < 0 || k >= Nlinks[CONDUIT] ) return 0;
+    *end1 = &NodeStore.pipe[2 * k];
+    *end2 = &NodeStore.pipe[2 * k + 1];
+    return 1;
+}
+
+int dynwave_getNodeStoreParts(void)                                       //TRITON
+{
+    return NodeStore.parts;
+}
+
+//=============================================================================
+
+int dynwave_setConduitMomentum(int on)                                    //TRITON
+//
+//  Input:   on = TRUE when swmm_diag_conduit_momentum=1
+//  Output:  returns 0, or 1 if memory ran out
+//  Purpose: switches the momentum record. Capture only.
+//
+{
+    int j, c = 0, n = 0;
+
+    freeConduitMomentum();
+    if ( !on ) return 0;
+    for ( j = 0; j < Nobjects[LINK]; j++ )
+        if ( isTrueConduit(j) ) n++;
+    MomCap.linkOf = (int *) calloc((size_t)(n > 0 ? n : 1), sizeof(int));
+    MomCap.v = (double *) calloc((size_t)(n > 0 ? MOM_VALUES * n : 1), sizeof(double));
+    if ( MomCap.linkOf == NULL || MomCap.v == NULL )
+    {
+        freeConduitMomentum();
+        return 1;
+    }
+    for ( j = 0; j < Nobjects[LINK]; j++ )
+        if ( isTrueConduit(j) ) MomCap.linkOf[c++] = j;
+    MomCap.n = n;
+    MomCap.on = TRUE;
+    return 0;
+}
+
+//=============================================================================
+
+int dynwave_getConduitMomentumLinks(int* out, int capacity)               //TRITON
+//
+//  Output:  returns the conduit count written, or -1 if the capture is off or
+//           the buffer is NULL or shorter than the count
+//  Purpose: the SWMM link index of each recorded conduit, in record order.
+//
+{
+    int c;
+
+    if ( !MomCap.on || out == NULL || capacity < MomCap.n ) return -1;
+    for ( c = 0; c < MomCap.n; c++ ) out[c] = MomCap.linkOf[c];
+    return MomCap.n;
+}
+
+//=============================================================================
+
+int dynwave_getConduitMomentum(double* out, int capacity)                 //TRITON
+//
+//  Output:  returns the conduit count written, 0 if dynwave_execute did not run
+//           in the swmm_step that just returned, or -1 if the capture is off or
+//           the buffer is NULL or shorter than MOM_VALUES per conduit
+//  Purpose: per conduit, node-major: full_time (s), head_diff_time (ft s),
+//           flow_sq_time (cfs2 s), q_start, q_end (cfs per barrel), max_miss (ft).
+//
+{
+    int c;
+
+    if ( !MomCap.on || out == NULL || capacity < MOM_VALUES * MomCap.n ) return -1;
+    if ( !DiagStepRan ) return 0;
+    for ( c = 0; c < MOM_VALUES * MomCap.n; c++ ) out[c] = MomCap.v[c];
+    return MomCap.n;
 }
 
 //=============================================================================
@@ -1718,6 +2210,13 @@ void dynwave_resetStepDiagnostics(void)                                   //TRIT
         ConduitCap.nSteps = 0;
     }
     TraceCap.nSteps = 0;                                                  //TRITON
+    if ( NodeStore.parts )                                                //TRITON
+        for ( i = 0; i < Nobjects[NODE]; i++ ) NodeStore.carryMax[i] = 0.0;
+    if ( MomCap.on && MomCap.v )                                          //TRITON
+    {
+        for ( i = 0; i < MOM_VALUES * MomCap.n; i++ ) MomCap.v[i] = 0.0;
+        MomCap.nSteps = 0;
+    }
 }
 
 //=============================================================================
@@ -2455,6 +2954,13 @@ int dynwave_getConduitSnapshot(double* out, int capacity)                 //TRIT
         double  half = link_getLength(j) / 2.0 * Conduit[k].barrels;
         const double* s = ConduitCap.sink + 3 * k;
         int     solved = (s[0] != 0.0 || s[1] != 0.0 || s[2] != 0.0);
+        if ( NodeStore.parts & SWMM_NODE_STORE_CHARGE )                        //TRITON
+        {
+            out[3 * c] = Link[j].newVolume;
+            out[3 * c + 1] = NodeStore.pipe[2 * k];
+            out[3 * c + 2] = NodeStore.pipe[2 * k + 1];
+            continue;
+        }
         out[3 * c] = solved ? Link[j].newVolume : 0.0;
         out[3 * c + 1] = ((s[0] + s[2]) / 2.0) * half;
         out[3 * c + 2] = ((s[1] + s[2]) / 2.0) * half;

@@ -601,6 +601,29 @@ namespace Triton
 
     swmm_model.coupled_exchange_end_of_step = arglist.swmm_exchange_end_of_step;
 
+    // Volume-exact node update, full-area flow and the momentum record: each refused unless
+    // 0 or 1, and the node update with the ponding settings it cannot be used with. The
+    // engine refuses another surcharge method than SLOT once the model is open.
+    {
+      std::string nv_err = SWMM_triton::test_switch_cfg_error("swmm_node_volume_exact", arglist.swmm_node_volume_exact);
+      if (nv_err.empty())
+        nv_err = SWMM_triton::test_switch_cfg_error("swmm_slot_full_area_flow", arglist.swmm_slot_full_area_flow);
+      if (nv_err.empty())
+        nv_err = SWMM_triton::test_switch_cfg_error("swmm_diag_conduit_momentum", arglist.swmm_diag_conduit_momentum);
+      if (nv_err.empty() && arglist.swmm_node_volume_exact == 1)
+        nv_err = SWMM_triton::node_volume_exact_cfg_error(arglist.swmm_stock_ponding,
+            arglist.swmm_test_ponded_state_consistent, arglist.swmm_test_store_drop_booked,
+            arglist.swmm_test_ponded_relaxed, arglist.swmm_test_ponded_implicit);
+      if (!nv_err.empty())
+      {
+        if (rank == 0) std::cerr << ERROR << nv_err << std::endl;
+        MPI_Barrier(ENSIFY_COMM_WORLD);
+        MPI_Abort(ENSIFY_COMM_WORLD, EXIT_FAILURE);
+      }
+      swmm_model.coupled_node_volume_exact = arglist.swmm_node_volume_exact;
+      swmm_model.coupled_slot_full_area_flow = arglist.swmm_slot_full_area_flow;
+    }
+
     // Surface-flood booking: refuse any value but 0 or 1 before the SWMM start-up, then
     // hand it to the model, which gives it to the engine before any step.
     {
@@ -767,6 +790,8 @@ namespace Triton
       // Per-conduit attribution capture (cfg swmm_diag_conduit_attribution): declared beside it,
       // for the same reason. Declares nothing with the key at 0.
       swmm_model.declare_conduit_attribution(arglist.swmm_diag_conduit_attribution != 0);
+      // Momentum record (cfg swmm_diag_conduit_momentum): declared beside it, for the same reason.
+      swmm_model.declare_conduit_momentum(arglist.swmm_diag_conduit_momentum != 0);
       // Per-node trace (cfg swmm_diag_node_trace): declared beside it, for the same reason.
       // Declares nothing with the key empty.
       swmm_model.declare_node_trace(arglist.swmm_diag_node_trace);
@@ -807,6 +832,11 @@ namespace Triton
         swmm_model.open_exchange_log_truncate();
       }
     }
+
+    // Volume-exact node update: the pipes hold water before the first step, so the
+    // attribution capture's first interval starts from the engine's state, clean or resumed.
+    if (rank == 0 && swmm_model.global_num_of_swmm_links > 0 && arglist.swmm_node_volume_exact == 1)
+      swmm_model.seed_conduit_attribution();
 
     // Either resume route leaves rank 0's global_new_depth[] at the node depths for t_k --
     // replay_exchange_history() by stepping SWMM through 0..t_k, try_restore_state_snapshot() by
@@ -2776,6 +2806,11 @@ namespace Triton
           swmm_model.write_conduit_attribution_interval(simtime);
           st.stop(DIAG_TIME);
         }
+        if (rank == 0 && swmm_model.global_num_of_swmm_links > 0 && swmm_model.conduit_momentum_enabled()) {
+          st.start(DIAG_TIME);
+          swmm_model.write_conduit_momentum_interval(simtime);
+          st.stop(DIAG_TIME);
+        }
 #endif
 
         // Print-instant row of the surface captures: the interval's reductions and
@@ -2911,6 +2946,8 @@ namespace Triton
       // Per-conduit attribution tail (rank 0), under the same rule as the node volume tail.
       if (rank == 0 && swmm_model.global_num_of_swmm_links > 0 && swmm_model.conduit_attribution_enabled())
         swmm_model.write_conduit_attribution_interval((double)simtime, true);
+      if (rank == 0 && swmm_model.global_num_of_swmm_links > 0 && swmm_model.conduit_momentum_enabled())
+        swmm_model.write_conduit_momentum_interval((double)simtime, true);
 #endif
 #endif
       diag_log::close_all();

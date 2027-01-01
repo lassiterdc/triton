@@ -776,6 +776,29 @@ static void snapshot_traverse(TSnapCtx* c, int maxStats)
         snap_name(c, "Xnode", "dYdT");        snap_d(c, dyd);
     }
 
+    // --- the volume-exact update's carried water and pipe end water. Named and
+    //     written only with the update on, so a snapshot without it is unchanged;
+    //     a snapshot and a run that differ in it have different manifests.
+    if ( dynwave_getNodeStoreParts() )
+    {
+        for (i = 0; i < SNAP_N(c, Nobjects[NODE]); i++)
+        {
+            double* carry = &_snapDummyScalar;
+            if ( c->mode != SNAP_MANIFEST &&
+                 !dynwave_getNodeStoreRefs(i, &carry) ) { c->error = 1; return; }
+            snap_name(c, "NodeStore", "carry");   snap_d(c, carry);
+        }
+        for (i = 0; i < SNAP_N(c, Nlinks[CONDUIT]); i++)
+        {
+            double* end1 = &_snapDummyScalar;
+            double* end2 = &_snapDummyScalar;
+            if ( c->mode != SNAP_MANIFEST &&
+                 !dynwave_getPipeStoreRefs(i, &end1, &end2) ) { c->error = 1; return; }
+            snap_name(c, "NodeStore", "pipe1");   snap_d(c, end1);
+            snap_name(c, "NodeStore", "pipe2");   snap_d(c, end2);
+        }
+    }
+
     // --- the global routing clocks: singletons reset by the start path and
     //     read before the step writes them (NewRoutingTime/ReportTime are
     //     extern in globals.h; NewRuleTime/NextEvent are static in routing.c

@@ -150,6 +150,36 @@ int    DLLEXPORT swmm_getNonConvergedNodes(int *ordinals, int capacity);   //TRI
 int    DLLEXPORT swmm_setCoupledSubstep(int on);                    //TRITON
 int    DLLEXPORT swmm_setStockPonding(int on);                      //TRITON
 int    DLLEXPORT swmm_setNodeAreaMean(int on);                      //TRITON
+
+// --- volume-exact node update (TRITON; cfg swmm_node_volume_exact and
+//     swmm_slot_full_area_flow; SLOT only). Set after every swmm_open and after the
+//     ponding switches, before any step, replay or snapshot restore. Both return 0 or:
+//     1 not SLOT, 2 stock ponding or a ponding test switch is on, 3 a Type1 pump draws
+//     on a junction, 4 out of memory, 5 no project started or a step already taken.
+//     swmm_setNodeVolumeParts switches the four parts of the update one by one and is
+//     for test drivers only; the key is all four (swmm_setNodeVolumeExact).
+//     swmm_getNodeCarry writes 2 values per non-outfall node: the water carried now
+//     (ft3) and the largest carried water of any routing step of the swmm_step that
+//     just returned, as a level (ft).
+#define SWMM_NODE_STORE_CHARGE 1   // the node answers for its pipes' change of water
+#define SWMM_NODE_STORE_SLOT   2   // the slot stores the integral of its width
+#define SWMM_NODE_STORE_SHAFT  4   // the shaft stores water, below and above the rim
+#define SWMM_NODE_STORE_CARRY  8   // what a step leaves over goes into the next
+int    DLLEXPORT swmm_setNodeVolumeExact(int on);                   //TRITON
+int    DLLEXPORT swmm_setNodeVolumeParts(int parts);                //TRITON
+int    DLLEXPORT swmm_setSlotFullAreaFlow(int on);                  //TRITON
+int    DLLEXPORT swmm_getNodeCarry(double *out, int capacity);      //TRITON
+
+// --- per-conduit momentum record (TRITON; cfg swmm_diag_conduit_momentum). Capture
+//     only. swmm_getConduitMomentum writes, per true conduit in link-index order, 6
+//     values of the swmm_step that just returned: time with both ends full (s), the
+//     time integrals over it of the head difference (ft s) and of q|q| (cfs2 s), the
+//     flow per barrel at the step's start and end (cfs) and the largest miss of a
+//     routing step, |head difference - friction - change of flow| (ft). It returns
+//     the conduit count, 0 if no routing ran, or -1.
+int    DLLEXPORT swmm_setConduitMomentum(int on);                   //TRITON
+int    DLLEXPORT swmm_getConduitMomentum(double *out, int capacity); //TRITON
+int    DLLEXPORT swmm_getConduitMomentumLinks(int *out, int capacity); //TRITON
 int    DLLEXPORT swmm_setExchangeEndOfStep(int on);                 //TRITON
 int    DLLEXPORT swmm_getNodeCouplingCoeffs(double *areaM2, double *reactionM2s,
                  int capacity);                                     //TRITON

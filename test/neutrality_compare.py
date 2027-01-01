@@ -1139,7 +1139,7 @@ CAPTURE_CALL = re.compile(r"\bdiag_surface\.\w+\s*\(|\bdiag_log::\w+\s*\(|\bdiag
 # erratum E-9: the one swmm_exchange_m3 read of exchange_q after the coupling block closes SWMM_TIME
 EXEMPT_CALLS = re.compile(r"\badd_exchange\s*\(")
 # the T1 rows: statements guarded by the predicate of a per-step or per-interval SWMM capture (rank 0, no collective)
-T1_GUARD = re.compile(r"step_diag_due\s*\(|node_path3_enabled\s*\(|node_volume_enabled\s*\(|conduit_attribution_enabled\s*\(")
+T1_GUARD = re.compile(r"step_diag_due\s*\(|node_path3_enabled\s*\(|node_volume_enabled\s*\(|conduit_attribution_enabled\s*\(|conduit_momentum_enabled\s*\(")
 SWMM_GUARD = re.compile(r"global_num_of_swmm_links")
 # erratum E-75, rows R-1 and R-2 of rule 6 (chunk 1j.1's T2 driven-outfall positions, rank-local, no collective):
 # R-1 the one-time setup call that switches the two driven-outfall balance columns on, the line itself;

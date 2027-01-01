@@ -49,6 +49,15 @@
  *                                   readback is a diagnostic, since SWMM's outfall rule lifts an outfall's
  *                                   depth above its fixed stage while its link discharges critically
  *   C rec sub elapsed_s             the engine clock after the step, in seconds
+ * --node-volume-exact 0|1 and --slot-full-area-flow 0|1 (default 0) are swmm_node_volume_exact and
+ * swmm_slot_full_area_flow. --node-volume-parts N (0..15, a sum of SWMM_NODE_STORE_*) switches the parts
+ * of the volume-exact update one by one; no cfg key can, and it excludes --node-volume-exact. With any
+ * part on swmm_node_volume.bin is DNV4: DNV2 plus carry_end (ft3) and carry_level_max (ft), 8 + 116n bytes.
+ * --conduit-momentum 1 writes swmm_conduit_momentum.bin and .links (DCM1) as swmm_diag_conduit_momentum.
+ * --save-snapshot F --stop-record N stops after N records and writes the engine's state snapshot F;
+ * --load-snapshot F --skip-records N restores it and feeds the records after the first N. The resumed run
+ * writes the capture records of its own steps; N closes a print window.
+ *
  * Exit codes: 0 ran, 2 bad arguments or files, 3 the engine refused a call.
  *
  * Capture files. swmm_setNodeVolumeCapture(1) is set before the first step, and after every step the
@@ -140,6 +149,9 @@
 /* routing_setCouplingNodes is not part of swmm5.h: the coupled solver declares it extern "C"
    (src/swmm_triton.h) and calls it after every swmm_open, before any step. */
 extern int routing_setCouplingNodes(const int *nodeIndex, int n);
+/* the state snapshot of external/swmm/src/solver/snapshot.c, as src/swmm_triton.h declares it */
+extern int snapshot_save(const char *path);
+extern int snapshot_load(const char *path, char *errMsg, int errMsgLen);
 
 #define MAGIC_V2 0x53574D32
 #define MAGIC_V3 0x53574D33
@@ -157,6 +169,8 @@ enum { ARM_RECORDED, ARM_SUBSTEP4, ARM_PONDING, ARM_ZEROEXCH };
 #define MAGIC_DSP2 0x44535032
 #define MAGIC_DNV2 0x444E5632
 #define MAGIC_DNV3 0x444E5633    /* DNV2 plus the two agreement columns, when a ponding switch is on */
+#define MAGIC_DNV4 0x444E5634    /* DNV2 plus the two carried-water columns, under the volume-exact update */
+#define MAGIC_DCM1 0x44434D31
 #define MAGIC_DCA1 0x44434131
 #define MAGIC_DEA1 0x44454131
 #define DEA1_HEADER_BYTES 24
@@ -177,6 +191,9 @@ static struct
     double *sum;                 /* interval sums, 11 columns of n (dv, dvol, dlink, vin, vout, q_lost, d_drop, c_floor, gind_link, gind_lateral, gind_exchange) */
     int32_t *brsum;              /* interval sums, 3 columns of n (normal, surcharged, flooded) */
     int agree;                   /* swmm_node_volume.bin carries DNV3 records */
+    int carried;                 /* swmm_node_volume.bin carries DNV4 records */
+    double *cbuf;                /* swmm_getNodeCarry: 2 values per node */
+    double *cend, *cmax;         /* the interval's carried water at its end and largest level */
     double *abuf, *amax;         /* swmm_getNodeVolumeAgreement and the interval's largest, one per node */
     int *nbuf;                   /* swmm_getNodeVolumeAgreement: steps over, one per node */
     int32_t *aover;              /* the interval's steps over, one per node */
@@ -232,7 +249,7 @@ static void out_dir(const char *outpath, char *dir, size_t size)
 }
 
 /* Opens the four files in the directory of the SWMM .out file; call after swmm_start. */
-static void cap_open(const char *outpath, int dsp2, int agree)
+static void cap_open(const char *outpath, int dsp2, int agree, int carried)
 {
     char dir[4096], path[4600];
     out_dir(outpath, dir, sizeof dir);
@@ -252,6 +269,10 @@ static void cap_open(const char *outpath, int dsp2, int agree)
     cap.amax = (double *)calloc((size_t)cap.n, sizeof(double));
     cap.nbuf = (int *)calloc((size_t)cap.n, sizeof(int));
     cap.aover = (int32_t *)calloc((size_t)cap.n, sizeof(int32_t));
+    cap.carried = carried;
+    cap.cbuf = (double *)calloc(2 * (size_t)cap.n, sizeof(double));
+    cap.cend = (double *)calloc((size_t)cap.n, sizeof(double));
+    cap.cmax = (double *)calloc((size_t)cap.n, sizeof(double));
     cap_write_sidecars(dir);
     snprintf(path, sizeof path, "%s/swmm_step_diag.bin", dir);
     cap.fstep = fopen(path, "wb");
@@ -259,7 +280,7 @@ static void cap_open(const char *outpath, int dsp2, int agree)
     cap.fvol = fopen(path, "wb");
     if (!cap.fstep || !cap.fvol) die("cannot write a capture file");
     put_header(cap.fstep, dsp2 ? MAGIC_DSP2 : MAGIC_DSP1, 0);
-    put_header(cap.fvol, agree ? MAGIC_DNV3 : MAGIC_DNV2, cap.n);
+    put_header(cap.fvol, carried ? MAGIC_DNV4 : agree ? MAGIC_DNV3 : MAGIC_DNV2, cap.n);
 }
 
 static void cap_begin_record(void)
@@ -323,6 +344,16 @@ static void cap_after_step(void)
         {
             if (cap.abuf[k] > cap.amax[k]) cap.amax[k] = cap.abuf[k];
             cap.aover[k] += cap.nbuf[k];
+        }
+    }
+    if (cap.carried)
+    {
+        w = swmm_getNodeCarry(cap.cbuf, 2 * n);
+        if (w != n) { fprintf(stderr, "swmm_getNodeCarry wrote %d of %d nodes\n", w, n); exit(3); }
+        for (k = 0; k < n; ++k)
+        {
+            cap.cend[k] = cap.cbuf[2 * k];
+            if (cap.cbuf[2 * k + 1] > cap.cmax[k]) cap.cmax[k] = cap.cbuf[2 * k + 1];
         }
     }
     ++cap.vsteps;
@@ -463,6 +494,77 @@ static void ca_flush_interval(double t_end)
     free(col);
 }
 
+/* --- the conduit momentum record (swmm_diag_conduit_momentum): DCM1, per interval {f64 t_end,
+   i32 n_steps, i32 reserved, six f64[m] columns: full_time, head_diff_time, flow_sq_time, q_start,
+   q_end, max_miss}, as src/swmm_triton.h conduit_momentum_interval_t::take writes it. --- */
+static struct
+{
+    int m;
+    FILE *f;
+    double *buf;                 /* swmm_getConduitMomentum: 6 per conduit, node-major */
+    double *col;                 /* 6 columns of m */
+    int32_t nsteps;              /* swmm_steps that routed in the interval */
+} cm;
+
+static void cm_open(const char *outpath)
+{
+    char dir[4096], path[4600], name[MAXNAME];
+    int *links, k, total = swmm_getCount(swmm_LINK);
+    FILE *fl;
+
+    if (swmm_setConduitMomentum(1) != 0) die("swmm_setConduitMomentum refused its argument");
+    links = (int *)malloc((size_t)(total > 0 ? total : 1) * sizeof(int));
+    cm.m = swmm_getConduitMomentumLinks(links, total);
+    if (cm.m <= 0) die("the model lists no conduit to capture");
+    out_dir(outpath, dir, sizeof dir);
+    snprintf(path, sizeof path, "%s/swmm_conduit_momentum.links", dir);
+    fl = fopen(path, "w");
+    if (!fl) die("cannot write the conduit sidecar");
+    for (k = 0; k < cm.m; ++k)
+    {
+        name[0] = '\0';
+        swmm_getName(swmm_LINK, links[k], name, (int)sizeof name);
+        fprintf(fl, "%s\n", name);
+    }
+    if (fclose(fl) != 0) die("cannot write the conduit sidecar");
+    free(links);
+    cm.buf = (double *)calloc(6 * (size_t)cm.m, sizeof(double));
+    cm.col = (double *)calloc(6 * (size_t)cm.m, sizeof(double));
+    snprintf(path, sizeof path, "%s/swmm_conduit_momentum.bin", dir);
+    cm.f = fopen(path, "wb");
+    if (!cm.f) die("cannot write a capture file");
+    put_header(cm.f, MAGIC_DCM1, cm.m);
+}
+
+static void cm_after_step(void)
+{
+    int w, k, j;
+    if (!cm.f) return;
+    w = swmm_getConduitMomentum(cm.buf, 6 * cm.m);
+    if (w == 0) return;                        /* no dynamic wave solution in this step */
+    if (w != cm.m) { fprintf(stderr, "swmm_getConduitMomentum wrote %d of %d conduits\n", w, cm.m); exit(3); }
+    for (k = 0; k < cm.m; ++k)
+    {
+        const double *v = cm.buf + 6 * k;
+        for (j = 0; j < 3; ++j) cm.col[j * cm.m + k] += v[j];
+        if (cm.nsteps == 0) cm.col[3 * cm.m + k] = v[3];
+        cm.col[4 * cm.m + k] = v[4];
+        if (v[5] > cm.col[5 * cm.m + k]) cm.col[5 * cm.m + k] = v[5];
+    }
+    ++cm.nsteps;
+}
+
+static void cm_flush_interval(double t_end)
+{
+    const int32_t reserved = 0;
+    put(cm.f, &t_end, 8);
+    put(cm.f, &cm.nsteps, 4);
+    put(cm.f, &reserved, 4);
+    put(cm.f, cm.col, 6 * (size_t)cm.m * sizeof(double));
+    memset(cm.col, 0, 6 * (size_t)cm.m * sizeof(double));
+    cm.nsteps = 0;
+}
+
 /* --- the applied exchange (M5): swmm_exchange_applied.bin, DEA1. Step records stream to the file; the
    window records collect in memory and follow them, because the header's two counts are known only at
    the end. The windows close where the node-volume record closes (cap_flush_interval). --- */
@@ -562,10 +664,17 @@ static void cap_flush_interval(double t_end)
         memset(cap.amax, 0, (size_t)cap.n * sizeof(double));
         memset(cap.aover, 0, (size_t)cap.n * sizeof(int32_t));
     }
+    if (cap.carried)
+    {
+        put(cap.fvol, cap.cend, (size_t)cap.n * sizeof(double));
+        put(cap.fvol, cap.cmax, (size_t)cap.n * sizeof(double));
+        memset(cap.cmax, 0, (size_t)cap.n * sizeof(double));
+    }
     memset(cap.sum, 0, 11 * (size_t)cap.n * sizeof(double));
     memset(cap.brsum, 0, 3 * (size_t)cap.n * sizeof(int32_t));
     cap.vsteps = 0;
     if (ca.on) ca_flush_interval(t_end);
+    if (cm.f) cm_flush_interval(t_end);
     if (ea.f) ea_flush_window(t_end);
 }
 
@@ -589,6 +698,7 @@ static void cap_close(double t_end)
     if (fclose(cap.fstep) != 0 || fclose(cap.fvol) != 0) die("cannot write a capture file");
     if (ca.on && fclose(ca.f) != 0) die("cannot write a capture file");
     if (ea.f) ea_close();
+    if (cm.f && fclose(cm.f) != 0) die("cannot write a capture file");
 }
 
 static void fail_engine(const char *what, int rc)
@@ -883,6 +993,9 @@ int main(int argc, char **argv)
     int ended = 0, substep;
     double print_interval = 0.0, t_end = 0.0, cum_t = 0.0;
     int cond_attr = 0;
+    int nv_exact = 0, nv_parts = -1, slot_flow = 0, momentum = 0;
+    const char *save_file = NULL, *load_file = NULL;
+    long stop_record = -1, skip_records = 0;
     int test_ponded = 0, test_drop = 0, test_minsurf = 0, test_relax = 0;
     double manhole_diameter = 0.0;
     int perm = PERM_NONE, substeps_opt = -1;
@@ -923,6 +1036,14 @@ int main(int argc, char **argv)
         else if (!strcmp(key, "--print-interval")) print_interval = atof(argv[i + 1]);
         else if (!strcmp(key, "--node-trace")) trace_file = argv[i + 1];
         else if (!strcmp(key, "--conduit-attribution")) cond_attr = atoi(argv[i + 1]);
+        else if (!strcmp(key, "--node-volume-exact")) nv_exact = atoi(argv[i + 1]);
+        else if (!strcmp(key, "--node-volume-parts")) nv_parts = atoi(argv[i + 1]);
+        else if (!strcmp(key, "--slot-full-area-flow")) slot_flow = atoi(argv[i + 1]);
+        else if (!strcmp(key, "--conduit-momentum")) momentum = atoi(argv[i + 1]);
+        else if (!strcmp(key, "--save-snapshot")) save_file = argv[i + 1];
+        else if (!strcmp(key, "--stop-record")) stop_record = atol(argv[i + 1]);
+        else if (!strcmp(key, "--load-snapshot")) load_file = argv[i + 1];
+        else if (!strcmp(key, "--skip-records")) skip_records = atol(argv[i + 1]);
         else if (!strcmp(key, "--test-ponded-state-consistent")) test_ponded = atoi(argv[i + 1]);
         else if (!strcmp(key, "--test-store-drop-booked")) test_drop = atoi(argv[i + 1]);
         else if (!strcmp(key, "--test-min-surfarea-off")) test_minsurf = atoi(argv[i + 1]);
@@ -937,6 +1058,12 @@ int main(int argc, char **argv)
     }
     if (!inp || !rpt || !out || !replay || !logp) die("--inp, --rpt, --out, --replay and --log are required");
     if (node_area_mean != 0 && node_area_mean != 1) die("--node-area-mean must be 0 or 1");
+    if ((nv_exact | slot_flow | momentum) & ~1) die("--node-volume-exact, --slot-full-area-flow and --conduit-momentum are 0 or 1");
+    if (nv_parts < -1 || nv_parts > 15) die("--node-volume-parts is 0 to 15");
+    if (nv_parts >= 0 && nv_exact) die("--node-volume-parts and --node-volume-exact exclude each other");
+    if (nv_parts < 0) nv_parts = nv_exact ? 15 : 0;
+    if ((save_file != NULL) != (stop_record > 0)) die("--save-snapshot and --stop-record go together");
+    if ((load_file != NULL) != (skip_records > 0)) die("--load-snapshot and --skip-records go together");
     if (!strcmp(arm_name, "recorded")) arm = ARM_RECORDED;
     else if (!strcmp(arm_name, "substep4")) arm = ARM_SUBSTEP4;
     else if (!strcmp(arm_name, "ponding")) arm = ARM_PONDING;
@@ -1014,11 +1141,25 @@ int main(int argc, char **argv)
         free(a_eff);
         if (rc != 0) fail_engine("swmm_setNodeEffectiveArea", rc);
     }
+    rc = swmm_setNodeVolumeParts(nv_parts);
+    if (rc != 0) fail_engine("swmm_setNodeVolumeParts", rc);
+    rc = swmm_setSlotFullAreaFlow(slot_flow);
+    if (rc != 0) fail_engine("swmm_setSlotFullAreaFlow", rc);
     swmm_setNodeVolumeCapture(1);                       /* records only; no hydraulic value changes */
-    cap_open(out, substep || nsub > 1, test_prelaxed || test_pimplicit);
+    cap_open(out, substep || nsub > 1, test_prelaxed || test_pimplicit, nv_parts != 0);
+    if (momentum) cm_open(out);
     if (trace_file) trace_open(out, trace_file);
     if (cond_attr) ca_open(out);
     ea_open(out, n);
+    if (load_file)
+    {
+        char msg[512] = "";
+        if (snapshot_load(load_file, msg, (int)sizeof msg) != 0) { fprintf(stderr, "openloop_driver: %s\n", msg); return 3; }
+    }
+    /* the volume-exact update holds pipe water before the first step: the first attribution
+       interval starts from the engine's state */
+    if (ca.on && nv_parts != 0 && swmm_getConduitSnapshot(ca.prev, 3 * ca.m) != ca.m)
+        die("swmm_getConduitSnapshot did not write every conduit");
 
     us = ((int)swmm_getValue(swmm_FLOWUNITS, 0) >= swmm_CFS && (int)swmm_getValue(swmm_FLOWUNITS, 0) <= swmm_MGD);
 
@@ -1105,6 +1246,12 @@ int main(int argc, char **argv)
             }
         }
         if (wm == 0) break;
+        if (rec < skip_records)      /* records before the loaded snapshot: read, not fed */
+        {
+            rec += (long)wm;
+            cap.pid = pid_g;         /* the capture's print instants closed, as the stopped run left it */
+            continue;
+        }
         if (perm != PERM_NONE) permute_window(wq, wdt, wm, n, perm, shift);
 
         for (wi = 0; wi < wm; ++wi)
@@ -1135,6 +1282,7 @@ int main(int argc, char **argv)
                     if (rc != 0) fail_engine("swmm_step", rc);
                     if (elapsed <= 0.0 || elapsed < prev_clock) { ended = 1; break; }   /* the call that ends the run advanced nothing */
                     cap_after_step();
+                    cm_after_step();
                     ca_after_step();
                     trace_after_step();
                     ea_step(s == nsub - 1 ? rec_end : rec_end - dt + (double)(s + 1) * sub_dt, qapp, sub_dt);
@@ -1152,9 +1300,11 @@ int main(int argc, char **argv)
             cap_end_record(t_end, dt, nsub, nsub > 1);
             cap_close_interval_if_due(t_end, print_interval);
             ++rec;
+            if (rec == stop_record) break;
         }
-        if (ended) break;
+        if (ended || rec == stop_record) break;
     }
+    if (save_file && snapshot_save(save_file) != 0) die("cannot write the state snapshot");
     trace_close();
     cap_close(t_end);
     {

@@ -31,6 +31,10 @@
 # with both this key and swmm_node_area_mean 0, every hydraulic output AND every restart file (cfg/config_*.cfg and
 # swmm/*_state_cp*.snapshot) equals the baseline byte for byte; a value of 2 and each setting DR-7 refuses with the key
 # (a coupling interval above 1, a coupling lag, swmm_substep=1, a start from a checkpoint) stop the run naming the reason.
+# Case N23 (cfg keys swmm_node_volume_exact, swmm_slot_full_area_flow, swmm_diag_conduit_momentum) runs the fixed case,
+# CPU np1 and np8: with the three keys absent and with them 0, every hydraulic output AND every restart file equals the
+# baseline byte for byte; a value of 2 of each, each ponding setting the volume update refuses, and the two volume keys
+# on a model without SLOT stop the run naming the key.
 #
 # Known, unexplained slowdown: N3/cpu_np8/perf fails. The timer columns outside the band have differed between runs
 # (Other on several ranks; SWMM and SWMM_MPI on rank 0, about 0.06 s against the 0.05 s band). The band and the DIAG
@@ -64,7 +68,7 @@ set -u
 THIS=$(readlink -f "$0")
 REPO=$(cd "$(dirname "$THIS")/.." && pwd)
 BASE_SHA=""; TEST_SHA=""; GPU_FLAGS_FILE=""; CPU_FLAGS_FILE=""; WORK=""; KOKKOS_DIR=""
-CASES="N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22"; NP_BIG=8; NO_GPU=0; KEEP_GOING=1; SEC_FLOOR=0.05; BUILD_ONLY=0; N6_PART=all
+CASES="N1,N2,N3,N4,N5,N6,N7,N8,N9,N10,N11,N12,N13,N14,N15,N16,N17,N18,N19,N20,N21,N22,N23"; NP_BIG=8; NO_GPU=0; KEEP_GOING=1; SEC_FLOOR=0.05; BUILD_ONLY=0; N6_PART=all
 while [ $# -gt 0 ]; do
   case "$1" in
     --baseline-sha) BASE_SHA=$2; shift 2;;
@@ -1803,6 +1807,7 @@ case_N22() {
     "swmm_exchange_end_of_step=1 cannot start from a checkpoint (checkpoint_id=2)" \
     no_edit swmm_exchange_end_of_step=1 checkpoint_id=2
 }
+N_OFF_KEY_LINES='^swmm_(exchange_end_of_step|node_area_mean|node_volume_exact|slot_full_area_flow|diag_conduit_momentum)=0$'
 # n22_restarts_equal A B : exit 0 when both runs wrote restart files (a checkpoint cfg and
 # at least one SWMM state snapshot) and every one of A's exists in B with the same bytes.
 n22_restarts_equal() {
@@ -1816,8 +1821,8 @@ n22_restarts_equal() {
     n=$((n+1))
     # a restart cfg repeats the run's own cfg lines, so the line of a key the arm set to 0 is dropped
     case $rel in
-      cfg/*) cmp -s <(grep -vE '^swmm_(exchange_end_of_step|node_area_mean)=0$' "$a/$rel") \
-                    <(grep -vE '^swmm_(exchange_end_of_step|node_area_mean)=0$' "$b/$rel") ;;
+      cfg/*) cmp -s <(grep -vE "$N_OFF_KEY_LINES" "$a/$rel") \
+                    <(grep -vE "$N_OFF_KEY_LINES" "$b/$rel") ;;
       *) cmp -s "$a/$rel" "$b/$rel" ;;
     esac || { echo "restart file differs: $rel"; rc=1; }
   done <<< "$fa"
@@ -1826,9 +1831,54 @@ n22_restarts_equal() {
   return $rc
 }
 
+# ------------------------------------------------------------------ N23: the volume-exact update and the momentum record
+# With the three keys absent or 0 every output and restart file equals the baseline byte for byte
+# (the restart comparison of N22); each refused value and combination stops the run naming the key.
+case_N23() {
+  need_cpu || return 1
+  local np k
+  local zero="swmm_node_volume_exact=0 swmm_slot_full_area_flow=0 swmm_diag_conduit_momentum=0"
+  for np in 1 "$NP_BIG"; do
+    base_run cpu "$np" "_n23" || continue
+    local base_out="$BASE_OUT"
+    branch_run "n23_off_np$np" cpu "$np" || continue
+    HYD=1 chk "N23/off_np$np" 0 "the three keys absent, CPU np$np: equals the ${BASE_SHA:0:8} baseline byte for byte" \
+      $CMP "$NEUT" compare --a "$base_out" --b "$ARM_OUT"
+    HYD=1 chk "N23/off_np$np/restarts" 0 "the three keys absent, CPU np$np: every restart file equals the baseline byte for byte" \
+      n22_restarts_equal "$base_out" "$ARM_OUT"
+    branch_run "n23_zero_np$np" cpu "$np" $zero || continue
+    HYD=1 chk "N23/zero_np$np" 0 "the three keys 0, CPU np$np: equals the ${BASE_SHA:0:8} baseline byte for byte" \
+      $CMP "$NEUT" compare --a "$base_out" --b "$ARM_OUT"
+    HYD=1 chk "N23/zero_np$np/restarts" 0 "the three keys 0, CPU np$np: every restart file equals the baseline byte for byte" \
+      n22_restarts_equal "$base_out" "$ARM_OUT"
+  done
+
+  for k in swmm_node_volume_exact swmm_slot_full_area_flow swmm_diag_conduit_momentum; do
+    refusal_arm "N23/refuse/value_$k" "$k=2" "$k must be 0 or 1, read 2" no_edit "$k=2"
+  done
+  refusal_arm "N23/refuse/stock" "swmm_node_volume_exact=1 with swmm_stock_ponding=1" \
+    "swmm_node_volume_exact=1 cannot be used with swmm_stock_ponding" no_edit swmm_node_volume_exact=1 swmm_stock_ponding=1
+  refusal_arm "N23/refuse/consistent" "swmm_node_volume_exact=1 with swmm_test_ponded_state_consistent=1" \
+    "swmm_node_volume_exact=1 cannot be used with swmm_test_ponded_state_consistent" \
+    no_edit swmm_node_volume_exact=1 swmm_test_ponded_state_consistent=1
+  refusal_arm "N23/refuse/drop" "swmm_node_volume_exact=1 with swmm_test_store_drop_booked=1" \
+    "swmm_node_volume_exact=1 cannot be used with swmm_test_store_drop_booked" \
+    no_edit swmm_node_volume_exact=1 swmm_test_store_drop_booked=1
+  # the two ponding switches need the state switch, which is named first
+  for k in swmm_test_ponded_relaxed swmm_test_ponded_implicit; do
+    refusal_arm "N23/refuse/$k" "swmm_node_volume_exact=1 with $k=1" "swmm_node_volume_exact=1 cannot be used with" \
+      no_edit swmm_node_volume_exact=1 swmm_test_ponded_state_consistent=1 "$k=1"
+  done
+  # the fixed case names no SURCHARGE_METHOD, so it is EXTRAN
+  refusal_arm "N23/refuse/extran_volume" "swmm_node_volume_exact=1 on an EXTRAN model" \
+    "SWMM refused swmm_node_volume_exact=1" no_edit swmm_node_volume_exact=1
+  refusal_arm "N23/refuse/extran_flow" "swmm_slot_full_area_flow=1 on an EXTRAN model" \
+    "SWMM refused swmm_slot_full_area_flow=1" no_edit swmm_slot_full_area_flow=1
+}
+
 # ------------------------------------------------------------------ run
 case_coverage || true
-for c in N1 N2 N3 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20 N21 N22; do
+for c in N1 N2 N3 N5 N6 N7 N8 N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20 N21 N22 N23; do
   if want "$c"; then say "=============== $c ==============="; "case_$c"; fi
 done
 

@@ -232,6 +232,10 @@ void    dynwave_close(void);
 double  dynwave_getRoutingStep(double fixedStep);
 int     dynwave_execute(double tStep);
 void    dwflow_findConduitFlow(int j, int steps, double omega, double dt);
+void    dwflow_setSlotIntegral(int on);                                   //TRITON
+void    dwflow_setFullAreaFlow(int on);                                   //TRITON
+void    dwflow_getEndStores(int j, double* v1, double* v2, double* surf1,
+                            double* surf2);                                //TRITON
 
 void    qualrout_init(void);
 void    qualrout_execute(double tStep);
@@ -341,6 +345,17 @@ void    dynwave_setStockPonding(int on);                                  //TRIT
 // present trial's areas (each raised to MinSurfArea) at a junction at or below its
 // rim at the start of the step and in the present trial.
 void    dynwave_setNodeAreaMean(int on);                                  //TRITON
+
+// Volume-exact node update (swmm_node_volume_exact; swmm5.h NODE_STORE_* parts), its
+// state for the snapshot, the full-area flow key and the conduit momentum record.
+int     dynwave_setNodeVolumeExact(int parts);                            //TRITON
+int     dynwave_getNodeStoreParts(void);                                  //TRITON
+int     dynwave_getNodeCarry(double* out, int capacity);                  //TRITON
+int     dynwave_getNodeStoreRefs(int node, double** carry);               //TRITON
+int     dynwave_getPipeStoreRefs(int k, double** end1, double** end2);    //TRITON
+int     dynwave_setConduitMomentum(int on);                               //TRITON
+int     dynwave_getConduitMomentum(double* out, int capacity);            //TRITON
+int     dynwave_getConduitMomentumLinks(int* out, int capacity);          //TRITON
 
 // End-of-step exchange key (swmm_exchange_end_of_step): DR-6's booking in
 // routeFlow and DR-7's A and S export, in slot order and SI units.

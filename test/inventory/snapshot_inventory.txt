@@ -267,7 +267,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #            it before that step writes it.
 # Seed roots: routing_execute, routeFlow, flowrout_execute, dynwave_execute
 # Walk: UNRESTRICTED -- every solver translation unit the closure reaches.
-# Functions reached: 299 across 37 translation unit(s)
+# Functions reached: 308 across 37 translation unit(s)
 # Step stream rooted at: swmm_step (the declared boundary)
 # Prologue, as declared: initSystemInflows -> link_setOldHydState -> node_setOldHydState -> node_initFlows -> initRoutingStep -> initNodeStates
 # Prologue, as the step stream reaches it: initSystemInflows -> link_setOldHydState -> node_setOldHydState -> node_initFlows -> initRoutingStep -> initNodeStates
@@ -276,8 +276,8 @@ TotalStepCount	-	long	no	globals.h	extern
 #   contributes controls.c: declares 7 non-const file-scope static(s)
 #   contributes culvert.c: writes through a global
 #   contributes datetime.c: declares 1 non-const file-scope static(s)
-#   contributes dwflow.c: declares 1 non-const file-scope static(s)
-#   contributes dynwave.c: declares 33 non-const file-scope static(s)
+#   contributes dwflow.c: declares 4 non-const file-scope static(s)
+#   contributes dynwave.c: declares 35 non-const file-scope static(s)
 #   contributes error.c: defines 1 file-scope global(s)
 #   contributes exfil.c: writes through a global
 #   EXCLUDED    findroot.c: declares no mutable state and writes no global
@@ -316,7 +316,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #   none -- every declared exclusion holds at this pin
 #
 # scalar-scope census -- a row key is the bare NAME:
-#   none -- each of the 177 file-scope statics the walk reaches is owned by exactly one unit, and none shadows a global
+#   none -- each of the 182 file-scope statics the walk reaches is owned by exactly one unit, and none shadows a global
 # SCALAR-SCOPE COLLISIONS: 0
 #
 # TRIAGE -- object<TAB>field<TAB>liveness<TAB>disposition<TAB>reason
@@ -368,6 +368,7 @@ TotalStepCount	-	long	no	globals.h	extern
 -	FirstSurfArea	LIVE	EXCLUDED	pointer/array name: `static double* FirstSurfArea` (dynwave.c) is a heap address allocated by dynwave_init, meaningless to carry between processes. The values behind it are per-step scratch: findNodeDepths writes the first trial's surface area when Steps == 0 and setNodeDepth reads it on the same routing step's trials only, so no value crosses a step boundary
 -	ForceMainEqn	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 -	FracPerv	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
+-	FullAreaFlow	LIVE	EXCLUDED	configuration, not resume state: cfg swmm_slot_full_area_flow, set by swmm_setSlotFullAreaFlow after every swmm_open
 -	Fumax	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
 -	GW	LIVE	EXCLUDED	pointer/array name: `GW = Subcatch[j].groundwater` (gwater.c:494) is a heap address into the .inp-derived subcatchment array, meaningless to carry between processes; any state behind it is carried on its own axis
 -	GWFlow	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
@@ -452,6 +453,8 @@ TotalStepCount	-	long	no	globals.h	extern
 -	SL	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
 -	SaveResultsFlag	LIVE	EXCLUDED	supplied by the caller as swmm_start's saveResults argument, so it is re-established on every start by the caller, not carried
 -	SkipSteadyState	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
+-	SlotIntegral	LIVE	EXCLUDED	configuration, not resume state: set by dynwave_setNodeVolumeExact after every swmm_open
+-	SlotTable	LIVE	EXCLUDED	derived from the crown cutoff alone and rebuilt by dwflow_setSlotIntegral
 -	SortedLinks	LIVE	EXCLUDED	pointer/array name: the value is a heap address produced during open/init, meaningless to carry between processes; any state behind it is carried on its own axis
 -	StartDateTime	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 -	Steps	LIVE	EXCLUDED	derived within the step: `Steps = 0` (dynwave.c:285) opens dynwave_execute's Picard loop before any read of it, so the iteration count is per-step and no value crosses the boundary
@@ -562,6 +565,11 @@ Link	timeLastSet	LIVE	ADMITTED	control state: the time the last control action f
 Link	totalLoad	LIVE	ADMITTED	water-quality accumulator: the Link Pollutant Load Summary (statsrpt.c:951) reads it, it is accumulated per step at qualrout.c:214, and link_initState zeroes it at every engine start (link.c:537)
 Link	type	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Link	xsect	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
+MomCap	linkOf	LIVE	EXCLUDED	pointer/array name: heap address rebuilt by dynwave_setConduitMomentum
+MomCap	n	LIVE	EXCLUDED	configuration of a capture: the conduit count, rebuilt by dynwave_setConduitMomentum
+MomCap	nSteps	LIVE	EXCLUDED	capture counter of one swmm_step, zeroed by dynwave_resetStepDiagnostics
+MomCap	on	LIVE	EXCLUDED	configuration of a capture, not resume state: set by swmm_setConduitMomentum after every swmm_open
+MomCap	v	LIVE	EXCLUDED	capture output of one swmm_step, zeroed by dynwave_resetStepDiagnostics; no routing statement reads it
 Node	ID	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Node	apiExtInflow	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Node	crownElev	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
@@ -591,6 +599,16 @@ Node	surDepth	LIVE	EXCLUDED	config: .inp surcharge depth -- every write is in no
 Node	treatment	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Node	type	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Node	updated	LIVE	ADMITTED	routing state: the per-step updated flag the dynamic-wave solution reads
+NodeStore	carry	LIVE	ADMITTED	routing state: the water each node has not yet stored, read by the next step's trials under swmm_node_volume_exact; serialized only with the update on
+NodeStore	carryMax	LIVE	EXCLUDED	capture output of one swmm_step: dynwave_resetStepDiagnostics zeroes it at the top of every swmm_step and only dynwave_getNodeCarry reads it
+NodeStore	carryTrial	LIVE	EXCLUDED	per-routing-step scratch of the volume-exact update: setNodeDepth writes it on every trial and closeNodeStores reads it in the same step, so no value crosses a step boundary
+NodeStore	charge	LIVE	EXCLUDED	per-routing-step scratch of the volume-exact update: chargeNodes zeroes it before each use, so no value crosses a step boundary
+NodeStore	netVolume	LIVE	EXCLUDED	per-routing-step scratch of the volume-exact update: setNodeDepth writes it on every trial and closeNodeStores reads it in the same step, so no value crosses a step boundary
+NodeStore	parts	LIVE	EXCLUDED	configuration, not resume state: cfg swmm_node_volume_exact, handed to the engine by swmm_setNodeVolumeExact after every swmm_open and before any step, replay or snapshot restore; a resume must use the value the run started with
+NodeStore	pipe	LIVE	ADMITTED	routing state: each conduit's end water at the end of the last step, from which the next step's change of pipe water is taken; serialized only with the update on
+NodeStore	pipeCharge	LIVE	EXCLUDED	per-routing-step scratch of the volume-exact update: chargeNodes writes it before each use, so no value crosses a step boundary
+NodeStore	pipeNow	LIVE	EXCLUDED	per-routing-step scratch of the volume-exact update: findPipeStores writes it before each use, so no value crosses a step boundary
+NodeStore	pipeSurf	LIVE	EXCLUDED	per-routing-step scratch of the volume-exact update: findPipeStores writes it before each use, so no value crosses a step boundary
 Orifice	cOrif	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Orifice	cWeir	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 Orifice	hCrit	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
@@ -752,4 +770,4 @@ TTable.file	objects.h member of TTable	EXCLUDED	per-time-series cursor. It SELF-
 # TFILE-TRIAGE ADMITTED: 1 (an empty admitted set is a PASSING result)
 # TFILE-TRIAGE UNTRIAGED COUNT: 0
 #
-# CRITERION P ROWS: 418
+# CRITERION P ROWS: 436

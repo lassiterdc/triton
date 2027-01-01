@@ -4,7 +4,8 @@
     python test/test_known_answer_pressurized.py
 
 Runs the three cases under test/pressurized_cases/ through the open-loop driver
-(test/openloop/openloop_driver.c), with SLOT and EXTRAN and with --node-area-mean 0 and 1:
+(test/openloop/openloop_driver.c), with SLOT and EXTRAN and with --node-area-mean 0 and 1, and with
+SLOT a third time with swmm_node_volume_exact=1 and swmm_slot_full_area_flow=1 (key 2 below):
 
   1. steady_full_pipe  Steady flow in a full pipe: the head loss is the Manning formula. The limit
                        is 1 percent.
@@ -17,7 +18,9 @@ Runs the three cases under test/pressurized_cases/ through the open-loop driver
                        over one full cycle, as a share of the water that went in, is the Flow
                        Routing Continuity error. The limit is 1 percent.
 
-Those limits stand in test/pressurized_cases/limits.tsv. Each of the twelve combinations prints
+Those limits stand in test/pressurized_cases/limits.tsv. A key-2 row outside its limit fails the
+test: the two keys exist to meet them, and so does a key-2 node and print interval outside T3's
+balance rule (test_node_volume_exact.check_intervals). Each of the fifteen combinations prints
 one row. The stored result table is test/pressurized_cases/results.tsv: a row outside its limit is
 stored with the status "outside" and finding=yes; a row that the stored table calls "within" and
 the run now puts outside fails the test. A run that does not finish or gives no number also fails,
@@ -42,6 +45,7 @@ RESULTS = CASES / "results.tsv"
 sys.path.insert(0, str(HERE))
 import test_review_f3_openloop as f3          # noqa: E402  (builds the library and the driver)
 import test_review_m1_node_trace as m1        # noqa: E402  (trace decoder and replay writer)
+import test_node_volume_exact as nv           # noqa: E402  (DNV4 reader and T3's per-interval rule)
 
 DT = 0.36
 FT_TO_M = 0.3048
@@ -50,7 +54,7 @@ G = 9.81
 WALL_CLOCK = ("Analysis begun on:", "Analysis ended on:", "Total elapsed time:")
 CASE_ORDER = ("steady_full_pipe", "two_shafts", "fill_and_drain")
 METHODS = ("SLOT", "EXTRAN")
-KEYS = (0, 1)
+BOTH_KEYS = 2                  # swmm_node_volume_exact=1 and swmm_slot_full_area_flow=1, SLOT only
 SPECS = {
     "steady_full_pipe": dict(seconds=3600.0, nodes=["J1"]),
     "two_shafts": dict(seconds=1200.0, nodes=["S1", "S2"]),
@@ -63,6 +67,14 @@ _FILL = dict(D=1.0)
 
 class NoNumber(Exception):
     """A combination ran but its measure cannot be given (the test fails on it)."""
+
+
+def keys_of(method):
+    return (0, 1, BOTH_KEYS) if method == "SLOT" else (0, 1)
+
+
+def combinations():
+    return [(c, m, k) for c in CASE_ORDER for m in METHODS for k in keys_of(m)]
 
 
 # ---------------------------------------------------------------------------
@@ -104,7 +116,9 @@ def run_case(case, method, key):
     cmd = [str(f3.built()["driver"]), "--inp", str(inp), "--rpt", str(out / "o.rpt"),
            "--out", str(out / "o.out"), "--replay", str(replay), "--log", str(out / "log.tsv"),
            "--arm", "recorded", "--report-prefix", str(d / "rep") + "/",
-           "--node-trace", str(trace_list), "--node-area-mean", str(key), "--print-interval", "60"]
+           "--node-trace", str(trace_list), "--print-interval", "60"]
+    cmd += (["--node-volume-exact", "1", "--slot-full-area-flow", "1"] if key == BOTH_KEYS
+            else ["--node-area-mean", str(key)])
     p = subprocess.run(cmd, cwd=str(d), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     res = dict(dir=d, out=out, rc=p.returncode, log=p.stdout, nodes=len(nodes))
     _RUNS[tag] = res
@@ -259,9 +273,7 @@ def read_stored():
 
 def write_stored(rows):
     lines = ["case\tmethod\tkey\tvalue\tlimit\tstatus\tfinding"]
-    for case in CASE_ORDER:
-        for method in METHODS:
-            for key in KEYS:
+    for case, method, key in combinations():
                 r = rows[(case, method, key)]
                 lines.append("\t".join([case, method, str(key), "%.6g" % r["value"],
                                         "%.6g" % r["limit"], r["status"], r["finding"]]))
@@ -271,9 +283,7 @@ def write_stored(rows):
 def stored_gate_findings(stored, current):
     """Rows the stored table calls `within` that the current run puts outside."""
     out = []
-    for case in CASE_ORDER:
-        for method in METHODS:
-            for key in KEYS:
+    for case, method, key in combinations():
                 tag = (case, method, key)
                 old = stored.get(tag)
                 cur = current.get(tag)
@@ -335,29 +345,32 @@ def main():
     details = {}
     print("case\tmethod\tkey\tvalue\tlimit\tstatus\tfinding")
 
-    for case in CASE_ORDER:
-        for method in METHODS:
-            for key in KEYS:
+    for case, method, key in combinations():
+        try:
+            res = run_case(case, method, key)
+            value, info = MEASURES[case](res)
+            if key == BOTH_KEYS:
                 try:
-                    res = run_case(case, method, key)
-                    value, info = MEASURES[case](res)
-                    if not math.isfinite(value):
-                        raise NoNumber("measure is not finite: %r" % value)
-                    limit = limits[(case, method)]
-                    status = "within" if value <= limit else "outside"
-                    finding = "yes" if status == "outside" else "no"
-                    print("%s\t%s\t%d\t%.6g\t%.6g\t%s\t%s" % (case, method, key, value, limit, status, finding))
-                    if status == "outside":
-                        print("FINDING: %s %s key=%d misses its limit: %.6g > %.6g (recorded, the landing goes on)"
-                              % (case, method, key, value, limit))
-                    current[(case, method, key)] = dict(value=value, limit=limit, status=status, finding=finding)
-                    details[(case, method, key)] = info
-                except NoNumber as e:
+                    nv.check_intervals(trace_of(res), nv.node_volume(res))
+                except AssertionError as e:
                     failures.append("%s %s key=%d: %s" % (case, method, key, e))
-                    print("%s\t%s\t%d\tnone\t-\tFAIL\tno" % (case, method, key))
-                except Exception as e:      # any engine/run error is a failure, not a crash
-                    failures.append("%s %s key=%d: %r" % (case, method, key, e))
-                    print("%s\t%s\t%d\tnone\t-\tFAIL\tno" % (case, method, key))
+            if not math.isfinite(value):
+                raise NoNumber("measure is not finite: %r" % value)
+            limit = limits[(case, method)]
+            status = "within" if value <= limit else "outside"
+            finding = "yes" if status == "outside" else "no"
+            print("%s\t%s\t%d\t%.6g\t%.6g\t%s\t%s" % (case, method, key, value, limit, status, finding))
+            if status == "outside":
+                print("FINDING: %s %s key=%d misses its limit: %.6g > %.6g (recorded, the landing goes on)"
+                      % (case, method, key, value, limit))
+            current[(case, method, key)] = dict(value=value, limit=limit, status=status, finding=finding)
+            details[(case, method, key)] = info
+        except NoNumber as e:
+            failures.append("%s %s key=%d: %s" % (case, method, key, e))
+            print("%s\t%s\t%d\tnone\t-\tFAIL\tno" % (case, method, key))
+        except Exception as e:      # any engine/run error is a failure, not a crash
+            failures.append("%s %s key=%d: %r" % (case, method, key, e))
+            print("%s\t%s\t%d\tnone\t-\tFAIL\tno" % (case, method, key))
 
     # Case 2: the key does not act on storage units, so off and on must be the same bytes.
     for method in METHODS:
@@ -370,21 +383,21 @@ def main():
             else:
                 print("records: two_shafts %s key off and on are byte-equal" % method)
 
-    for case in CASE_ORDER:
-        for method in METHODS:
-            for key in KEYS:
-                info = details.get((case, method, key))
-                if info:
-                    print("info: %s %s key=%d %s" % (case, method, key,
-                                                     " ".join("%s=%r" % (k, v) for k, v in sorted(info.items()))))
+    for case, method, key in combinations():
+        info = details.get((case, method, key))
+        if info:
+            print("info: %s %s key=%d %s" % (case, method, key,
+                                             " ".join("%s=%r" % (k, v) for k, v in sorted(info.items()))))
 
     failures += stored_gate_findings(stored, current)
+    failures += ["%s %s with both keys on misses its limit: %.6g > %.6g" % (c, m, r["value"], r["limit"])
+                 for (c, m, k), r in current.items() if k == BOTH_KEYS and r["status"] != "within"]
     if failures:
         for f in failures:
             print("FAIL: " + f)
         print("KNOWN-ANSWER PRESSURIZED: FAIL")
         return 1
-    if len(current) == len(CASE_ORDER) * len(METHODS) * len(KEYS):
+    if len(current) == len(combinations()):
         write_stored(current)
     print("KNOWN-ANSWER PRESSURIZED: PASS (one row per combination; limits in %s)" % LIMITS.name)
     return 0
