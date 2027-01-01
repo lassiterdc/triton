@@ -436,8 +436,9 @@ void dynwave_init()
     VariableStep = 0.0;
     freeNodeStore();                                                      //TRITON
     freeConduitMomentum();                                                //TRITON
-    dwflow_setSlotIntegral(FALSE);                                        //TRITON
+    dwflow_setNarrowSlot(FALSE);                                        //TRITON
     dwflow_setFullAreaFlow(FALSE);                                        //TRITON
+    dwflow_setTestSlotWidth(0.0);                                         //TRITON
     Xnode = (TXnode *) calloc(Nobjects[NODE], sizeof(TXnode));
     if ( Xnode == NULL )
     {
@@ -1770,7 +1771,7 @@ int dynwave_setNodeVolumeExact(int parts)                                 //TRIT
     int    i, k, nNodes = Nobjects[NODE], nPipes;
 
     freeNodeStore();
-    dwflow_setSlotIntegral(FALSE);
+    dwflow_setNarrowSlot(FALSE);
     if ( (parts & 15) == 0 ) return 0;
     if ( SurchargeMethod != SLOT ) return 1;
     if ( StockPonding || TestPondedConsistent || TestStoreDropBooked ||
@@ -1797,7 +1798,7 @@ int dynwave_setNodeVolumeExact(int parts)                                 //TRIT
         return 4;
     }
     NodeStore.parts = parts & 15;
-    dwflow_setSlotIntegral((parts & SWMM_NODE_STORE_SLOT) != 0);
+    dwflow_setNarrowSlot((parts & SWMM_NODE_STORE_SLOT) != 0);
 
     for ( i = 0; i < Nobjects[LINK]; i++ ) link_setOutfallDepth(i);
     if ( NodeStore.parts & SWMM_NODE_STORE_SHAFT )

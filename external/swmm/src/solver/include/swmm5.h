@@ -162,12 +162,13 @@ int    DLLEXPORT swmm_setNodeAreaMean(int on);                      //TRITON
 //     (ft3) and the largest carried water of any routing step of the swmm_step that
 //     just returned, as a level (ft).
 #define SWMM_NODE_STORE_CHARGE 1   // the node answers for its pipes' change of water
-#define SWMM_NODE_STORE_SLOT   2   // the slot stores the integral of its width
+#define SWMM_NODE_STORE_SLOT   2   // a slot 0.1 percent of the pipe width, stored as its integral
 #define SWMM_NODE_STORE_SHAFT  4   // the shaft stores water, below and above the rim
 #define SWMM_NODE_STORE_CARRY  8   // what a step leaves over goes into the next
 int    DLLEXPORT swmm_setNodeVolumeExact(int on);                   //TRITON
 int    DLLEXPORT swmm_setNodeVolumeParts(int parts);                //TRITON
 int    DLLEXPORT swmm_setSlotFullAreaFlow(int on);                  //TRITON
+int    DLLEXPORT swmm_setTestSlotWidth(double ratio);               //TRITON (test drivers only)
 int    DLLEXPORT swmm_getNodeCarry(double *out, int capacity);      //TRITON
 
 // --- per-conduit momentum record (TRITON; cfg swmm_diag_conduit_momentum). Capture

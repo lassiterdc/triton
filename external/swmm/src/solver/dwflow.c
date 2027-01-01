@@ -54,50 +54,43 @@ static double checkNormalFlow(int j, double q, double y1, double y2,
 
 static void   getEndDepths(int j, double* h1, double* h2, double* y1,
               double* y2);
-static double getSlotIntegral(double yNorm);
+static double getFlowOnlyArea(TXsect* xsect, double y);
+static double getStoredAreaDepth(TXsect* xsect, double a);
 
 //=============================================================================
 
 static double* EndAreaSink = NULL;           //TRITON: 3 per conduit sub-index: a1, a2, aMid of the last solve (NULL when off)
-static int     SlotIntegral = FALSE;         //TRITON: slot area = integral of the slot width (swmm_node_volume_exact)
+static int     NarrowSlot = FALSE;           //TRITON: slot of NARROW_SLOT_WIDTH (swmm_node_volume_exact)
 static int     FullAreaFlow = FALSE;         //TRITON: swmm_slot_full_area_flow=1
+static double  TestSlotWidth = 0.0;          //TRITON: test drivers only: constant slot width / max. width (0: Sjoberg)
 
-// --- integral of the normalized Sjoberg slot width from the SLOT crown cutoff,
-//     tabulated to SLOT_TOP, the depth ratio above which the width is constant (TRITON)
-#define SLOT_TABLE_N 256
-static const double SLOT_TOP = 1.78;
-static double SlotTable[SLOT_TABLE_N + 1];
+// --- the slot under swmm_node_volume_exact. A full pipe holds no more water at a
+//     higher head, so the slot stores as little as it can: its width falls from
+//     Sjoberg's at the crown cutoff to NARROW_SLOT_WIDTH (of the max. pipe width)
+//     over NARROW_SLOT_DECAY (of the full depth). At Sjoberg's width a surcharged
+//     chain runs 0.16 m below the rigid-column level, at this one 0.02 m; a step
+//     in the width at the cutoff leaves a node's trials unconverged there (TRITON)
+static const double NARROW_SLOT_WIDTH = 0.001;
+static const double NARROW_SLOT_DECAY = 0.03;
 
-static double slotWidthRatio(double yNorm)    //TRITON
+static double sjobergWidthRatio(double yNorm)  //TRITON
 {
     return 0.5423 * exp(-pow(yNorm, 2.4));
 }
 
-void dwflow_setSlotIntegral(int on)           //TRITON
-//
-//  Input:   on = TRUE to store above the crown cutoff the integral of the slot width
-//  Output:  none
-//  Purpose: switches the slot area rule and builds its table. Called with no
-//           routing step running (the table is read by every routing thread).
-//
+void dwflow_setNarrowSlot(int on)             //TRITON
 {
-    int    i;
-    double h = (SLOT_TOP - CrownCutoff) / SLOT_TABLE_N;
-
-    SlotIntegral = on ? TRUE : FALSE;
-    if ( !SlotIntegral ) return;
-    SlotTable[0] = 0.0;
-    for (i = 0; i < SLOT_TABLE_N; i++)
-    {
-        double y = CrownCutoff + i * h;
-        SlotTable[i + 1] = SlotTable[i] + h / 6.0 * (slotWidthRatio(y) +
-            4.0 * slotWidthRatio(y + 0.5 * h) + slotWidthRatio(y + h));
-    }
+    NarrowSlot = on ? TRUE : FALSE;
 }
 
 void dwflow_setFullAreaFlow(int on)           //TRITON
 {
     FullAreaFlow = on ? TRUE : FALSE;
+}
+
+void dwflow_setTestSlotWidth(double ratio)    //TRITON
+{
+    TestSlotWidth = ratio;
 }
 
 void dwflow_setEndAreaSink(double* sink)     //TRITON
@@ -234,9 +227,14 @@ void  dwflow_findConduitFlow(int j, int steps, double omega, double dt)
     //     equation; the slot still stores water (TRITON)
     if ( FullAreaFlow && !xsect_isOpen(xsect->type) )                     //TRITON
     {
-        a1 = MIN(a1, xsect->aFull);
-        a2 = MIN(a2, xsect->aFull);
-        aMid = MIN(aMid, xsect->aFull);
+        // --- the section's own area: the narrow slot's stored area stays short
+        //     of aFull long after the crown (a box pipe 1.2 percent at it)
+        a1 = getFlowOnlyArea(xsect, y1);
+        a2 = getFlowOnlyArea(xsect, y2);
+        aMid = getFlowOnlyArea(xsect, yMid);
+        if ( NarrowSlot &&                // aOld is a stored area
+             aOld >= xsect_getAofY(xsect, CrownCutoff * xsect->yFull) )
+            aOld = getFlowOnlyArea(xsect, getStoredAreaDepth(xsect, aOld));
         aOld = MIN(aOld, xsect->aFull);
     }
 
@@ -391,6 +389,45 @@ void getEndDepths(int j, double* h1, double* h2, double* y1, double* y2)  //TRIT
         *y1 = MIN(*y1, Link[j].xsect.yFull);
         *y2 = MIN(*y2, Link[j].xsect.yFull);
     }
+}
+
+//=============================================================================
+
+double getFlowOnlyArea(TXsect* xsect, double y)                          //TRITON
+//
+//  Input:   xsect = ptr. to a closed conduit cross section; y = flow depth (ft)
+//  Output:  returns the area of the section itself (ft2), without any slot
+//  Purpose: the flow area of the momentum equation under swmm_slot_full_area_flow.
+//
+{
+    return y >= xsect->yFull ? xsect->aFull : xsect_getAofY(xsect, y);
+}
+
+//=============================================================================
+
+double getStoredAreaDepth(TXsect* xsect, double a)                        //TRITON
+//
+//  Input:   xsect = ptr. to a closed conduit cross section; a = a stored area of
+//           the narrow slot at or above the crown cutoff (ft2)
+//  Output:  returns the depth (ft) between the cutoff and yFull whose stored area
+//           is a, or yFull if a reaches it
+//  Purpose: the depth the previous step used, every adjustment of findSurfArea
+//           included, which the node depths do not give.
+//
+{
+    double y = xsect->yFull;
+    double y0, wSlot;
+    int    i;
+
+    if ( a >= getArea(xsect, y, getSlotWidth(xsect, y)) ) return y;
+    y0 = CrownCutoff * xsect->yFull * (1.0 + 1.0e-9);   // inside the slot
+    y = y0;
+    for (i = 0; i < 6; i++)               // Newton; the area is concave in y
+    {
+        wSlot = getSlotWidth(xsect, y);
+        y = MAX(y0, y + (a - getArea(xsect, y, wSlot)) / wSlot);
+    }
+    return y;
 }
 
 //=============================================================================
@@ -715,6 +752,12 @@ double getSlotWidth(TXsect* xsect, double y)
     if (SurchargeMethod != SLOT || xsect_isOpen(xsect->type) ||
     yNorm < CrownCutoff) return 0.0;
 
+    if ( TestSlotWidth > 0.0 ) return TestSlotWidth * xsect->wMax;       //TRITON
+    if ( NarrowSlot )                                                     //TRITON
+        return xsect->wMax * (NARROW_SLOT_WIDTH +
+            (sjobergWidthRatio(CrownCutoff) - NARROW_SLOT_WIDTH) *
+            exp(-(yNorm - CrownCutoff) / NARROW_SLOT_DECAY));
+
     // --- for depth > 1.78 * pipe depth, slot width = 1% of max. width
     if (yNorm > 1.78) return 0.01 * xsect->wMax;
 
@@ -741,34 +784,6 @@ double getWidth(TXsect* xsect, double y)
 
 //=============================================================================
 
-double getSlotIntegral(double yNorm)                                      //TRITON
-//
-//  Input:   yNorm = depth / full depth, at or above the crown cutoff
-//  Output:  integral of (slot width / max. width) from the cutoff to yNorm
-//  Purpose: cubic Hermite reading of the table of dwflow_setSlotIntegral.
-//
-{
-    double h = (SLOT_TOP - CrownCutoff) / SLOT_TABLE_N;
-    double x, t, t2, t3, d0, d1, y0;
-    int    i;
-
-    if ( yNorm >= SLOT_TOP )
-        return SlotTable[SLOT_TABLE_N] + 0.01 * (yNorm - SLOT_TOP);
-    x = (yNorm - CrownCutoff) / h;
-    i = (int)x;
-    if ( i > SLOT_TABLE_N - 1 ) i = SLOT_TABLE_N - 1;
-    t = x - i;
-    t2 = t * t;
-    t3 = t2 * t;
-    y0 = CrownCutoff + i * h;
-    d0 = slotWidthRatio(y0) * h;
-    d1 = slotWidthRatio(y0 + h) * h;
-    return (2.0 * t3 - 3.0 * t2 + 1.0) * SlotTable[i] + (t3 - 2.0 * t2 + t) * d0 +
-           (-2.0 * t3 + 3.0 * t2) * SlotTable[i + 1] + (t3 - t2) * d1;
-}
-
-//=============================================================================
-
 double getArea(TXsect* xsect, double y, double wSlot)
 //
 //  Input:   xsect = ptr. to conduit cross section
@@ -777,9 +792,15 @@ double getArea(TXsect* xsect, double y, double wSlot)
 //  Purpose: computes area of flow cross-section in a conduit.
 //
 {
-    if ( SlotIntegral && wSlot > 0.0 )                                    //TRITON
-        return xsect_getAofY(xsect, CrownCutoff * xsect->yFull) +
-               xsect->wMax * xsect->yFull * getSlotIntegral(y / xsect->yFull);
+    if ( NarrowSlot && wSlot > 0.0 )      // integral of the width from the cutoff //TRITON
+    {
+        double dy = y - CrownCutoff * xsect->yFull;
+        double a = xsect_getAofY(xsect, CrownCutoff * xsect->yFull);
+        if ( TestSlotWidth > 0.0 ) return a + dy * wSlot;
+        return a + dy * NARROW_SLOT_WIDTH * xsect->wMax +
+               NARROW_SLOT_DECAY * xsect->yFull *
+               (sjobergWidthRatio(CrownCutoff) * xsect->wMax - wSlot);
+    }
     if ( y >= xsect->yFull ) return xsect->aFull + (y - xsect->yFull) * wSlot;
     return xsect_getAofY(xsect, y);
 }

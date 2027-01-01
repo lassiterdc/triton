@@ -267,7 +267,7 @@ TotalStepCount	-	long	no	globals.h	extern
 #            it before that step writes it.
 # Seed roots: routing_execute, routeFlow, flowrout_execute, dynwave_execute
 # Walk: UNRESTRICTED -- every solver translation unit the closure reaches.
-# Functions reached: 308 across 37 translation unit(s)
+# Functions reached: 309 across 37 translation unit(s)
 # Step stream rooted at: swmm_step (the declared boundary)
 # Prologue, as declared: initSystemInflows -> link_setOldHydState -> node_setOldHydState -> node_initFlows -> initRoutingStep -> initNodeStates
 # Prologue, as the step stream reaches it: initSystemInflows -> link_setOldHydState -> node_setOldHydState -> node_initFlows -> initRoutingStep -> initNodeStates
@@ -410,6 +410,7 @@ TotalStepCount	-	long	no	globals.h	extern
 -	MaxUpperPerc	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
 -	MinRouteStep	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 -	MinSurfArea	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
+-	NarrowSlot	LIVE	EXCLUDED	configuration, not resume state: set by dynwave_setNodeVolumeExact after every swmm_open
 -	NativeInfil	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
 -	NewIfaceDate	LIVE	EXCLUDED	routing-interface file cursor state; that file is not in use in the coupled configuration (mode NO_FILE), the ground TFILE-TRIAGE already records for Finflows/Foutflows
 -	NewIfaceValues	LIVE	EXCLUDED	pointer/array name: the value is a heap address produced during open/init, meaningless to carry between processes; any state behind it is carried on its own axis
@@ -453,8 +454,6 @@ TotalStepCount	-	long	no	globals.h	extern
 -	SL	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary
 -	SaveResultsFlag	LIVE	EXCLUDED	supplied by the caller as swmm_start's saveResults argument, so it is re-established on every start by the caller, not carried
 -	SkipSteadyState	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
--	SlotIntegral	LIVE	EXCLUDED	configuration, not resume state: set by dynwave_setNodeVolumeExact after every swmm_open
--	SlotTable	LIVE	EXCLUDED	derived from the crown cutoff alone and rebuilt by dwflow_setSlotIntegral
 -	SortedLinks	LIVE	EXCLUDED	pointer/array name: the value is a heap address produced during open/init, meaningless to carry between processes; any state behind it is carried on its own axis
 -	StartDateTime	LIVE	EXCLUDED	config: re-read from the .inp at swmm_open
 -	Steps	LIVE	EXCLUDED	derived within the step: `Steps = 0` (dynwave.c:285) opens dynwave_execute's Picard loop before any read of it, so the iteration count is per-step and no value crosses the boundary
@@ -475,6 +474,7 @@ TotalStepCount	-	long	no	globals.h	extern
 -	TestPondedImplicit	LIVE	EXCLUDED	configuration, not resume state: swmm_test_ponded_implicit, written by swmm_setRepairSwitches after every swmm_open
 -	TestPondedRelaxed	LIVE	EXCLUDED	configuration, not resume state: swmm_test_ponded_relaxed, written by swmm_setRepairSwitches (dynwave_setRepairSwitches) after every swmm_open, before any step, replay or snapshot restore
 -	TestRelaxConverged	LIVE	EXCLUDED	configuration, not resume state: swmm_test_relaxation_converged, written by swmm_setTestSwitches after every swmm_open
+-	TestSlotWidth	LIVE	EXCLUDED	test-driver configuration, not resume state: 0 in every solver run, set only by swmm_setTestSlotWidth after swmm_open and before any step; no cfg key sets it
 -	TestStoreDropBooked	LIVE	EXCLUDED	configuration, not resume state: swmm_test_store_drop_booked, written by swmm_setTestSwitches after every swmm_open
 -	Theta	LIVE	EXCLUDED	derived within the call: the write at gwater.c:648 (`Theta = theta;` in getFluxes) DOMINATES both reads -- gwater.c:865 in getVariableValue, reachable only as the mathexpr_eval callback passed at gwater.c:659 and :669, later in the same getFluxes body -- so no value crosses the boundary. A second, independent ground: the coupled build forces Nobjects[SUBCATCH] = 0 (swmm5.c:375) and groundwater is per-subcatchment, so gwater never runs here at all
 -	TotalDepth	LIVE	EXCLUDED	derived within the step: the step's own execution order writes it before it reads it, so no value crosses the boundary

@@ -232,8 +232,9 @@ void    dynwave_close(void);
 double  dynwave_getRoutingStep(double fixedStep);
 int     dynwave_execute(double tStep);
 void    dwflow_findConduitFlow(int j, int steps, double omega, double dt);
-void    dwflow_setSlotIntegral(int on);                                   //TRITON
+void    dwflow_setNarrowSlot(int on);                                     //TRITON
 void    dwflow_setFullAreaFlow(int on);                                   //TRITON
+void    dwflow_setTestSlotWidth(double ratio);                            //TRITON
 void    dwflow_getEndStores(int j, double* v1, double* v2, double* surf1,
                             double* surf2);                                //TRITON
 

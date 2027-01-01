@@ -6,7 +6,7 @@ steady_full_pipe	EXTRAN	0	0.000332905	0.01	within	no
 steady_full_pipe	EXTRAN	1	0.000332905	0.01	within	no
 two_shafts	SLOT	0	0.0125898	0.02	within	no
 two_shafts	SLOT	1	0.0125898	0.02	within	no
-two_shafts	SLOT	2	0.000136868	0.02	within	no
+two_shafts	SLOT	2	0.000249337	0.02	within	no
 two_shafts	EXTRAN	0	0.00466392	0.02	within	no
 two_shafts	EXTRAN	1	0.00466392	0.02	within	no
 fill_and_drain	SLOT	0	0.00083	0.01	within	no

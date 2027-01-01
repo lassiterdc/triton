@@ -1099,6 +1099,24 @@ int DLLEXPORT swmm_setSlotFullAreaFlow(int on) //TRITON
 
 //=============================================================================
 
+int DLLEXPORT swmm_setTestSlotWidth(double ratio) //TRITON
+//
+//  Input:   ratio = constant slot width / max. pipe width above the crown cutoff,
+//           0 for the run's own width (Sjoberg, or the narrow one of the slot part)
+//  Output:  returns 0, 1 if the ratio lies outside [0, 1), 5 if not started or a
+//           step was already taken
+//  Purpose: test drivers only; no cfg key sets it. Set before the node volume
+//           parts, whose start state reads the slot area.
+//
+{
+    if ( !IsOpenFlag || !IsStartedFlag || NewRoutingTime > 0.0 ) return 5;
+    if ( !(ratio >= 0.0 && ratio < 1.0) ) return 1;
+    dwflow_setTestSlotWidth(ratio);
+    return 0;
+}
+
+//=============================================================================
+
 int DLLEXPORT swmm_getNodeCarry(double *out, int capacity) //TRITON
 {
     if ( !IsOpenFlag || !IsStartedFlag ) return -1;

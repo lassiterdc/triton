@@ -49,6 +49,8 @@ STOP_AT = 600.0
 MAGIC_DNV4 = 0x444E5634
 MAGIC_DCM1 = 0x44434D31
 SLOT_CUT = 0.985257
+NARROW_SLOT = 0.001             # slot width over diameter with swmm_node_volume_exact ...
+NARROW_DECAY = 0.03             # ... which it reaches from Sjoberg's width at the cutoff over this share of D
 SLOT_TOP = 1.78
 
 # closed_chain: node inverts (m) in node-index order (J1..J4, S5) and the pipes' end nodes
@@ -102,22 +104,20 @@ def slot_width(yn):
     return 0.01 if yn > SLOT_TOP else 0.5423 * math.exp(-yn ** 2.4)
 
 
-def slot_integral(yn):
-    top = min(yn, SLOT_TOP)
-    n = 400
-    h = (top - SLOT_CUT) / n
-    s = sum((1 if k in (0, n) else 4 if k % 2 else 2) * slot_width(SLOT_CUT + k * h) for k in range(n + 1))
-    return s * h / 3 + 0.01 * max(0.0, yn - SLOT_TOP)
+def narrow_integral(yn):
+    """Integral of (narrow slot width / D) from the cutoff to yn, the keys on."""
+    over = yn - SLOT_CUT
+    return NARROW_SLOT * over + (slot_width(SLOT_CUT) - NARROW_SLOT) * NARROW_DECAY * (1.0 - math.exp(-over / NARROW_DECAY))
 
 
 def pipe_area(y, on, d=D):
-    """Flow area (m2) of the circular pipe at depth y (m): the keys on, the slot stores the integral
-    of its width from the cutoff; off, today's height times width above the crown."""
+    """Flow area (m2) of the circular pipe at depth y (m): the keys on, the slot is narrow
+    (narrow_integral) and stores its integral from the cutoff; off, today's height times width above the crown."""
     full = math.pi * d * d / 4
     yn = max(y, 1e-4 * FT) / d           # consts.h FUDGE, 0.0001 ft
     if on:
         if yn >= SLOT_CUT:
-            return full * lookup(SLOT_CUT, A_CIRC) + d * d * slot_integral(yn)
+            return full * lookup(SLOT_CUT, A_CIRC) + d * d * narrow_integral(yn)
     elif yn >= 1.0:
         return full + (y - d) * slot_width(yn) * d
     return full * lookup(yn, A_CIRC)
@@ -253,9 +253,9 @@ def check_intervals(recs, volumes):
 
 
 def test_geometry_controls():
-    # Table T1: the integral of the slot width from 1.00 to 1.78 diameters is 0.0587 D2; today's
-    # height times width at 1.78 is 0.0078.
-    assert abs((slot_integral(1.78) - slot_integral(1.0)) - 0.0587) < 1e-4
+    # Table T1: today's height times width at 1.78 diameters is 0.0078 D2. With the keys on, one more
+    # metre of head well above the crown stores the water of a 0.001 D slot, not of the Sjoberg one.
+    assert abs((pipe_area(3.0, True) - pipe_area(2.0, True)) - NARROW_SLOT * D) < 1e-12
     assert abs(0.78 * slot_width(1.78) - 0.0078) < 1e-4
     areas = [pipe_area(y, True) for y in (0.99, 1.29, 1.5, 1.78, 3.0)]
     assert areas == sorted(areas), "the stored area with the keys on never falls: %r" % areas
@@ -358,6 +358,64 @@ def test_momentum_record():
             assert abs(miss - head) <= 0.02 * head, "planted loss %.5f m, reported %.5f m" % (head, miss)
         else:
             assert miss <= 1e-3, "the sound pipe misses by %.5f m" % miss
+
+
+def test_full_box_pipe():
+    # DR-4: a full pipe loses the head of the full-pipe Manning formula, also where its slot has not
+    # yet made up the area the section lacks at the crown cutoff (1.5 percent of a box).
+    def box(text):
+        text, count = re.subn(r"(?m)^C1(\s+)CIRCULAR(\s+)1\.0(\s+)0", r"C1\1RECT_CLOSED\g<2>1.0\g<3>1.0", text)
+        assert count == 1, "the case names the shape of C1 once"
+        return text.replace("EXTRAN", "SLOT")
+
+    res = run("steady_full_pipe", 0.36, 3600.0, ["J1"], lambda t: 0.0, edit=box, extra=KEYS_ON)
+    recs = trace(res)
+    tail = [r["nodes"][0]["yNew"] * FT for r in recs if r["t_end"] >= recs[-1]["t_end"] - 300.0]
+    want = 100.0 * (N_MANNING * 1.0 / (1.0 * 0.25 ** (2.0 / 3.0))) ** 2    # L 100 m, Q 1 m3/s, 1 m x 1 m
+    loss = sum(tail) / len(tail) - 3.0                                    # the outfall stage
+    print("full_box_pipe head_loss=%.6f m manning=%.6f m" % (loss, want))
+    assert min(tail) > 1.0, "the pipe is not full"
+    assert abs(loss - want) <= 1e-3 * want, "head loss %.6f m, formula %.6f m" % (loss, want)
+
+
+def critical_depth(q, d):
+    """Critical depth (m) of flow q (m3/s) in a circular pipe of diameter d, by bisection."""
+    lo, hi = 1e-3 * d, 0.999 * d
+    for _ in range(60):
+        y = 0.5 * (lo + hi)
+        theta = 2.0 * math.acos(1.0 - 2.0 * y / d)
+        area, top = d * d / 8.0 * (theta - math.sin(theta)), d * math.sin(theta / 2.0)
+        lo, hi = (y, hi) if q * q * top / (9.81 * area ** 3) > 1.0 else (lo, y)
+    return y
+
+
+def test_surcharged_pipe_to_a_drop():
+    # A pipe full at its upstream end that drops off an outlet offset: the downstream end runs at
+    # critical depth, so the momentum equation's areas follow depths that the node depths do not give.
+    # Steady, the upstream head above that end is friction and the change of momentum along the pipe.
+    def drop(text):
+        for old, new in ((r"(?m)^(O1\s+)0\.0(\s+FIXED\s+)3\.0", r"\g<1>-5.0\g<2>-4.9"),
+                         (r"(?m)^(C1\s+J1\s+O1\s+100\.0\s+0\.013\s+0\s+)0", r"\g<1>5.0"),
+                         (r"(?m)^(J1\s+0\.0\s+10\.0\s+)3\.0", r"\g<1>1.5"),
+                         (r'(?m)^(J1\s+FLOW\s+""\s+FLOW\s+1\.0\s+1\.0\s+)1\.0', r"\g<1>2.0")):
+            text, count = re.subn(old, new, text)
+            assert count == 1, "the case matches %s once" % old
+        return text.replace("EXTRAN", "SLOT")
+
+    q = 2.0
+    res = run("steady_full_pipe", 0.36, 3600.0, ["J1"], lambda t: 0.0, edit=drop, extra=KEYS_ON)
+    recs = trace(res)
+    tail = [r["nodes"][0]["yNew"] * FT for r in recs if r["t_end"] >= recs[-1]["t_end"] - 300.0]
+    full = math.pi / 4.0
+    yc = critical_depth(q, 1.0)
+    theta = 2.0 * math.acos(1.0 - 2.0 * yc)
+    v = q / full
+    friction = 100.0 * (N_MANNING * q / (full * 0.25 ** (2.0 / 3.0))) ** 2
+    want = yc + friction + v * v * (full - (theta - math.sin(theta)) / 8.0) / (9.81 * full)
+    depth = sum(tail) / len(tail)
+    print("surcharged_pipe_to_a_drop depth=%.4f m formula=%.4f m spread=%.4f m" % (depth, want, max(tail) - min(tail)))
+    assert 0.5 * (want + yc) > 1.0, "the case does not run with its mid depth above the crown"
+    assert abs(depth - want) <= 0.02, "upstream depth %.4f m, formula %.4f m" % (depth, want)
 
 
 def records_after(path, header, size, t):

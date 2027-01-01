@@ -53,6 +53,8 @@
  * swmm_slot_full_area_flow. --node-volume-parts N (0..15, a sum of SWMM_NODE_STORE_*) switches the parts
  * of the volume-exact update one by one; no cfg key can, and it excludes --node-volume-exact. With any
  * part on swmm_node_volume.bin is DNV4: DNV2 plus carry_end (ft3) and carry_level_max (ft), 8 + 116n bytes.
+ * --test-slot-width R (0 <= R < 1, default 0) replaces the slot width above the crown cutoff (Sjoberg's, or the narrow one with
+ * the slot part on) by the constant R x the pipe's maximum width, a test switch no cfg key sets; 0 leaves the run byte for byte unchanged.
  * --conduit-momentum 1 writes swmm_conduit_momentum.bin and .links (DCM1) as swmm_diag_conduit_momentum.
  * --save-snapshot F --stop-record N stops after N records and writes the engine's state snapshot F;
  * --load-snapshot F --skip-records N restores it and feeds the records after the first N. The resumed run
@@ -994,6 +996,7 @@ int main(int argc, char **argv)
     double print_interval = 0.0, t_end = 0.0, cum_t = 0.0;
     int cond_attr = 0;
     int nv_exact = 0, nv_parts = -1, slot_flow = 0, momentum = 0;
+    double slot_width = 0.0;
     const char *save_file = NULL, *load_file = NULL;
     long stop_record = -1, skip_records = 0;
     int test_ponded = 0, test_drop = 0, test_minsurf = 0, test_relax = 0;
@@ -1039,6 +1042,7 @@ int main(int argc, char **argv)
         else if (!strcmp(key, "--node-volume-exact")) nv_exact = atoi(argv[i + 1]);
         else if (!strcmp(key, "--node-volume-parts")) nv_parts = atoi(argv[i + 1]);
         else if (!strcmp(key, "--slot-full-area-flow")) slot_flow = atoi(argv[i + 1]);
+        else if (!strcmp(key, "--test-slot-width")) slot_width = atof(argv[i + 1]);
         else if (!strcmp(key, "--conduit-momentum")) momentum = atoi(argv[i + 1]);
         else if (!strcmp(key, "--save-snapshot")) save_file = argv[i + 1];
         else if (!strcmp(key, "--stop-record")) stop_record = atol(argv[i + 1]);
@@ -1141,6 +1145,8 @@ int main(int argc, char **argv)
         free(a_eff);
         if (rc != 0) fail_engine("swmm_setNodeEffectiveArea", rc);
     }
+    rc = swmm_setTestSlotWidth(slot_width);            /* before the parts, which read the slot area */
+    if (rc != 0) fail_engine("swmm_setTestSlotWidth", rc);
     rc = swmm_setNodeVolumeParts(nv_parts);
     if (rc != 0) fail_engine("swmm_setNodeVolumeParts", rc);
     rc = swmm_setSlotFullAreaFlow(slot_flow);

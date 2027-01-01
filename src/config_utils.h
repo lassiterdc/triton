@@ -171,8 +171,9 @@ namespace ConfigUtils
 		*   stores: each trial moves the level by (net inflow of the step + water left over from
 		*   the last step - change of the node's own store - change of the pipe water charged to
 		*   the node) over the surface area, and what is left when the trials stop is carried into
-		*   the next step. A junction stores MinSurfArea x depth below and above the rim, the slot
-		*   stores the integral of its width, and the pipe water at the start is counted.
+		*   the next step. A junction stores MinSurfArea x depth below and above the rim, the slot narrows
+		*   from Sjoberg's width at the crown cutoff to 0.001 of the pipe width (Sjoberg's stores
+		*   water a full pipe does not) and stores the integral of that width, and the pipe water at the start is counted.
 		*   swmm_node_area_mean does not act under it. Refused with any value but 0 or 1, without
 		*   SLOT, with swmm_stock_ponding=1 or a ponding test switch, and with a Type1 pump drawing
 		*   on a junction. A resume must use the value the run started with. */

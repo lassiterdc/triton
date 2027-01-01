@@ -1456,12 +1456,12 @@ EXCLUDED_ROUTING_STATE = {
         'capture output of one swmm_step, zeroed by dynwave_resetStepDiagnostics; no routing statement reads it',
     ('MomCap', 'nSteps'):
         'capture counter of one swmm_step, zeroed by dynwave_resetStepDiagnostics',
+    ('-', 'TestSlotWidth'):
+        'test-driver configuration, not resume state: 0 in every solver run, set only by swmm_setTestSlotWidth after swmm_open and before any step; no cfg key sets it',
     ('-', 'FullAreaFlow'):
         'configuration, not resume state: cfg swmm_slot_full_area_flow, set by swmm_setSlotFullAreaFlow after every swmm_open',
-    ('-', 'SlotIntegral'):
+    ('-', 'NarrowSlot'):
         'configuration, not resume state: set by dynwave_setNodeVolumeExact after every swmm_open',
-    ('-', 'SlotTable'):
-        'derived from the crown cutoff alone and rebuilt by dwflow_setSlotIntegral',
     ("ConduitCap", 'on'):
         'configuration, not resume state: set by dynwave_setConduitAttribution after '
         'every swmm_open',
