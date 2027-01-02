@@ -5,7 +5,7 @@ description: Build gates, fixture ordering, focused CTest entrypoints, and stand
 tags: [testing, ctest, swmm, restart]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T15:45:35.607Z
+    at: 2027-01-02T06:59:16.202Z
 sources:
   - id: openwiki-source-8a69e9dd86720528c61788e4
     resource: repo://cmake/util.cmake
@@ -41,6 +41,8 @@ sources:
     resource: repo://test/test_known_answer_pressurized.py
   - id: openwiki-source-5c60efd4e0aaf293b98149a5
     resource: repo://test/test_neutrality_print_steps.py
+  - id: openwiki-source-5ca1c57f312bf46b02bafd33
+    resource: repo://test/test_node_volume_exact.py
   - id: openwiki-source-607e225e23060f14020ea3aa
     resource: repo://test/test_review_end_of_step_second.py
   - id: openwiki-source-b77c4c1d9caf3490a270d766
@@ -61,6 +63,8 @@ sources:
     resource: repo://test/test_review_m5_m6_openloop.py
   - id: openwiki-source-957ffda5c3fe8c8b497e2b14
     resource: repo://test/test_review_m7_repair_switches.py
+  - id: openwiki-source-fad6b9d85b6055a9a4d1bdd0
+    resource: repo://test/test_review_node_volume_exact.py
   - id: openwiki-source-986a9c91f97dd332a83a3e6d
     resource: repo://test/test_review_still_water.py
   - id: openwiki-source-c0c9e3840da0f06d67f05b32
@@ -79,7 +83,7 @@ sources:
     resource: repo://test/unit/test_quality_resume.py
   - id: openwiki-source-56d2799c89ed33060f1c34bf
     resource: repo://test/unit/test_zero_node_refusal.py
-generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
+generated: { by: "omp", at: "2027-01-02T06:59:16.202Z" }
 ---
 
 # Regression, coupling, and resume verification
@@ -129,9 +133,9 @@ Additional CTest groups cover interval weighting, lag and drain rules; T1 record
 
 In a coupled test build, `ctest -R exchange_end_of_step` selects seven `UNIT-exchange_end_of_step-*` cases. They call the cell kernel directly: one-node closed form, multiple nodes sharing one ending surface depth, dry cells, zero area with and without EXTRAN surcharge area, exact-rim branch, shared limiter, and history terms across unequal steps. These cases do not launch the coupled solver. `python3 test/test_review_end_of_step_second.py --no-build` checks that the case-sensitive filter matches the registrations; it does not run CTest. The full reviewer also runs a one-rank hold-capture probe with both keys on. It accepts a refusal naming both keys or a completed capture with a positive held depth; current startup code takes the refusal path before checkpoint reads.
 
-`test/test_review_still_water.py` runs the coupled host (or uses `TRITON_EXE`) to measure residual exchange, volume closure and minimum depth in closed still water, and spill and head in a steady-feed case. It covers SLOT and EXTRAN, fixed and print-shortened steps, and requires the enabled arms at one and eight ranks to meet the limits. A disabled still-water arm that meets the limits fails the test because it no longer demonstrates the failure the fixture is meant to expose. Neither this check nor N22's disabled-arm restart-file comparison establishes enabled-mode resume: startup rejects that combination.
+`test/test_review_still_water.py` runs the coupled host (or uses `TRITON_EXE`) to measure residual exchange, volume closure and minimum depth in closed still water, and spill and head in a steady-feed case. It covers SLOT and EXTRAN, fixed and print-shortened steps, with the exchange key off at one rank and on at one and eight ranks. SLOT adds key 2: end-of-step exchange plus `swmm_node_volume_exact=1` and `swmm_slot_full_area_flow=1`, against the same limits at both ranks. Every enabled arm must be within limits. An off-arm still-water result within limits also fails: it no longer demonstrates the known failure. Incomplete or unmeasurable runs and regressions from a stored `within` result fail. Neither this check nor N22's disabled-arm restart-file comparison establishes enabled-mode resume: startup rejects that combination.
 
-`test/test_known_answer_pressurized.py` instead uses open-loop SWMM to compare full-pipe Manning loss, a two-shaft oscillation period, and fill-and-drain continuity under both surcharge methods and both node-area-mean settings. An outside-limit result is recorded, not by itself a failure; a previously within-limit row moving outside, missing measurements, or off/on output differences in the storage-only two-shaft case fail the check.
+`test/test_known_answer_pressurized.py` instead uses SWMM-only open-loop runs to compare full-pipe Manning loss, a two-shaft oscillation period, and fill-and-drain continuity under SLOT and EXTRAN with node-area averaging off (key 0) and on (key 1). SLOT also runs the two volume/full-area switches (key 2). Key 2 must meet both the case limit and the per-node, per-print-interval T3 balance and carry limits. Other outside-limit rows are recorded findings unless they regress from stored `within` results. Failed or unmeasurable runs and output differences between keys 0 and 1 in the storage-only two-shaft case (ignoring report wall-clock lines) also fail the check.
 
 ### Zero-node refusal
 
@@ -203,6 +207,9 @@ These standalone reviews build SWMM and/or the open-loop driver without the MPI/
 | [M4 hydraulic switches](../../test/test_review_m4_switches.py#L384-L471) | Each switch's last-trial trace relation and all-off comparisons against no setters and the preceding build. |
 | [M5/M6 open-loop arms](../../test/test_review_m5_m6_openloop.py#L20-L47) | `DEA1` applied exchange, window-local ordering with directional volumes preserved, equal subdivision, and unchanged driven stage series. |
 | [M7 repair switches](../../test/test_review_m7_repair_switches.py) | Hand-derived ponded-depth, convergence, relaxation, and crown-band checks; filled and emptying chain controls; open-loop `DNV3` aggregation, `DNV2` compatibility, and flag refusals. |
+| [Volume-exact node and conduit review](../../test/test_node_volume_exact.py) | With both SLOT keys enabled, checks closed-chain storage balance (including an above-rim arm), a critical hanging outlet, `DNV4` interval balance and carry, and `DCM1` momentum residuals against a trace reconstruction and planted minor loss. The closed-chain off control must miss the balance limit. |
+
+The volume-exact split run stops open-loop SWMM at 600 s, resumes from its snapshot, and compares nonempty post-split node-volume (`DNV4`), node-trace and conduit-momentum (`DCM1`) records byte for byte and reports without wall-clock lines. A separate [review](../../test/test_review_node_volume_exact.py) checks engine-unit handoff, interval balance over the rim and at a critical end, and that the resumed volume output closes the same post-split print windows. These are engine/driver oracles, not MPI coupled restart or capture tests.
 
 Run `python3 test/test_review_m7_repair_switches.py` on Rivanna. It needs `cc`, CMake, Git, and tar to build SWMM and the open-loop driver at the current and preceding revisions (`4166fd0d` by default, overridable with `M7_PREVIOUS_REV`). The one-node fixture uses a short, nearly frictionless full pipe to a fixed-stage outfall so the hydraulic gain is calculable independently. The five-junction ponded chain reports filled and emptying results for implicit modes 1 and 2; the filled mode-2 arm must read `NOT QUALIFIED`. A separate below-rim start requires mode 1 to match the area-law-only run in last-trial node depth and branch until the first flooded or above-rim step.
 

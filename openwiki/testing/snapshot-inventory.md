@@ -5,7 +5,7 @@ description: How source-derived report and routing inventories, explicit triage,
 tags: [testing, swmm, snapshots, inventory]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T15:45:35.607Z
+    at: 2027-01-02T06:59:16.202Z
 sources:
   - id: openwiki-source-c26b636827b23cd5791d2bcb
     resource: repo://src/swmm_triton.h
@@ -21,11 +21,13 @@ sources:
     resource: repo://test/snapshot/CMakeLists.txt
   - id: openwiki-source-ae0d0317106a831f74289ee5
     resource: repo://test/snapshot/test_state_snapshot.cpp
+  - id: openwiki-source-5ca1c57f312bf46b02bafd33
+    resource: repo://test/test_node_volume_exact.py
   - id: openwiki-source-a03b101ec860088174ea1000
     resource: repo://test/test_snapshot_inventory_closure_modes.py
   - id: openwiki-source-5a3e33c1d6c6fc2379101a5b
     resource: repo://test/test_snapshot_inventory_criterion_p.py
-generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
+generated: { by: "omp", at: "2027-01-02T06:59:16.202Z" }
 ---
 
 # Snapshot inventory and closure checks
@@ -96,6 +98,8 @@ The two ponding switches have different configuration owners: `AllowPonding` com
 
 The same configuration exclusion applies to the M4 test switches, the relaxed and implicit ponding switches, and the full-pipe crown-area switch: the host reapplies them before stepping, replay, or restore. `EffArea` is reconstructed from manhole diameters, not a retained heap address. In contrast, `Xnode.storeUnmet` is trial-local: the inventory records that `setNodeDepth` writes it each trial and `findNodeDepths` reads it immediately. `VolCap.trialTerms` and `trialAgree` are also overwritten per trial; its term sums and agreement maximum/count reset per step. Conduit attribution and node trace similarly separate rebuilt selection and enablement from step accumulators and trial scratch.
 
+Volume-exact routing adds a separate admission: `NodeStore.carry` is the prior step's unstored node water, and `NodeStore.pipe` holds the previous conduit-end volumes used to compute the next change. Only those live values belong in the payload when the update is on. `NodeStore.parts`, `NarrowSlot`, and `FullAreaFlow` are rebuilt configuration. Trial carry, trial net volume, charge and working pipe arrays are overwritten before reuse within the routing step. `carryMax` and the momentum capture's `MomCap.v` and `nSteps` reset at each `swmm_step`; `MomCap.on`, `n`, and `linkOf` are capture configuration or model-derived mapping.
+
 Criterion P also marks these five entries `LIVE / EXCLUDED`, for different reasons:
 
 | Quantity | Why it is not in the engine snapshot |
@@ -110,11 +114,11 @@ The pointer addresses are not transferable. More importantly, the exclusion of `
 
 Evidence: [inventory decisions](../../test/inventory/regenerate_snapshot_inventory.py#L1097-L1132), [committed inventory](../../test/inventory/snapshot_inventory.txt), [startup setters](../../src/swmm_triton.h#L3141-L3157), [checkpoint refusal](../../src/swmm_triton.h#L796-L820) and [host validation](../../src/triton.h#L474-L493).
 
-The host declares enabled SubCap and VolCap captures from cfg before choosing a restore or replay route. Rank 0 regenerates `swmm_node_volume.nodes` from the opened model's non-outfall names after checking their count against the binary width. It is model metadata, not a serialized engine field or capture cursor. TRITON folds step totals, component terms and branch counts into a separate print-interval diagnostic. Either ponding repair switch selects `DNV3` instead of `DNV2`: the record adds the maximum agreement gap and summed over-tolerance count per node, 12 additional bytes per node. The crown-area switch alone does not select `DNV3`. This changes the host capture format, not what these inventory exclusions require of the engine snapshot payload.
+The host declares enabled SubCap and VolCap captures from cfg before choosing a restore or replay route. Rank 0 regenerates `swmm_node_volume.nodes` from the opened model's non-outfall names after checking their count against the binary width. It is model metadata, not a serialized engine field or capture cursor. TRITON folds step totals, component terms and branch counts into a separate print-interval diagnostic. Either ponding repair selects `DNV3` instead of `DNV2`: the record adds the maximum agreement gap and summed over-tolerance count per node, 12 additional bytes per node. The crown-area switch alone does not select `DNV3`. Volume-exact routing selects `DNV4` instead, adding end-of-interval carry and the maximum carry expressed as a level (16 additional bytes per node over DNV2). These are host capture fields, not a list of engine snapshot fields.
 
 `exchange_hold.bin` is different: it is a TRITON-side per-step stream, not an engine snapshot field or a resume-positioned diagnostic. Coupled startup rejects enabling it on resume, with an interval other than 1, with nonzero lag, or with end-of-step exchange. Its records pair with individual exchanges from a clean start.
 
-Evidence: [host switch setup](../../src/swmm_triton.h#L3150-L3207), [configuration and scratch triage](../../test/inventory/regenerate_snapshot_inventory.py#L1373-L1427), [hold-capture startup guard](../../src/triton.h#L689-L715), [startup capture declarations](../../src/triton.h#L754-L773), [node-volume declaration and folding](../../src/swmm_triton.h#L3595-L3662), [agreement aggregation and record layout](../../src/swmm_triton.h#L1263-L1299).
+Evidence: [host switch setup](../../src/swmm_triton.h#L3275-L3347), [admissions](../../test/inventory/regenerate_snapshot_inventory.py#L304-L309), [scratch triage](../../test/inventory/regenerate_snapshot_inventory.py#L1379-L1501), [hold-capture startup guard](../../src/triton.h#L689-L715), [node-volume declaration and folding](../../src/swmm_triton.h#L3936-L4007), [record layout](../../src/swmm_triton.h#L1275-L1291).
 
 Tracked driven-outfall links are registered again at startup when sub-stepping is enabled. The host reads their just-completed step volumes for exchange, and the sub-step callback can also record their contributions. This is not merely an optional capture: the exchange uses the accumulated volume even without the callback. Neither the generator's explicit tables nor the committed inventory show a tracked-link entry by name; the host calls establish how it uses the data, not how the pruned engine initializes, resets, or serializes it.
 
@@ -126,7 +130,7 @@ Evidence: [triage emission](../../test/inventory/regenerate_snapshot_inventory.p
 
 ## Serializer manifest contract
 
-T6 calls `snapshot_buildManifest` without an open model and requires a nonempty manifest. It checks the names returned by that API, not the bytes written by a snapshot round trip. The solver's `snapshot.c` is absent from this checkout, so whether the current manifest, writer, reader and counter share the same traversal cannot be rechecked here.
+T6 calls `snapshot_buildManifest` without an open model and requires a nonempty manifest. It checks names, not bytes written by a snapshot round trip. The tracked serializer uses one traversal for manifest, value count, write and read. With volume-exact routing enabled that traversal names `NodeStore.carry` per node and `NodeStore.pipe1` and `NodeStore.pipe2` per conduit; with it off those entries are omitted. Load compares the stored manifest against the current one. This mechanism was inspected at tracked HEAD because the serializer source was absent from the worktree.
 
 T6 treats the inventory's sections distinctly:
 
@@ -136,6 +140,8 @@ T6 treats the inventory's sections distinctly:
 - R scalar rows (`name`, `-`) and P scalar rows (`-`, `name`) normalize differently to the same `Name.value` form.
 
 The test reports missing and overcaptured names and requires nonempty R, admitted-P, and refused-P populations. This guards against a parser that finds nothing and passes set comparisons vacuously. It is not a global equality assertion over arbitrary manifest names: its negative arm specifically checks known refused keys.
+
+That T6 comparison is not coverage of the conditional names: the test requests a manifest without enabling the volume-exact mode, and the inventory's `NodeStore.pipe` key is not the two names the enabled serializer emits. The open-loop split-run test checks restoration through post-split capture/report equality instead; it does not verify inventory-to-manifest naming.
 
 Evidence: [manifest invocation and section-aware reconciliation](../../test/snapshot/test_state_snapshot.cpp#L592-L761).
 
@@ -165,7 +171,7 @@ Comments refer to an upstream-bump process document; this page does not establis
 
 This is a regex/brace/event parser over source conventions, **not a C compiler or path-sensitive formal analyzer**. Report closure is explicitly bounded; routing closure can follow several same-named definitions, while event streaming selects a body by name and follows textual call order rather than evaluating branches. Changes in declarations, macros, aliasing, or call structure require checking the instrument as well as its output.
 
-The generator needs the solver tree, not just the committed rows. The exclusion tables establish recorded decisions; validating the engine-side fixed-stage reads, step-diagnostic reset and getters, or serializer traversal requires the corresponding solver source. Neither regeneration nor runtime tests were run for this update.
+The generator needs the solver tree, not just the committed rows. Neither regeneration nor runtime tests were run for this update.
 
 - [SWMM state snapshots](../architecture/swmm-state-snapshots.md)
 - [Regression and resume verification](regression-and-resume.md)

@@ -5,8 +5,10 @@ description: Use fixed exchange and stage histories to isolate changes on the fo
 tags: [testing, swmm, open-loop, calibration, diagnostics]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T15:45:35.607Z
+    at: 2027-01-02T06:59:16.202Z
 sources:
+  - id: openwiki-source-c26b636827b23cd5791d2bcb
+    resource: repo://src/swmm_triton.h
   - id: openwiki-source-4b8e7dce368774e92d99ea30
     resource: repo://test/CMakeLists.txt
   - id: openwiki-source-fc9e2efab2c1eee03bbe9fe5
@@ -25,6 +27,8 @@ sources:
     resource: repo://test/stock_capture/CMakeLists.txt
   - id: openwiki-source-2ff5c82977367a514db8da9b
     resource: repo://test/stock_capture/README.md
+  - id: openwiki-source-5ca1c57f312bf46b02bafd33
+    resource: repo://test/test_node_volume_exact.py
   - id: openwiki-source-a81b5da715651a08b32f849b
     resource: repo://test/test_review_area_mean_second.py
   - id: openwiki-source-1a96a0f8d6f29ed85c23ad2d
@@ -45,7 +49,9 @@ sources:
     resource: repo://test/test_review_m5_m6_openloop.py
   - id: openwiki-source-957ffda5c3fe8c8b497e2b14
     resource: repo://test/test_review_m7_repair_switches.py
-generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
+  - id: openwiki-source-fad6b9d85b6055a9a4d1bdd0
+    resource: repo://test/test_review_node_volume_exact.py
+generated: { by: "omp", at: "2027-01-02T06:59:16.202Z" }
 ---
 
 # SWMM open-loop verification and stock calibration
@@ -66,7 +72,7 @@ On the toolchain venue, `python3 test/openloop/compare_baseline.py --baseline <s
 
 ## Fix the exchange and stage history
 
-Run `openloop_driver` from the standalone build above or the SWMM-enabled test build with `--inp`, `--replay`, `--rpt`, `--out` and `--log`. The exchange input is V2 or V3: each record supplies a duration in seconds and one flow rate in model flow units per coupling slot. The driver widens float32 inputs and also accepts float64. By default the slots must match all non-outfall nodes in SWMM index order; for a subset, pass `--coupled-nodes` in the recorded slot order. For driven outfalls, pass both `--stage` (`outfall_stage.bin`, DOS1) and `--stage-nodes` (`outfall_stage.nodes`). Stage records pair with exchange records by order and must agree on duration within the input-width tolerance. The driver reapplies the recorded stage on every call, converting metres to feet for US models. A head read back after the solve can exceed the imposed stage during critical discharge.
+Run `openloop_driver` from the standalone build above or the SWMM-enabled test build with `--inp`, `--replay`, `--rpt`, `--out` and `--log`. The exchange input is V2 or V3: each record supplies a duration in seconds and one engine flow rate (ft³/s regardless of `.inp` flow units) per coupling slot. The driver widens float32 inputs and also accepts float64. By default the slots must match all non-outfall nodes in SWMM index order; for a subset, pass `--coupled-nodes` in the recorded slot order. For driven outfalls, pass both `--stage` (`outfall_stage.bin`, DOS1) and `--stage-nodes` (`outfall_stage.nodes`). Stage records pair with exchange records by order and must agree on duration within the input-width tolerance. The driver reapplies the recorded stage on every call, converting metres to feet for US models. A head read back after the solve can exceed the imposed stage during critical discharge.
 
 When supplied, the coupling list must be in strictly increasing SWMM node-index order.
 
@@ -87,17 +93,27 @@ The fork driver accepts `--test-ponded-relaxed` and `--test-crown-area-off` as 0
 
 `--node-area-mean` accepts 0 or 1 (default 0) and calls `swmm_setNodeAreaMean`. The open-loop review `test/test_review_area_mean_second.py` sweeps inflows in a two-trial SLOT fixture near the rim. It checks trace records that distinguish the mean of start and present-trial area from present area alone; a candidate next estimate above the rim is not a reason to switch to present area. It does not test the TRITON exchange kernel or coupled resume.
 
+For SLOT experiments, `--node-volume-exact 1` selects all four volume-store components (mask 15); `--node-volume-parts N` selects a test-only bitmask from 0 to 15 instead. Do not combine a mask with the enabled full toggle. `--slot-full-area-flow 1` is separate. The driver applies `--test-slot-width R` before initializing the store components, which read the slot area, then applies the full-area flow switch. A positive `R < 1` substitutes a constant fraction of maximum pipe width above the crown cutoff; zero leaves the slot law unchanged. The component mask and width override have no TRITON cfg keys.
+
+### Split an engine-only run at a print boundary
+
+Pair `--save-snapshot F --stop-record N` to write engine state after N exchange records. For the second segment, use the same history, print interval and hydraulic options with `--load-snapshot F --skip-records N` and separate output paths. Choose N at a closed print window: the skip loop reads whole windows, advancing the input clock and capture print index without feeding the skipped records. A snapshot restores the engine, not an open capture interval, and the second segment writes its own records. The 600 s closed-chain oracle compares post-split DNV4, DNT1 and DCM1 bytes and normalized reports; it does not exercise MPI, surface state, or the host's checkpoint routes.
+
 ## Interpret the captures
 
 The driver writes `swmm_step_diag.bin`, `swmm_node_diag.nodes`, `swmm_node_volume.bin`, and `swmm_node_volume.nodes` beside `--out`. Both sidecars list non-outfall nodes in SWMM index order. DSP1/DSP2 writes one record per exchange record even when split across calls; DSP2 is selected by the V3 sub-step bit or `N > 1`. Trials and path-3 volumes sum, non-converged node ordinals form a union, and link storage is sampled from the last call. The record stamp is the stage record's end time when present and cumulative exchange duration otherwise.
 
 DNV2 sums eleven volume columns (ft³: five base quantities and six additional terms) and three branch-count columns per node. Either ponding repair selects DNV3; the crown-area switch alone leaves DNV2. DNV3 appends a float64 maximum agreement gap in ft³ and an int32 summed over-tolerance step count per node, increasing the record size from `8 + 100n` to `8 + 112n` bytes. The driver takes the maximum and sum respectively over advancing calls and resets both after each flush.
 
+Any nonzero node-volume component mask selects DNV4 instead: it adds end-of-window carry (ft³) and maximum carry level (ft), making `8 + 116n` bytes per record. The first is the last sample; the second is a maximum over the window.
+
 The first completed exchange record to reach the next print instant closes the interval; without `--print-interval` every completed record closes one. On close the driver flushes only if a step is pending, using the last completed exchange record's end stamp. F5 compares DSP and DNV2 captures with independent encoders and readers fed by a synthetic engine harness, resolves ordinals through each stream's own sidecar, and checks that shifted intervals, moved ordinals, and swapped names fail. It does not run the coupled host.
 
 `--node-trace FILE` adds DNT1 (`swmm_node_trace.bin` and `.nodes`) for selected non-outfall nodes, one record per engine routing step. `--conduit-attribution 1` adds DCA1 (`swmm_conduit_attribution.bin` and `.links`) with conduit start/end snapshots and summed attribution on the node-volume interval cadence, regardless of node-volume format.
 
-Every arm writes DEA1 (`swmm_exchange_applied.bin`): a 24-byte header with slot, step, and window counts; one timestamped vector of applied rates per advancing engine call; then one row per node-volume window with separate sums of `max(q,0) × dt` and `max(-q,0) × dt` in model volume units. The final header counts are written at close. DEA1 follows coupling-slot order, not the all-non-outfall node-volume sidecar; it writes no name list of its own.
+`--conduit-momentum 1` adds DCM1 (`swmm_conduit_momentum.bin` and `.links`) on that same interval cadence. It records full-flow time, time integrals of head difference and signed squared flow, first/last flow per barrel, and the largest full-step momentum residual. The driver skips non-routing steps in its momentum fold.
+
+Every arm writes DEA1 (`swmm_exchange_applied.bin`): a 24-byte header with slot, step, and window counts; one timestamped vector of applied rates per advancing engine call; then one row per node-volume window with separate sums of `max(q,0) × dt` and `max(-q,0) × dt` in ft³. The final header counts are written at close. DEA1 follows coupling-slot order, not the all-non-outfall node-volume sidecar; it writes no name list of its own.
 
 `python3 test/test_review_f5_node_volume_sidecar.py` separately checks that the nonblank names in `swmm_node_volume.nodes` match the binary header's item count; missing and short lists are negative controls. By default the output under test is the open-loop driver's. To check the coupled writer, point `TRITON_CAPTURE_DIR` at the directory containing `swmm_node_volume.bin` from a coupled run with `swmm_diag_node_volume=1`; without that variable the coupled leg is skipped.
 

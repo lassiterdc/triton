@@ -5,7 +5,7 @@ description: Build and launch the surface-model sample, find its outputs, and ch
 tags: [quickstart, navigation, build, simulation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T15:45:35.607Z
+    at: 2027-01-02T06:59:16.202Z
 sources:
   - id: openwiki-source-ed77bc20b48d193bace3dde6
     resource: repo://.gitmodules
@@ -51,13 +51,17 @@ sources:
     resource: repo://test/paraboloid.cfg
   - id: openwiki-source-2ff5c82977367a514db8da9b
     resource: repo://test/stock_capture/README.md
+  - id: openwiki-source-27937ca87e917135161ec558
+    resource: repo://test/test_known_answer_pressurized.py
+  - id: openwiki-source-5ca1c57f312bf46b02bafd33
+    resource: repo://test/test_node_volume_exact.py
   - id: openwiki-source-f7ab6cb71d4d132453b63fe8
     resource: repo://test/test_review_f2_stock_ponding.py
   - id: openwiki-source-b77c4c1d9caf3490a270d766
     resource: repo://test/test_review_f3_openloop.py
   - id: openwiki-source-7854ec20a28418076ba4d440
     resource: repo://test/test_review_f5_openloop_capture.py
-generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
+generated: { by: "omp", at: "2027-01-02T06:59:16.202Z" }
 ---
 
 # Quickstart and task routing
@@ -133,9 +137,13 @@ For driven-outfall substep exchange and routing continuity, select `--cases N18,
 
 For coupled verification of the ponding, full-pipe and shared-step experiments, use `--cases N20 --no-gpu` with the same SHA arguments. [N20](testing/diagnostics-neutrality.md#n20-ponding-full-pipe-and-shared-print-steps) checks default-off parity with and without reference captures, reads applied timesteps from `dt_limiter.bin`, checks that each repair switch changes the intended fixture result, and verifies invalid cfg refusals. Read `N20/part1` through `N20/part4` in `results.txt`. These checks are separate from the surface smoke test.
 
-Use `--cases N21,N22 --no-gpu` for [averaged-area and end-of-step switch checks](testing/diagnostics-neutrality.md#n21-and-n22-coupling-switch-neutrality). N21 checks default trace neutrality and an enabled difference; N22 checks default hydraulic and restart-file neutrality and startup refusals, not successful end-of-step checkpoint continuation.
+Use `--cases N21,N22 --no-gpu` for [averaged-area and end-of-step switch checks](testing/diagnostics-neutrality.md#n21n23-coupling-switch-neutrality). N21 checks default trace neutrality and an enabled difference; N22 checks default hydraulic and restart-file neutrality and startup refusals, not successful end-of-step checkpoint continuation.
+
+Use `--cases N23 --no-gpu` with the same SHA arguments for [default-off SLOT and momentum-capture checks](testing/diagnostics-neutrality.md#n21n23-coupling-switch-neutrality). N23 compares absent and explicit-zero settings against the baseline at one rank and `--np-big`, and checks invalid settings and EXTRAN refusals. It does not verify enabled SLOT hydraulics.
 
 Use [SWMM-only verification](testing/swmm-open-loop-and-calibration.md) to isolate engine behavior: replay fixed exchange/stage histories with `openloop_driver`, check the fork's node-volume and ponding behavior, or qualify a separately built stock calibration engine. The top-level CMake project exposes `openloop_driver` in a SWMM-enabled test build, but the driver links to `swmm5` directly and the standalone F3/F5 reviews build it without MPI, Kokkos or the TRITON host. None of these tools is required for the surface smoke test.
+
+To verify the enabled SLOT switches, use the standalone [volume-exact qualification](../test/test_node_volume_exact.py#L2-L25): `HHEMT_COMPILE_VENUE=toolchain python test/test_node_volume_exact.py`. It checks closed-chain and hanging-outlet balance, reconstructs the momentum residual, and compares post-restart records against an uninterrupted run. The [known-answer pressurized tests](../test/test_known_answer_pressurized.py#L2-L30) cover full-pipe head loss, two-shaft oscillation, and fill-and-drain continuity with both SLOT switches enabled. These are engine tests, not coupled TRITON restart tests.
 
 For a standalone fork build with provenance, run `HHEMT_COMPILE_VENUE=toolchain bash test/openloop/build_openloop.sh /abs/path/to/build` on an authorized toolchain machine from a clean checkout, with the destination outside the tree or Git-ignored. Use CMake, Git, and an OpenMP-capable C compiler. The script builds the engine and driver without a TRITON host build, refuses a missing venue opt-in or dirty tree, and writes `openloop_build_receipt.json` with the commit and both binary SHA-256 hashes. Python reviews that use the same venue guard skip under pytest or exit 2 as direct scripts without opt-in. See [Build the fork-linked driver and record provenance](testing/swmm-open-loop-and-calibration.md#build-the-fork-linked-driver-and-record-provenance).
 
@@ -160,8 +168,10 @@ For a standalone fork build with provenance, run `HHEMT_COMPILE_VENUE=toolchain 
 | Share the last short adaptive step before raster output (`test_print_step_shared=1`) | [Timing and verification boundary](workflows/configuration-and-inputs.md#timing-and-verification-boundary) and [N20](testing/diagnostics-neutrality.md#n20-ponding-full-pipe-and-shared-print-steps) |
 | Decode DSP1/DSP2 or interpret booked flooding in the SWMM report | [Optional diagnostic captures](workflows/outputs-and-diagnostics.md#optional-diagnostic-captures) and [SWMM report and replay artifacts](workflows/outputs-and-diagnostics.md#swmm-report-and-replay-artifacts) |
 | Decode DSS1 routing substeps or DSN1 node path-3 sums | [Substep, node and conduit records](workflows/outputs-and-diagnostics.md#substep-node-and-conduit-records) |
-| Measure per-node volumes and branch counts (`swmm_diag_node_volume=1`); decode DNV2 or the DNV3 agreement columns selected by relaxed or implicit ponding | [Substep, node and conduit records](workflows/outputs-and-diagnostics.md#substep-node-and-conduit-records) |
+| Measure per-node volumes and branch counts (`swmm_diag_node_volume=1`): DNV2 by default, DNV3 for relaxed or implicit ponding, DNV4 for volume-exact routing | [Substep, node and conduit records](workflows/outputs-and-diagnostics.md#substep-node-and-conduit-records) |
 | Inspect the last routing trial for selected nodes (`swmm_diag_node_trace=<list>`, DNT1) or conduit storage and attribution over print intervals (`swmm_diag_conduit_attribution=1`, DCA1) | [Substep, node and conduit records](workflows/outputs-and-diagnostics.md#substep-node-and-conduit-records) |
+| Enable `swmm_node_volume_exact` or `swmm_slot_full_area_flow`; check SLOT requirements and incompatible options | [Experimental hydraulic switches](workflows/configuration-and-inputs.md#experimental-hydraulic-switches) and [Volume-exact storage and full-area momentum](integrations/swmm-coupling.md#volume-exact-storage-and-full-area-momentum) |
+| Capture conduit momentum (`swmm_diag_conduit_momentum=1`) and decode DCM1 using its `.links` sidecar | [Substep, node and conduit records](workflows/outputs-and-diagnostics.md#substep-node-and-conduit-records) and [open-loop captures](testing/swmm-open-loop-and-calibration.md#interpret-the-captures) |
 | Verify or decode the clean-start `EHC1` exchange-hold capture | [Regression, coupling, and resume verification](testing/regression-and-resume.md) and [Pre-exchange depth records](workflows/outputs-and-diagnostics.md#pre-exchange-depth-records) |
 | Set per-node manhole parameters or use DEM rims with node exemptions | [Grid placement, units, and rims](integrations/swmm-coupling.md#grid-placement-units-and-rims) |
 | Configure driven fixed-stage outfalls and interpret backflow | [Driven fixed-stage outfalls](integrations/swmm-coupling.md#driven-fixed-stage-outfalls) |
@@ -187,10 +197,10 @@ For a standalone fork build with provenance, run `HHEMT_COMPILE_VENUE=toolchain 
 - `cmake/machine.cmake:25-87`, `cmake/machine.cmake:95-97`, `cmake/machine.cmake:211-224`, `cmake/machines/Linux/default_SERIAL.sh`: profile selection and environment materialization.
 - `cmake/util.cmake:23-121`: generated launch/build/test/clean helpers and sample symlink.
 - `input/paraboloid/paraboloid.cfg`, `test/paraboloid.cfg`, `test/CMakeLists.txt:1-12`, `test/CMakeLists.txt:65-89`: sample paths and CTest fixtures.
-- `src/config_utils.h:703-704`, `src/main.cpp:66-104`, `src/output.h:524-719`, `src/triton.h:2200-2403`: default output, runtime lifecycle and artifact scheduling.
-- [Differential suite options and venue guard](../test/diagnostics_neutrality_suite.sh#L49-L96), [shared Kokkos tree](../test/diagnostics_neutrality_suite.sh#L169-L187), [focused cases N16–N22](../test/diagnostics_neutrality_suite.sh#L1488-L1826).
-- [Coupling and test-switch defaults](../src/config_utils.h#L745-L773), [substep resume coverage](../test/coupled_resume_suite.sh#L401-L434), [shared-step rule](../src/triton.h#L3049-L3062).
+- [Default output folder](../src/config_utils.h#L823), `src/main.cpp:66-104`, `src/output.h:524-719`, [raster output schedule](../src/triton.h#L2769-L2871).
+- [Differential suite options and venue guard](../test/diagnostics_neutrality_suite.sh#L54-L96), [shared Kokkos tree](../test/diagnostics_neutrality_suite.sh#L176-L195), [N21–N23 case arms](../test/diagnostics_neutrality_suite.sh#L1729-L1877).
+- [Coupling and test-switch defaults](../src/config_utils.h#L772-L797), [substep resume coverage](../test/coupled_resume_suite.sh#L401-L434), [shared-step rule](../src/triton.h#L3086-L3099).
 - `CMakeLists.txt:102-107`, `test/CMakeLists.txt:93-110`, `test/exchange_hold_capture_suite.sh:213-237`: coupled CTest and open-loop target registration, and one- and two-rank exchange-hold checks.
 - [Standalone receipt build](../test/openloop/build_openloop.sh#L25-L77), [Python review venue guard](../test/build_venue.py#L11-L21), [separate stock calibration builds](../test/stock_capture/README.md#L9-L24).
-- [Coupled capture defaults](../src/config_utils.h#L730-L738), [DNV2/DNV3 sidecar and format selection](../src/swmm_triton.h#L3595-L3622).
-- `test/openloop/openloop_driver.c:85-111,785-819,1040-1084`: exchange timing controls and applied-exchange capture.
+- [DNV2/DNV3/DNV4 sidecar and format selection](../src/swmm_triton.h#L3936-L3968), [DCM1 sidecar and writer](../src/swmm_triton.h#L4114-L4157).
+- [Exchange timing controls](../test/openloop/openloop_driver.c#L941-L976), [window replay](../test/openloop/openloop_driver.c#L1233-L1294), [DEA1 step and window fields](../test/openloop/openloop_driver.c#L606-L638).

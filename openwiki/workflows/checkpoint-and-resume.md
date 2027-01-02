@@ -5,7 +5,7 @@ description: Select and preserve a surface or coupled checkpoint, understand sna
 tags: [checkpoint, restart, swmm, operations]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T15:45:35.607Z
+    at: 2027-01-02T06:59:16.202Z
 sources:
   - id: openwiki-source-34648547d88511ebf4f3016d
     resource: repo://src/config_utils.h
@@ -23,9 +23,13 @@ sources:
     resource: repo://test/diagnostics_neutrality_suite.sh
   - id: openwiki-source-058de92abed64f71f18b7b08
     resource: repo://test/exchange_hold_capture_suite.sh
+  - id: openwiki-source-d6984c93d926b9621612c12d
+    resource: repo://test/inventory/regenerate_snapshot_inventory.py
+  - id: openwiki-source-5ca1c57f312bf46b02bafd33
+    resource: repo://test/test_node_volume_exact.py
   - id: openwiki-source-d08c570a9c098cb2385720da
     resource: repo://test/unit/test_quality_resume.py
-generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
+generated: { by: "omp", at: "2027-01-02T06:59:16.202Z" }
 ---
 
 # Checkpoint artifacts and coupled resume
@@ -75,11 +79,11 @@ Evidence: [partition restore](../../src/triton.h#L466-L477), [partition parser](
 
 The interval coupling path drains on print and run boundaries: it steps SWMM for pending exchange, clears the interval accumulator and applies the freshest depths without waiting out the normal lag. The checkpoint therefore does not need to serialize an in-flight interval or pending depth promotion.
 
-At a print boundary, rank zero writes enabled SWMM path-3, node-volume (DNV2 or DNV3), and conduit-attribution (DCA1) interval rows at the checkpoint time. Surface interval rows are also written before checkpoint flushes. Rank zero flushes the exchange log, the active driven-stage companion, and `swmm/exchange_hold.bin` if open. The registered diagnostics, including node trace (DNT1) when enabled, flush before `out.write_output` independently of SWMM enablement. Journal and capture append or flush failures abort rather than publishing another cfg over a known incomplete stream.
+At a print boundary, rank zero writes enabled SWMM path-3, node-volume (DNV2/3/4), conduit-attribution (DCA1) and conduit-momentum (DCM1) interval rows at the checkpoint time. Surface interval rows are also written before checkpoint flushes. Rank zero flushes the exchange log, the active driven-stage companion, and `swmm/exchange_hold.bin` if open. The registered diagnostics, including node trace (DNT1) when enabled, flush before `out.write_output` independently of SWMM enablement. Journal and capture append or flush failures abort rather than publishing another cfg over a known incomplete stream.
 
 `out.write_output` writes selected rasters and each rank's ghost ring, then rank zero writes the saved cfg and current-directory `cid`. SWMM snapshot writing follows; it flushes SWMM binary output before saving so the restored output-period count refers to flushed output bytes. Snapshot save failure warns and lets the live simulation continue; surviving artifacts determine the next resume policy. These are stream flushes and ordered writes, not a transaction or documented `fsync` guarantee. A cfg alone proves neither snapshot publication nor a complete restart set.
 
-Evidence: [checkpoint ordering](../../src/triton.h#L2656-L2736), [cfg publication](../../src/output.h#L704-L720), [exchange and companion flushes](../../src/swmm_triton.h#L3140-L3208), [stage append](../../src/swmm_triton.h#L3940-L3951), [snapshot writer](../../src/swmm_triton.h#L4378-L4416).
+Evidence: [checkpoint ordering](../../src/triton.h#L2784-L2869), [cfg publication](../../src/output.h#L704-L720), [exchange and companion flushes](../../src/swmm_triton.h#L3559-L3581), [snapshot writer](../../src/swmm_triton.h#L4856-L4894).
 
 ## Coupled restore: snapshot first, exchange history always
 
@@ -95,15 +99,17 @@ Keep `swmm_stock_ponding`, `swmm_book_surface_flood`, hydraulic `swmm_test_*` sw
 
 Keep `swmm_node_area_mean` at the value used to write the checkpoint. Startup reapplies it before either restore route, but the exchange header does not check it. Changing it can change the replayed SWMM history or the live continuation without a header mismatch.
 
+Keep `swmm_node_volume_exact` and `swmm_slot_full_area_flow` unchanged. The host reapplies both before either route. With the volume-exact update on, the engine snapshot includes carried node water and prior conduit-end volumes; when off it omits them. A changed volume-exact setting changes the snapshot manifest, and a present incompatible snapshot refuses rather than falling back. The exchange header does not encode either setting; a forced replay under a different setting can rebuild a different state.
+
 `swmm_exchange_end_of_step=1` refuses startup with a positive `checkpoint_id` before reading checkpoint files. The end-of-step law needs the previous level change, exchange, step length, and the last `A` and `S`, which the restart does not restore. Disabling the key to pass startup changes the exchange law; it is not a supported continuation of that mode.
 
 When driven outfalls are active, both routes require compatible `outfall_stage.bin` and read one stage record per exchange record in the checkpoint prefix. A missing or incompatible stage journal or a short paired prefix refuses resume. Replay applies each recorded stage before the corresponding `swmm_step`; snapshot resume does not re-step. Both routes trim the stage file to the kept exchange count and use the final record's signed outfall discharge to restore the requested backflow rate held until SWMM steps again.
 
-Rank zero declares enabled SWMM captures before choosing clean start, snapshot restore, or replay. Alongside the sub-step streams, preserve enabled `swmm_node_volume.bin`, `swmm_node_trace.bin` (DNT1), and `swmm_conduit_attribution.bin` (DCA1). Startup regenerates their name sidecars; for `swmm_node_volume.nodes`, it refuses a non-outfall name count different from the binary item count. Keep the same model and selection/order: header validation does not compare names. The sub-step callback cannot append during history replay because the stream is still closed. Both routes position the declared captures by timestamp after validating the exchange prefix; surface captures are positioned independently of coupling and seed storage from the restored surface.
+Rank zero declares enabled SWMM captures before choosing clean start, snapshot restore, or replay. Alongside the sub-step streams, preserve enabled `swmm_node_volume.bin`, `swmm_node_trace.bin` (DNT1), `swmm_conduit_attribution.bin` (DCA1), and `swmm_conduit_momentum.bin` (DCM1). Startup regenerates their name sidecars; for `swmm_node_volume.nodes`, it refuses a non-outfall name count different from the binary item count. Keep the same model and selection/order: header validation does not compare names. The sub-step callback cannot append during history replay because the stream is still closed. Both routes position the declared captures by timestamp after validating the exchange prefix; surface captures are positioned independently of coupling and seed storage from the restored surface.
 
-The binary positioner checks magic, format version, stored value width, and item count before walking complete records at the declared stride. The node-volume declaration expects DNV2 (`8 + 100n` bytes per record for `n` nodes) with both ponding repair switches off, and DNV3 (`8 + 112n`) with either on. DNV3 adds a maximum agreement gap and an over-tolerance count per node, not a different header value width. A DNV1 file or a DNV2/DNV3 mismatch is refused, not converted or appended as a mixed stream.
+The binary positioner checks magic, format version, stored value width, and item count before walking complete records at the declared stride. Node volume expects DNV4 (`8 + 116n` bytes per record) with volume-exact enabled, DNV3 (`8 + 112n`) under either ponding repair, and DNV2 (`8 + 100n`) otherwise. DNV4 adds end carry and maximum carry level per node, DNV3 adds agreement gap and count. The header value width remains unchanged; DNV1 or any wrong magic is refused, not converted. DCM1 has `16 + 48m` bytes per record for `m` conduits.
 
-Partial records and records newer than the checkpoint are discarded; missing or incompatible files and positioning failures are fatal while the capture is enabled. A valid stream ending before the checkpoint is not itself refused: some captures legitimately emit no record there. Positioning preserves the file prefix; it does not reload the host's interval accumulator. For example, DCA1 initializes its previous conduit snapshot to zero at startup and does not recover it during positioning, so the first resumed interval's start snapshot need not match a continuous run.
+Partial records and records newer than the checkpoint are discarded; missing or incompatible files and positioning failures are fatal while the capture is enabled. A valid stream ending before the checkpoint is not itself refused: some captures legitimately emit no record there. Positioning preserves the file prefix; it does not reload host interval accumulators. With volume-exact routing on, the host seeds DCA1's previous conduit snapshot from the engine after clean-start or resume routing. Without it, DCA1 starts with a zero previous snapshot; positioning alone does not recover it.
 
 The hold capture is flushed at checkpoints but has no resume positioning path. For a coupled run using `swmm_diag_exchange_hold=1`, startup requires interval 1, lag 0, and a clean start. To resume a checkpoint with this diagnostic previously enabled, set the key to `0` in the saved cfg; the resumed leg will not extend the hold stream. This refusal does not apply to step diagnostics alone.
 
@@ -144,7 +150,7 @@ Evidence: [pruning](../../src/swmm_triton.h#L3891-L3900), [disposal](../../src/s
 
 The standalone resume suite documents same-rank replay/snapshot legs and compares binary rasters, replay series, and SWMM binary output only after a completion marker. The quality integration adds regenerated-output and active-pollutant controls. Neither means arbitrary output suppression, rank changes, model edits, or a partially copied tree guarantees exact replay. No simulation was executed while generating this page, and no excluded binary output was opened.
 
-[Neutrality case N22](../../test/diagnostics_neutrality_suite.sh#L1764-L1826) compares default-mode hydraulics, saved cfgs, and snapshots against the baseline, stripping explicit zero assignments for the two new keys before comparing cfgs. Its positive-checkpoint test expects startup refusal with end-of-step exchange enabled. Neither comparison is a successful continuation test for that mode.
+[N22](../../test/diagnostics_neutrality_suite.sh#L1768-L1832) compares default-mode hydraulics, saved cfgs and snapshots and expects positive-checkpoint startup to refuse end-of-step exchange. [N23](../../test/diagnostics_neutrality_suite.sh#L1834-L1877) checks absent and explicit-zero settings for volume-exact, full-area flow, and momentum capture against the baseline, reusing N22's restart-file comparator with explicit off lines filtered from cfgs. N23 does not test continuation with the new keys enabled. The volume-exact split-run oracle is [open-loop SWMM](../testing/swmm-open-loop-and-calibration.md#split-an-engine-only-run-at-a-print-boundary), not an enabled-mode coupled checkpoint test.
 
 - [SWMM state snapshots](../architecture/swmm-state-snapshots.md) — serializer layout and compatibility internals.
 - [SWMM coupling](../integrations/swmm-coupling.md) — node mapping and live exchange.

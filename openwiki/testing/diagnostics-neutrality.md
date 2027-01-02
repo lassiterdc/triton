@@ -5,7 +5,7 @@ description: Compare matched baseline and candidate builds for hydraulic neutral
 tags: [testing, diagnostics, neutrality, swmm, mpi]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T15:45:35.607Z
+    at: 2027-01-02T06:59:16.202Z
 sources:
   - id: openwiki-source-34648547d88511ebf4f3016d
     resource: repo://src/config_utils.h
@@ -23,9 +23,11 @@ sources:
     resource: repo://test/exchange_hold_capture_suite.sh
   - id: openwiki-source-6e9b08714fd32f7ba56cec6f
     resource: repo://test/neutrality_compare.py
+  - id: openwiki-source-5ca1c57f312bf46b02bafd33
+    resource: repo://test/test_node_volume_exact.py
   - id: openwiki-source-ee76cd5b04a58226b5c21ad5
     resource: repo://test/test_review_1a2_driven_outfall.py
-generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
+generated: { by: "omp", at: "2027-01-02T06:59:16.202Z" }
 ---
 
 # Diagnostics neutrality and differential verification
@@ -34,7 +36,7 @@ generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
 
 Run `HHEMT_COMPILE_VENUE=toolchain bash test/diagnostics_neutrality_suite.sh --baseline-sha <sha> --test-sha <sha>` on an authorized build machine. Without the opt-in the script exits 2 before creating the work directory or compiling. Supply the modules, Slurm allocation, and Open MPI launcher environment. Use a fresh `--work` directory: build directories can be reused by name if they already contain a marked executable. The script archives both commits, uses the candidate's case inputs and comparison tools, and copies one populated Kokkos tree into both builds. It verifies those copies by hash and records flags, builds, and executable hashes. Use `--kokkos-dir` if the checkout has no populated Kokkos tree. The default CPU flags enable OpenMP; `--cpu-cmake-flags-from` and `--cmake-flags-from` take flags from the first `cmake` line of the respective compile scripts. Baseline and candidate use the same backend flags unless a case deliberately varies them. Serial runs launch directly; multi-rank runs use `mpirun`. The default OpenMP pool size is one except where a case explicitly varies it.
 
-`--cases` is a comma-separated filter on top-level dispatch (default N1–N22). Baseline coverage is attempted even with a filter. N4 is emitted by N1, not dispatched on its own, and N8 can run N1 to obtain its comparison input. Set the larger rank count with `--np-big` (default 8) and split the A100 matrix with `--n6-part small|big|all` to match the allocation. `--build-only` skips solver runs, and without GPU flags or with `--no-gpu`, N6 and the GPU arm of N9 are `SKIP`, not `PASS`.
+`--cases` is a comma-separated filter on top-level dispatch (default N1–N23). Baseline coverage is attempted even with a filter. N4 is emitted by N1, not dispatched on its own, and N8 can run N1 to obtain its comparison input. Set the larger rank count with `--np-big` (default 8) and split the A100 matrix with `--n6-part small|big|all` to match the allocation. `--build-only` skips solver runs, and without GPU flags or with `--no-gpu`, N6 and the GPU arm of N9 are `SKIP`, not `PASS`.
 
 The summary counts rows in `results.txt` by status; its final exit is 1 if any row is `FAIL`, `ERROR`, or `BLIND`, and 0 otherwise. Zero exit is not proof that skipped arms ran. A must-fail comparison passes only on exit 1; unexpected success is `BLIND`. N9's direct comparison of `-O3` and default C builds records differences as `REPORT` rather than gating on byte equality. Use `build_record.txt` and `logs/` to interpret results.
 
@@ -86,10 +88,19 @@ N20 is in the default matrix; use `--cases N20` to select it alone, or add `N8` 
 
 The comparator exits 1 if a criterion fails and 2 for missing or malformed input or no complete interval in either run. `test/test_neutrality_print_steps.py` exercises the tolerances, single-step intervals, and incomplete tails with synthetic records; it is not a coupled solver run.
 
-## N21 and N22: coupling-switch neutrality
+## N21–N23: coupling-switch neutrality
 
 - **N21 — `swmm_node_area_mean`:** At one CPU rank and `--np-big`, use the fixed case with `MAX_TRIALS 8` and node tracing for J1–J4. Compare the absent-key run to the baseline, then explicit zero to the absent-key run, requiring byte equality of hydraulics and `swmm_node_trace.bin`. Setting 1 must change both hydraulics and trace bytes; 2 must be refused before stepping.
-- **N22 — `swmm_exchange_end_of_step`:** At both CPU rank counts compare each candidate arm (absent, explicit zero, and both this key and `swmm_node_area_mean` zero) to the baseline for hydraulic and restart equality. The restart helper requires a nonempty matching filename list across `cfg` and `swmm`. It compares snapshot bytes directly but strips exact `swmm_exchange_end_of_step=0` and `swmm_node_area_mean=0` lines from both checkpoint configs before comparison. It does not require raw config bytes to match in the explicit-zero arms. Separate startup arms refuse value 2 and refuse value 1 with interval 2, lag 1, SWMM sub-stepping, or checkpoint start. N22 does not assert the hydraulic result of a valid value-1 run.
+- **N22 — `swmm_exchange_end_of_step`:** At both CPU rank counts compare each candidate arm (absent, explicit zero, and both this key and `swmm_node_area_mean` zero) to the baseline for hydraulic and restart equality. Separate startup arms refuse value 2 and refuse value 1 with interval 2, lag 1, SWMM sub-stepping, or checkpoint start. N22 does not assert the hydraulic result of a valid value-1 run.
+- **N23 — volume-exact storage, full-area flow, and momentum capture:** On the fixed CPU case at one rank and `--np-big`, compare the three keys `swmm_node_volume_exact`, `swmm_slot_full_area_flow`, and `swmm_diag_conduit_momentum` absent and all explicitly zero against a baseline at the same rank count. Each arm separately compares hydraulic outputs and restart files. The hydraulic comparison covers matching nonempty H/QX/QY/MH raster sets, exchange replay and SWMM `.out` bytes, and the extracted Flow Routing Continuity lines. It does not compare the full report, momentum capture, timings, or the entire output tree.
+
+**Restart comparison (N22 and N23).** The shared helper matches nonempty sorted lists of `config_*.cfg` and `*.snapshot` files directly under `cfg` and `swmm`. It compares snapshots byte for byte; for `cfg` files it strips exact `key=0` lines for `swmm_exchange_end_of_step`, `swmm_node_area_mean`, and the three N23 keys from both sides. This checks normalized configuration equality, not raw cfg equality. The nonempty-list check does not by itself require a file from each class, and these arms compare produced artifacts without actually restarting.
+
+**N23 startup refusals.** At `--np-big`, reject value 2 for each key, volume-exact mode with stock ponding, ponded-state consistency, or store-drop booking, and each hydraulic switch enabled on the fixed EXTRAN model. The relaxed and implicit conflict arms also turn on ponded-state consistency; they require a volume-exact incompatibility message, not proof that the message names the individual repair. A passing refusal must exit nonzero without timing out, show the expected message, and leave no `Simulation starts` marker, depth rasters, or running ranks.
+
+N23 does not show that enabled SLOT hydraulics conserve water or that the momentum capture is accurate. The standalone [volume-exact qualification](../../test/test_node_volume_exact.py#L7-L25) supplies separate closed-chain, hanging-outlet, momentum-reconstruction, and split-run oracles; it does not test a coupled TRITON run.
+
+Sources: [N22 arms](../../test/diagnostics_neutrality_suite.sh#L1772-L1809), [restart comparator](../../test/diagnostics_neutrality_suite.sh#L1810-L1832), [N23 arms](../../test/diagnostics_neutrality_suite.sh#L1837-L1877), [refusal oracle](../../test/diagnostics_neutrality_suite.sh#L1201-L1227), [hydraulic comparator](../../test/neutrality_compare.py#L121-L171).
 
 ## Pre-exchange depth capture: focused local check
 

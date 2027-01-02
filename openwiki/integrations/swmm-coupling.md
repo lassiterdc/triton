@@ -5,7 +5,7 @@ description: Coupling-node selection, shared-cell exchange, SWMM routing and pon
 tags: [swmm, coupling, hydraulics, mpi, conservation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T15:45:35.607Z
+    at: 2027-01-02T06:59:16.202Z
 sources:
   - id: openwiki-source-d44494ef3e497fea81240ef8
     resource: repo://CMakeLists.txt
@@ -23,10 +23,14 @@ sources:
     resource: repo://test/exchange_hold_capture_suite.sh
   - id: openwiki-source-00d2b7de9aba3fcc5bd415f0
     resource: repo://test/inventory/snapshot_inventory.txt
+  - id: openwiki-source-74660e0531d6a7e9a3a972d3
+    resource: repo://test/openloop/openloop_driver.c
   - id: openwiki-source-e986da68a11185a1505484bb
     resource: repo://test/review_1b1_booking.py
   - id: openwiki-source-441d62ebd8201cfbd330c293
     resource: repo://test/substep_source_check.py
+  - id: openwiki-source-5ca1c57f312bf46b02bafd33
+    resource: repo://test/test_node_volume_exact.py
   - id: openwiki-source-a81b5da715651a08b32f849b
     resource: repo://test/test_review_area_mean_second.py
   - id: openwiki-source-f7ab6cb71d4d132453b63fe8
@@ -37,6 +41,8 @@ sources:
     resource: repo://test/test_review_m7_repair_switches.py
   - id: openwiki-source-2347caa5241455688d40a7a1
     resource: repo://test/test_review_node_area_mean.py
+  - id: openwiki-source-fad6b9d85b6055a9a4d1bdd0
+    resource: repo://test/test_review_node_volume_exact.py
   - id: openwiki-source-c82914037a426374077d0a2b
     resource: repo://test/unit/test_coupled_cells_review.cpp
   - id: openwiki-source-58de73433e28ad47e92e203c
@@ -49,7 +55,7 @@ sources:
     resource: repo://test/unit/test_exchange_end_of_step.cpp
   - id: openwiki-source-56d2799c89ed33060f1c34bf
     resource: repo://test/unit/test_zero_node_refusal.py
-generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
+generated: { by: "omp", at: "2027-01-02T06:59:16.202Z" }
 ---
 
 # Surface-sewer coupling contract
@@ -62,7 +68,7 @@ TRITON computes surface/sewer exchange on the ranks owning the coupled cells; ra
 
 A coupled binary with an empty `inp_filename` explicitly runs surface-only and warns on rank zero. In contrast, an `.inp` that resolves to **no coupling node** is rejected after SWMM input/start validation. It must not masquerade as a successful coupled run that never advances the sewer. The startup refusal names the declaration used and directs surface-only callers to omit `inp_filename`.
 
-Sources: [build switch/linking](../../CMakeLists.txt#L61-L98), [surface-only branch](../../src/triton.h#L717-L734), [zero-node refusal](../../src/swmm_triton.h#L3118-L3134).
+Sources: [build switch/linking](../../CMakeLists.txt#L61-L98), [surface-only branch](../../src/triton.h#L740-L757), [zero-node refusal](../../src/swmm_triton.h#L3239-L3259).
 
 ## Declaring the coupled node set
 
@@ -86,7 +92,7 @@ Rank zero resolves every selected name against the started engine and refuses un
 
 The adapter calls `routing_setCouplingNodes` with the validated engine index order before stepping, replaying, or restoring, and aborts if registration fails. It documents ordinary external FLOW at a declared node as additive, not a change to the declared set. The snapshot handoff uses `routing_exportInflowNodeDepths` to fill the same coupled slots. `routing.c` is absent from this checkout; these are adapter/API contracts, not a verification of the engine's injection or export implementation.
 
-Sources: [slot activation](../../src/swmm_triton.h#L3141-L3148), [depth export handoff](../../src/swmm_triton.h#L4905-L4916).
+Sources: [slot activation](../../src/swmm_triton.h#L3266-L3273), [depth export handoff](../../src/swmm_triton.h#L5118-L5129).
 
 ## Grid placement, units, and rims
 
@@ -156,7 +162,7 @@ The engine-only booking review checks equal exported depths and `.out` node/link
 
 `swmm_stock_ponding` changes hydraulics, not just accounting. The fork default forces nodes to be eligible for ponding, allowing depth above the rim even without a configured ponded area. Setting `1` restores the stock eligibility rule: ponding requires `ALLOW_PONDING` and a positive ponded area at that node. The engine-only no-area fixture checks that depth can exceed the rim in the default mode, that stock mode caps it and reports overflow at the pulsed junction, and that explicitly setting zero matches the default. Keep the setting unchanged on resume; see [snapshot architecture](../architecture/swmm-state-snapshots.md).
 
-Sources: [defaults](../../src/config_utils.h#L745-L751), [validation](../../src/triton.h#L576-L628), [engine handoff](../../src/swmm_triton.h#L3141-L3156), [substep source check](../../test/substep_source_check.py#L45-L83), [booking review checks](../../test/review_1b1_booking.py#L238-L316), [ponding fixture](../../test/test_review_f2_stock_ponding.py#L9-L21), [ponding assertions](../../test/test_review_f2_stock_ponding.py#L165-L181).
+Sources: [defaults](../../src/config_utils.h#L772-L781), [validation](../../src/triton.h#L576-L653), [engine handoff](../../src/swmm_triton.h#L3266-L3281), [substep source check](../../test/substep_source_check.py#L45-L83), [booking review checks](../../test/review_1b1_booking.py#L238-L316), [ponding fixture](../../test/test_review_f2_stock_ponding.py#L9-L21), [ponding assertions](../../test/test_review_f2_stock_ponding.py#L165-L181).
 
 ### Averaged junction area
 
@@ -164,7 +170,7 @@ Sources: [defaults](../../src/config_utils.h#L745-L751), [validation](../../src/
 
 The engine-only trace fixtures specify the enabled rule for a normal part-full junction: average area evaluated at the step-start level and at the present trial level, with the `MinSurfArea` floor applied to each term for the head update and no floor for the traced raw mean. The current trial's eligibility does not depend on where its next estimate lands; the near-rim review targets this distinction. The ponded and full-pipe EXTRAN fixtures expect no trace change. These are test contracts, not a live inspection of `dynwave.c`, which is absent from this checkout.
 
-Sources: [default and validation](../../src/config_utils.h#L748), [host guard](../../src/triton.h#L589-L600), [engine handoff](../../src/swmm_triton.h#L3141-L3156), [inventory](../../test/inventory/snapshot_inventory.txt#L419), [engine-only trace rules](../../test/test_review_node_area_mean.py#L290-L342), [unchanged branches](../../test/test_review_node_area_mean.py#L368-L384), [near-rim review](../../test/test_review_area_mean_second.py#L6-L12).
+Sources: [default](../../src/config_utils.h#L775), [host guard](../../src/triton.h#L589-L600), [engine handoff](../../src/swmm_triton.h#L3266-L3281), [inventory](../../test/inventory/snapshot_inventory.txt#L421), [engine-only trace rules](../../test/test_review_node_area_mean.py#L290-L342), [unchanged branches](../../test/test_review_node_area_mean.py#L368-L384), [near-rim review](../../test/test_review_area_mean_second.py#L6-L12).
 
 ### Experimental hydraulic switches
 
@@ -181,7 +187,7 @@ The engine-only M4 fixture specifies the switch effects through assertions on la
 
 The fixture exercises the switches individually and compares the all-off arm with not setting the switches, including trace, `.out`, and report comparisons. These are test assertions, not verification of the pruned engine implementation or of end-to-end coupled behavior. The node trace and conduit attribution switches instead read or record diagnostics; see [outputs and diagnostics](../workflows/outputs-and-diagnostics.md).
 
-Sources: [parsed defaults](../../src/config_utils.h#L761-L767), [validation and incompatibilities](../../src/triton.h#L630-L673), [ponding combination checks](../../src/swmm_triton.h#L888-L907), [slot, switch, and effective-area handoff](../../src/swmm_triton.h#L3141-L3208), [M4 trace relations](../../test/test_review_m4_switches.py#L289-L365), [M4 single-switch and all-off comparisons](../../test/test_review_m4_switches.py#L384-L464).
+Sources: [parsed defaults](../../src/config_utils.h#L791-L797), [validation and incompatibilities](../../src/triton.h#L653-L695), [ponding combination checks](../../src/swmm_triton.h#L916-L923), [slot, switch, and effective-area handoff](../../src/swmm_triton.h#L3266-L3348), [M4 trace relations](../../test/test_review_m4_switches.py#L289-L365), [M4 single-switch and all-off comparisons](../../test/test_review_m4_switches.py#L384-L464).
 
 The engine-only M7 fixture specifies the three repair switches:
 
@@ -194,7 +200,19 @@ The engine-only M7 fixture specifies the three repair switches:
 
 Node-volume capture is separate: when enabled, either ponding repair selects the `DNV3` agreement columns; the crown switch alone leaves `DNV2`. The M7 engine and open-loop checks do not exercise the coupled writer. See [snapshot architecture](../architecture/swmm-state-snapshots.md) for the journal boundary.
 
-Sources: [mode 2 convergence contract](../../src/config_utils.h#L254-L260), [implicit step and held-store convergence](../../test/test_review_m7_repair_switches.py#L316-L379), [crown and relaxed fixtures](../../test/test_review_m7_repair_switches.py#L386-L425), [filled-chain qualification](../../test/test_review_m7_repair_switches.py#L470-L485), [fixture scope](../../test/test_review_m7_repair_switches.py#L29-L34), [coupled capture format selection](../../src/swmm_triton.h#L3595-L3614), [open-loop volume format checks](../../test/test_review_m7_repair_switches.py#L592-L617).
+Sources: [mode 2 convergence contract](../../src/config_utils.h#L254-L260), [implicit step and held-store convergence](../../test/test_review_m7_repair_switches.py#L316-L379), [crown and relaxed fixtures](../../test/test_review_m7_repair_switches.py#L386-L425), [filled-chain qualification](../../test/test_review_m7_repair_switches.py#L470-L485), [fixture scope](../../test/test_review_m7_repair_switches.py#L29-L34), [coupled capture format selection](../../src/swmm_triton.h#L3948-L3958), [open-loop volume format checks](../../test/test_review_m7_repair_switches.py#L592-L617).
+
+### Volume-exact storage and full-area momentum
+
+`swmm_node_volume_exact` and `swmm_slot_full_area_flow` are independent, opt-in engine settings. Both default to `0`, accept only `0` or `1`, and require `SURCHARGE_METHOD SLOT` when enabled. Volume-exact mode excludes stock ponding, ponded-state consistency, store-drop booking, and either ponding repair. The engine also refuses a Type1 pump drawing from a non-storage node. The host still exchanges the same ordered rates and depths on the existing schedule; these switches change the hydraulic solution inside SWMM, not the surface exchange law.
+
+Volume-exact mode adds shaft storage to the junction balance rather than using the minimum surface area only as a floor. Storage nodes retain their own storage curves. SWMM computes changes in conduit water from the actual end geometry and charges those changes to the end nodes. If only one end has surface area, it receives the entire change. Each trial corrects depth using the volume still unstored after node storage and pipe charges. This branch takes precedence over the averaged junction area rule even when `swmm_node_area_mean=1`. After the solve, the remaining signed volume is carried into the next routing step rather than discarded. Volume-exact mode uses a narrow slot with storage area integrated from the crown cutoff.
+
+Full-area flow instead caps the area used in closed-conduit momentum at the full section area and leaves slot storage intact. It can be enabled without volume-exact mode. `swmm_diag_conduit_momentum` is a separate capture, not a hydraulic switch. The standalone driver also exposes `--node-volume-parts` to isolate the four components and `--test-slot-width` to override slot geometry above the crown cutoff; neither is a coupled configuration key.
+
+The mechanism above was checked against Git `HEAD` at `external/swmm/src/solver/dynwave.c` (`setNodeDepth`, `chargeNodes`, `closeNodeStores`) and `dwflow.c` (momentum area and slot geometry), which are absent from the working tree. [Volume-exact qualification](../../test/test_node_volume_exact.py#L7-L25) and [the review fixtures](../../test/test_review_node_volume_exact.py#L39-L87) use the standalone driver for closed-chain and critical-end balance, momentum, pump refusal, and split-run coverage; those are not coupled MPI tests.
+
+Sources: [defaults](../../src/config_utils.h#L774-L790), [coupled validation](../../src/triton.h#L603-L625), [incompatible settings](../../src/swmm_triton.h#L899-L911), [engine handoff and errors](../../src/swmm_triton.h#L3314-L3328), [routing-state inventory](../../test/inventory/snapshot_inventory.txt#L602-L610), [driver-only controls](../../test/openloop/openloop_driver.c#L52-L61), [momentum capture](../../src/swmm_triton.h#L4114-L4157).
 
 ## Driven fixed-stage outfalls
 

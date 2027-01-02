@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:401089b481d5bcddcc5722ab31d5611b3c8ace8e8b16de5c73369f3a10a5e643",
+  "pageVersion": "sha256:3dd05a80b1897d26f3d969b4a4a3daeb1e3a1ebd983b14b53c1b8f696516deb8",
   "claims": [
     {
       "id": "claim_b21070e1a0424a78a571bcfbd0d8f8bc",
       "statement": "The neutrality driver archives the two supplied commits, verifies identical copied Kokkos trees, and builds matched backend arms using the same flags except for deliberate control variants; use a fresh work directory to avoid named build reuse.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L173-L194",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L177-L198",
           "version": "repo-lines-v1:sha256:b3246b22b81beb6216dffce2a8d1b403909c82098aa7a58073c23dede9e09888:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjOWFhNTUyOWFhYjI1MDY2OTRmZTEzZWY3ODAwODc2YzZiMDAwNmQ2MTJlNmQ5N2YxN2UwMGRhZjUyNjc3NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI3ZjYzZjZhNGEwMzQ1ZjQ4NDg3ZTE4YWE3NzA5OGFlYTk4OWJhMjQyYTlkNWVjOGY4ZDhmY2EyNjQ4MGVhYzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJmZGZlNDYzYWZhODA0NzBmOWVjZTE4MGJhZmM2MmM1MDYyMDNkMTQ1YjMzMTE0YmVlNDRmODVmYTA1NTJmY2QifQ"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L212-L248",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L216-L252",
           "version": "repo-lines-v1:sha256:f644f09bfac0ad740eb47b179e3046edc3c5206da36c5580ef6c4024e80c4326:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjY2ZkNTk2NDBlYmE3NzMyNzI2M2Q3NzczNDljNmU1YzllMzRmMWU2ZTE4YjY1M2Y0MGIwODBmZjFjMjAyNTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkMDkwODVhYTEwYTNlMzEyNzg2YzYzM2Y4ZWU5ZThjNjU2ZDdjODUwNTYyNzI1NjQyOWY0YzJjZWNmNzAyYzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4MDgxNzkyOGE1YWRkY2FiNTJlNmYwNzc2Y2Q5ZWY4ZmZlOTczMmUzNmE5NWUzNTM0MGMxYTNhYTk5OWIwZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg1Y2ZmNDU2NjUwNjIyMjEzMzk2MmIyMGM5OGE2MzAzZTRiNzJlNmIyMDJhZjk2NmUwMzNiYmExYTk0ZDAwMTAifQ"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L387-L389",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L391-L393",
           "version": "repo-lines-v1:sha256:40a2b20c18708386c79764e8efc5a02e74aa503a78bbcbe9298230c7f73ea0be:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDE5ODZmOTFmOGMxMTI2NjM5MGE1MmY1YzVlNDc3Mzc2ZDU0OWE2ODQ0MTA2NjRkNDhjZmFlZTAzOWQ3OWM1MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjA2Y2M4YmVjYjgwZmJlNTc5YmFiZjRhMThmNmQ0ZmE0ZDFhNjQ5NjJiNDE5ZjNiYzBlMThiZmRmYmE0OTNhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmEyNDM0YjRhN2U3MmE4Y2NiMjkzNTY5NjQ4YzMwNmNjYjMxNWJlZWM5NmRmNTQ3MWM3ZGY3OWNhOTZhZjVkNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGIxYzlhOWIxMjI0MjU5YmY1NTdmNzkyMTRlNjliNDZkYzE4ZTYzMWVjYzg5YjkzYmIyOTVjNTJlZDMwZWEyOCJ9"
         }
       ]
@@ -25,15 +25,15 @@
       "statement": "The neutrality driver's final exit is 1 when results.txt contains FAIL, ERROR, or BLIND and 0 otherwise; missing GPU provisioning skips A100 checks, and N9's optimization-byte comparison records differences as REPORT without gating on them.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1835-L1846",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1885-L1896",
           "version": "repo-lines-v1:sha256:16e27b7da303ea4c87fd976430f8f9e6cbd9987867937e382b8ee01d94a752af:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0ODVhZGQzZTRkMzAyN2U5OGM2MDkyZDM1MWEzMWVmN2RkNGZkMjE2YjRlYTc5MDkyNmFkMDgyMDdmMDJjNjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4NTViZWExMzk0MGZlNjY5YWE1ZjYxOTkyNzk2OGY2NGRlNDdjYmZmOWZmMGNhNGEyYjNhMTBhY2IxYzNkNmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0NzAzMDA3ZDQ2YjkxOWU3MzdhMzQ5YjUwY2IxMzUyMGQyMjdlZWIwYmIyYTdkMWY1YTVjZWU4OGM2OGU2MTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L606-L613",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L610-L617",
           "version": "repo-lines-v1:sha256:7f24a541e617292d191ccee1e81d8a48820f071bef0341dd54dda0010d91e43d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDA2MWI3ZWE3M2YzMjJkMTFjYzJlNDVjZTJjNjIwOGFjODlkZGQ1MjQyZWM2YmM0NTc5YWMzNmNiNmRlZDk1NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjc0YjlhZjk3ZDdjY2Y5ZDgzYzJlYWY5ZTI1OGQ2Njk1ZjhmYWEzZWUzOWJkYmFhNDNmMzEzMjc2YTZiMWQ0NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmM3NWFmMjRkYmUxMDU5YjA3YmEwMDQzNTVmYTgwMjhkYjhmMzVmMGI2MTI4MWYxNmJlYzU0OGRmY2JlYmJjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzQzMjEwZWJmNGE5NjMwZWQxOGI4N2RmZDhmYmRkZDY1YTEzNDdjYzA3MDllNzE0YTM3ZWNiM2RhNGI4ZjE2YyJ9"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L689-L705",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L693-L709",
           "version": "repo-lines-v1:sha256:91627d0f238c40e5ac652ca4cef077b90d7d240b7aa77866e406976699fb0d38:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhNGM3OTY5MjczYmE4YjViNTUyY2NhNDJkZjNhZWU3NjhhNWI3YzRiOGYzMmE3YTk5MDBlMzZhOWFkN2I3YzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwMTYwNThjYzY0MDNlNDhjM2U1Y2RmMmRkZjQyODdiMGU4MmFkNTgxMTRkMjE2NjA2NDRkNzZmZmYwMmVmMmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkNDE2YWJjYWFlMGFmZmRmYTVhNTVjZTA4MzE5NTkyNmZjYWQwYmU0MWI3NGM5OTJiMzc0MmU4MWE4MTFlMDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjODQzMTlmM2RhZjllMzBjYTJkMzc0YmYyZDJkNDU3NmVhYjk0NTAzZDVlYWJmM2ZkODNlNjFlZTM0ODRlN2IifQ"
         }
       ]
@@ -43,7 +43,7 @@
       "statement": "The hydraulic comparator requires a nonempty matching raster file set and compares raster bytes, the coupled exchange log and SWMM binary output, and the report's extracted Flow Routing Continuity block; N8 checks detection on a one-bit change.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L418-L426",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L422-L430",
           "version": "repo-lines-v1:sha256:d9f4e5ed8a5279148af607d7549560406195a05d4200da09538f1d6201951ddc:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjAyZWJjZTNhYmUzZTc5NzgxY2RmMDM4NjVkYTk1MTRkMzBhZmI2ZDNkNmYzOGM4NmQ2ODVlODA3ZmIyM2M4ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTY3M2Y2NDdlYzIzZmM1ZWFkMzI1YTVlYTRiMjcwZmVkMTZmNDU3MmM1NGM3ZDkxZDU4ZGFmZDgxNDViZGJiNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTUyZTY1NDk4ZDA3ODBhOWViNGFiODg4MTVjODAyYzhhZTk2MGM3NWExNDBiOTcwN2Y4NzdjNTY4YWY3NDg4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTEwZTMwNGMwMTUwMmFjYzMzYzQ3YWM2MmMwNTcyNGI3NWFjYjllNTAxOWUxM2EzYWVjZmJkYTk1ZjYxZDZkMiJ9"
         },
         {
@@ -71,11 +71,11 @@
       "statement": "Restart arms compare capture bytes and hydraulics to a clean run and verify snapshot versus replay route selection; interruption controls include a kill between capture flush and checkpoint config publication.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L298-L362",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L302-L366",
           "version": "repo-lines-v1:sha256:3a2c7e8311aef88981e31efeb25b1742fdb5a8b6eb7971d4032a5db61d9b90be:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1ZGE3NGYxYTY0NGY3Y2QzYzAxNDdiYWI3N2ViNWNkNzBmZDVjMGM5MzQ5N2QwZGJlMWYxOTZkOWI2YmVjYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc5M2ZmN2E4NWUzNGRhOGI5NzUxNWEyYjg5NTliM2E3MDlmZTk4ZDU4NWM5NjRmNmIzMTViMGY3YzRmNGI2OWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhZmM5MjllNGUzMzRlOGY5YjNlMzdhNmZlZTFiNmJlNmM2YzQ0NGY5MzUzMzkwNDIwZGE0YmQ0ODcyOGNiNzkifQ"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L502-L562",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L506-L566",
           "version": "repo-lines-v1:sha256:c71d28195a5ecc421a2bfa4bda1fbc5635d76651886b72c7ae04f3034ce68083:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2MmY1MDIyMjJiOTBhY2IyMTZjYWNhZTM3ZGYxYWQ2YjM2ODUxMjk5ZjVkZmZkMDc4NWQxNDQ3Mzg2MTZkZWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1NzczN2NlMGE4OTMwNjc0OTgxYzAwODI1MDlhODNhZWJlZGRmZDRiZmE1ZGI0MDRkZDQxMTU3Yzc2MDgyMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1MmU2NTQ5OGQwNzgwYTllYjRhYjg4ODE1YzgwMmM4YWU5NjBjNzVhMTQwYjk3MDdmODc3YzU2OGFmNzQ4OGYifQ"
         }
       ]
@@ -89,11 +89,11 @@
           "version": "repo-lines-v1:sha256:5ea7554d35c4a0a7becb7b599089601c5580210e3904ac90334614a965b13f4b:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTdhOTBjZGQ0NzcxNTc3Y2RjNzYzOWM1MDhiNzBjNzNiMGY4ZTIzM2Y0MDY3Mzc1ODM1MzhmNWU2MmExZjZkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzBmODFhMzM4NTVjMjhkODYwMmQ2M2RjNDU3MjJjM2VkZjNkNmE3NmIxZGFiNDA0Y2RlNTQwODlkZmQ3MGU4MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDIwNmU3YTBmYzA2YTI4OWYzOTBiMDgxOTIxYTZiYjljYTA4MWNkMDI1ZjYwOTk2MWYxZWRmODkwN2MzY2RjMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDY1ZjI0MDMyYWY1YmY2OTE1YjY3ZDY2ZGViOGZjOGMzMTZmOGQxMTkwNzRjMmQ4ODgwM2Y1ZGU3ZmMwOGI4OSJ9"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L619-L641",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L623-L645",
           "version": "repo-lines-v1:sha256:56e6d86e8209565ed97fadb2294135feee975a95e73a6d40f007dda2ef655f3e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhMjA5OTA3MjdjMzg5ZTMyODNiZTkxZTI0Zjg5NTg0YTMxM2I4MGQ0YTNmMzBkMDYzNzdiNzAxNTUwNWEyNzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmZDEwYTI4MmVlNmY2ODFkMjZiNmZkYzc1ODdhYjJiMTdkNmZiNzFjYmMyYzU4YTAzZWIxYmYzYzRhNTg5YjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViNTMzNWNjYzA3OWM4Y2FhMzlhNGY2MmQ5NjM5YzgxZWM0OTVhNDE0MTc5YjE4ZjRkOWJlNmZjNDlhOTE4MWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhMTEwYjg1YjBiZjhjNzQ4NWFhZDQ4MjU4ZTkxNjc4NTkzZmI0YTUzYzNkZTk2MGIxM2MxOWQ2MWNmZmFjMTIifQ"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L708-L724",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L712-L728",
           "version": "repo-lines-v1:sha256:2fc8d0bc5388b77968e638f06a5c1919aeda36d0278a0b9d8dcdf8f78b5b4cae:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4OTI3ZWM1YjI2NDA5OGYzNTYyZTliOGIwYmI1Yzk0NGQ3OWZhMjk1OTcxNDcwYjNiYTEwZWI1NzJkOWFiYzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2YWY2OTYzNGU0OTJhZDhjYzQ5MjFiMjAzYzIzOTdiMzAwOWRiNDFiMzA1YzMwODYzYzkwZWRiZGY3YmM3YTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkZGQ2Nzk0ZjljZDdlYjZlNGUzZTI4YTA3NmYwMDE1NmMyYmM5YWU3MDE1ZDU0NjlmNzdjZWIwYzU2OTM2MzgifQ"
         },
         {
@@ -107,11 +107,11 @@
       "statement": "The coupling-interval checks include a checkpoint with pending work and a run ending after its last print; omitted drains are negative controls for checkpoint and end-of-run handling.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L734-L751",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L738-L755",
           "version": "repo-lines-v1:sha256:5103538b7fd0620db26dafa64b3fd2a1b833a0a06a36b7e100cd53bfd380dab1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwNTcxODdjOTNiMmFmNTY0MDM5ODg0MjQzZWVhNGE0MjliZjViOWUwMTQ3NTZmMGMzMjVhMGNlMWZlMmY4YzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3YmY3YjA1YTc3ZjQwMWU4ZWY3Y2E3ZDBhM2QwMjc3MWVjZTA0ZGZmNzgyNjAxZmJjNmY5NzkwYzBiZTIwOGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3ZWExNTE3ZTc4NDY0YjM4OWRkNzViMTc5NWNkNDk2ZmZhODRmM2Y1NGQ4OGM3OTZhMTViNWE3YzUyNjViY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliZmIzZDVjZGY5OWRjMGU3NzIxMTgzMzk4YTgwZTJjNTIzZTcyMzUzYjlmZDNiNDNhNzUzYWNiY2M2ZmZkNWMifQ"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L753-L786",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L757-L790",
           "version": "repo-lines-v1:sha256:9763203f22285a9f361b65604c48a52efd6b090919fd611c19c4c4406d731371:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5ODYxMGViMGE3MGM1Y2NmYTg4OTdmZjYyYmE5MmI2ZmViOGQwMDM3MjFkYTdhMjQ4YjNkNWI0M2YwOTAwNzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyY2ZkNTBmY2I5NWJhYjFkNjFmNzdjNWI3MDI4MzA0NDYwMzYxYzRjOWJiZGUxM2M5YWQzZGQzNzQzMDdiZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3N2IwMzUzMzk3MzgyMTFiNWYwYmNjNDYyYmIzOWNlNTJjMTRlZjdhYWRhZTJjYjY0ZjBjYjgzYzY0MTdlOTUifQ"
         }
       ]
@@ -121,7 +121,7 @@
       "statement": "A manhole table matching the global constants must preserve hydraulics, whereas a single changed node must be isolated by the first differing exchange record; the suite also tests invalid input and snapshot continuation.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1048-L1123",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1052-L1127",
           "version": "repo-lines-v1:sha256:f0e86656ed041484fc7a000caecc912a0c6eb88751fb955c805eef4c7b46930f:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmNzhkZGQwZTZiNzBjYjMwODRjMTkwMzk3ZjFhODExNGU0ODI4MzYyYzFkNDY5NzQzNDUxNGRkNmFjZGU5MDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmN2FjM2M0NGViODk4ZjhlNzdlNjBmNGQ0ZDc2NzczNzMzMGViMmI5YmJmNjNhYjk0ZjhjY2QwOGM1ZTg2ODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZhN2JlN2Q2YzFlYzdkY2ZjNmVhMzkzYTlkZGVmMGQ5ODU0MzljY2E1ODMyMDMwZTJhYmU1ZDJhZTBlMDlhYzgifQ"
         }
       ]
@@ -131,11 +131,11 @@
       "statement": "The driven-outfall checks use distinct below- and above-invert cells and combine must-differ behavior, stage reconstruction, balance and report accounting, and targeted refusal and mutation controls.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1250-L1267",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1254-L1271",
           "version": "repo-lines-v1:sha256:e13399f51855afecce67d5fc4ff79e4df7ce51d608f1903aa183c18086e2bb18:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlNjVkOTM3ZjRhNGVkNTRkNmJkMjYwZTRjNmI0N2VlZDVkZjc4NTMwNWRkNGQwMjdlMmY4YmU5YTFmMjU2OGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZkNzJiZDkxNDQwMzA4ZTgzYjg1ZWE0MmRiMTEyYjNkNThkY2IyZjg1NGZhYTBjNDIwOGYyZDkwZWY5YjVmZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU4Zjc0MDg2NzU3NTgwMDY3NGUzNjg4OTg4ZTVmZDM0NDNlNGVkNDdmZjFmNTFmNjU4MmFkOTkyZTVmODJmYTIifQ"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1278-L1375",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1282-L1379",
           "version": "repo-lines-v1:sha256:826e8d80666ccbfb198ddbc6792583d8126f8fa4916d877f44a1c18fd7d054b9:eyJzZWxlY3RlZExpbmVDb3VudCI6OTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1ZmM5MGZmOGE0NDE0YzU0NDFkMGY2NzdjNWNiZmRhMzhiNDc0ZTUxYmZkNTU5YTU1NTlkZTBmODc3MDU1MjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1NGY0ZjNlOTFjZTU4M2RmMzhjMzI3NGY3M2VkZmQwYWIzNDVkMzhiMzExMmRiNmE0YjJmOTQ0NmY2NzU4ZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjOTU2NjY4NTBiMWY1MDU2NTg0ODM3ZDA3NjRkYzI4NzQzNjE2NmViODEyMGNiZTkwYjI5Y2VjYWEzNWM0ZjgifQ"
         }
       ]
@@ -145,7 +145,7 @@
       "statement": "DEM-rim exemption checks select a node with different SWMM and DEM rims, isolate its exchange divergence, and use a below-invert control plus ignore-list and exempt-all faults to guard against vacuous success.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1402-L1485",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1406-L1489",
           "version": "repo-lines-v1:sha256:5ed65b882a8d1b84fb031d846160b9f300dedd60d0ad3be2a374fe7dfb8dc09e:eyJzZWxlY3RlZExpbmVDb3VudCI6ODQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MTBhOWQ2MDYzNDliYzdiODg0YzJiYzI4NTAyNzZkYmQzMmQ5NTdkMmFkMzc3NjA4Y2NmNTZjOGY5YjZjMTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1ZmM5MGZmOGE0NDE0YzU0NDFkMGY2NzdjNWNiZmRhMzhiNDc0ZTUxYmZkNTU5YTU1NTlkZTBmODc3MDU1MjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM5NjJjYWY2ZGM1YWY0ZDA1Y2IyMDNhOTBmZjNkNThkYjVkYmRjMzgyNjJhZTI3MzA2OTQ4MjdhZDMwYWI4YzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyZTdmNDdkNDM1ZTgxN2Y1ODkxYjIyY2U4MDFhYTU5YzI1NGUzNDU2Y2Q0N2RhNmVmZDVjYTI3NDY4MDI0OGQifQ"
         }
       ]
@@ -155,15 +155,15 @@
       "statement": "For the manhole, driven-outfall and rim-exemption feature arms, cross-rank byte equality on changed inputs is interpreted only if it holds for the unchanged control.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1084-L1093",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1088-L1097",
           "version": "repo-lines-v1:sha256:0c3fa1ffea3c6b4105e4f332c5a4b23969d650db7cf2ab60a4bc6f0c9ded28a7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1OWVkNjE1ZmRkYTBlODNmYTU3ODVhMTAyY2U5NzA5ZTMzZjI4MDlmM2MyZWZlZTVkNjhhODk4MTZmZTgyYmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZTc2MDQyNmE4ZTNhODYwZGQxNTBlNmMxMTc4YmFhNmJmMTgyNGM1N2ZlODI3M2IwMmI0YTVjZTQ1M2FhNzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0MWE2ZTU1NzIyYzQ1NWQxZWRiYmY4MmQxZTZjYmJmZjY4ZTQwYjE2YTZjMDA1MTRmMGM0OTE2MjUyZDRhYmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkNDA0YTIyOTMyNDIxNmJjZDNiMmYxODA3MjAxNDZiMmI2ZjcyMWU1NWZmODRiYjJmMTNkNmQ0Yzc4MjAwMzgifQ"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1290-L1298",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1294-L1302",
           "version": "repo-lines-v1:sha256:e2a6a94e6e252e18fb9c5105341ed95ce164310230686a20dc662348f0d05be9:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTZlY2UwZWMxMWM2NTQyY2VlN2Q0MjNlM2M3ZjdiMjdiZTVhMTY4ODE5YjY2ZjBkODlkYWVjZTAyN2YxMGZhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODRlNzYwNDI2YThlM2E4NjBkZDE1MGU2YzExNzhiYWE2YmYxODI0YzU3ZmU4MjczYjAyYjRhNWNlNDUzYWE3MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTlhZTI5NGQyOTRmMTE3ZmYxNjgxMGFiMjc4MTQxMWRjMWI0OTlkMWI1OTFjY2Q3MWYzOTk3OTk5ZDZjYmI0OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODMyNGExOWQ5M2QzM2Q4YjZmNWQwNzJmOWZiMDBmMjQwODUzYjkwMzU3NTVhYTVlYzlhOWM1NjVmNjY5MTZjMSJ9"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1454-L1458",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1458-L1462",
           "version": "repo-lines-v1:sha256:74b81efe00a4616c6fe3865cdb26755548571a67adf23c811f1663bb1b0d250f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmEwOThmNzRhYWY4NjI5NjAzNGJkNGYwNmJlYzgxMjJjNjNjNmNjZDk4MWM4NDhkOTUzM2JkYmUwN2QwNmQyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzVmYzkwZmY4YTQ0MTRjNTQ0MWQwZjY3N2M1Y2JmZGEzOGI0NzRlNTFiZmQ1NTlhNTU1OWRlMGY4NzcwNTUyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTY3NGIxOWY2N2I0NmYwMmVhM2NhNWRjOGFhODAwYzIzNjdiMzlhMGJlYmMxNDAxNmYwYzYzMDUzNzc3ZjlhNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2ZjM2RmNTcwNGIyNTk0ZDJhZjVkNmQ3Mzc3YWU4MGY0Y2Y0OTdmMzY4MGM4NWI4NTJiN2IyZDg1OTJhZjFhOSJ9"
         }
       ]
@@ -177,7 +177,7 @@
           "version": "repo-lines-v1:sha256:5c7d3dd947bc9d91249ed2f7e06b024b424aa7fd976da963ba5722f76720b60f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQyY2JjMGIyZjdmMzAyZDQ2ZWM4YThlNGQwMzFjMTU3MDhkMWFmMDQ5NDVhYmY4MTNkNmEzN2U3MjVjMGQ5YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmZjZGI4MmVkZTI1YjYxNmU0NTg5NDU0MzYzYmI5ZWE0MDA2ZDYwYjg5YThkNWZjM2IxNmE3MDBmYmRkYzc4NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzMxMTIyYzhkODVkNzc5NTczYjk4NWM1NjQ0ZDkzYTRmYjE5OTM4NjEzNGY3Y2VkZDI5MTE5ZDY2YzgzZTNmZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2IzNDRkNjEwMGQyMzczYTg0MmQ3NzU4YzhkMjg5OTY0ZGFkZDY5ZmJkZTk2OWRhZDY5NDJjNzRkMGM4ODAzYiJ9"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1500-L1524",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1504-L1528",
           "version": "repo-lines-v1:sha256:89e55e5baac98f2327965c9344081307f88a012d1bdfd3af52ad636536cc5fd2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFjMjg5MGVmYzU0NjU3N2YzMDdlMDkzODUwYmEzZTg2ODIwMWZlNzdkZTZiN2VlYjJkZTY4OTdmYzhlZDcwMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3NDNjOTgyYmUxYmFlYzM3YzVmZTZkMTc5MDhhMGNhNzJhZmE5N2RhZWVlMjRiOTJmMzU3NDlmMzI3NDRkYzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2ZTgyZjBmZTE1MTkwMGEyOTIyZjk5NDE2MzE2ZmRmMmZmY2JlOTg5YjgxZTBlNmE5YTg2NTMzNjNmMWJlMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3MTUxNTUwOGJmM2U0NDU2OWQyYzZjZDA4NjdlNGExNDFkNGEzMWU1YTMyNGIyN2YzOTU4ZjJhNjA4NWIwOTEifQ"
         },
         {
@@ -191,7 +191,7 @@
       "statement": "N16 requires rejection of both a no-op substep setter and a loop that advances by the full SWMM step limit on each substep.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1525-L1533",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1529-L1537",
           "version": "repo-lines-v1:sha256:6d545fb04191321d8f3ce31a93728a50accea7e1f1220d43ae2c63dadf2e2f02:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTBmNWJmNzUxY2U1MDg1ZWU4NjM1MjQ4OGJkYmJjZmU3M2EzYTA0MmViY2E4MDlmYmI1NjZkYzAwNTY5YTA3ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzVmYzkwZmY4YTQ0MTRjNTQ0MWQwZjY3N2M1Y2JmZGEzOGI0NzRlNTFiZmQ1NTlhNTU1OWRlMGY4NzcwNTUyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTdkODliNzQ4ZTllYTFiNzNhYjYxOTRhYTIwOGMzM2E5YjhiYTFiOGUzZDRkMmRiZTVlYWIzMDk3ZmQ5OWQxOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDBmZWI0ZGI5ZDczZDY2ODY0ODkxZWUzNDQzYmI1YmRmYjZhNmMyOTZhYmU3NGJhNWM4ZDRjMTEyYTI2YjNmZCJ9"
         }
       ]
@@ -201,7 +201,7 @@
       "statement": "N17 compares booking on and off both on the fixed case without sub-stepping and on the N16 variant with sub-stepping, requiring identical raster bytes, exchange bytes and SWMM output timestamps and node/link series, but only parseable Continuity Error values.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1544-L1569",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1548-L1573",
           "version": "repo-lines-v1:sha256:25e2a185f4691a19176725a9e605f236301748f0aab5c65058be1698e97cb231:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlNTA4YzIxMDEyMmFmNmU3MzIzMzUxMTI3YTllZjkzYjIwZjJhMmIyMTUzNzUzZmM2YzVhYTVlMmQ5ZThhODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUxZTBkY2Q0YmJkMjQyYTI1MTYxNzA5ODBmNTRkZGEwZGFiZGNmYmVjNThkZTMzNjYwNmU1MWFhNzlhMWQwZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2NjcyZjBjODkxMzBlMDU2MzNlMmNiZDA5YjA4NjYwOTJkMDc4ZDVmZjU5ZTcyZjI2YjEwNTFlZDA0ODVhNTQifQ"
         },
         {
@@ -215,7 +215,7 @@
       "statement": "N17 requires booking-on Flooding Loss to match negative exchange volume and the coupled nodes' reported flooding volume at printed precision, rejects insufficient exchange or booking already present with the option off, and requires rejection of the base-case control that books negative exchange as External Outflow.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1551-L1562",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1555-L1566",
           "version": "repo-lines-v1:sha256:95d2b59b95bfff1134d78feceb4ad2b6222d590fc0dbf18cd07fa1a9f31cf387:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzOWU0ZWNhZTMzMTg3OTU3ZDhiOThhZWI4NjI2ZGNjNGQwMGYxOWFmOTdiOWJhMDI5ZjcxMjhkYzEzNjBkNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1ZmM5MGZmOGE0NDE0YzU0NDFkMGY2NzdjNWNiZmRhMzhiNDc0ZTUxYmZkNTU5YTU1NTlkZTBmODc3MDU1MjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmYmMxODA2NjIxZjQyMTQzY2YyZGEyMWM3MWI2ZWRiMGI4MzE2YzJhZTMyMjM4ZWI0NTkzZTdkM2U3OTc5OTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2YzAxZWE5NjkzMzFlN2NlYWRhZGY2ZmZjOGRjM2Y5M2EwNTIwMWEyMDMzMTUxZWE1NjI4MTQ0ZTlkY2MzYzcifQ"
         },
         {
@@ -247,7 +247,7 @@
       "statement": "N18 checks run-wide path-3 consistency across the sub-step, step and all-node streams, compares capture-on and capture-off hydraulics, and includes last-rate and invalid-key rejection controls.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1589-L1617",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1593-L1621",
           "version": "repo-lines-v1:sha256:08bf8cfed7fdf4faee37949991d872bc6a86e5baec3070113920aca9e6d8f1e9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhNGYzMDNjN2U5MmU4YTMyYjJlNmI2Y2M1ZDkxNTMzYzllZTFhN2UxMDExNjlkY2UzY2Y3MThhZTViYjViZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0MDViODg1NWE3OTdjNzBiNWZlODlkYmI3MzMxZmQ4YmM5MWVhNzgyYjJmM2QwYmUzYjI2YzczODdmMzFiM2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2ZTNlMzljYTJjZjU4ZDM4YzkyMGI3OTc3MmE4MTFiOWZiYjU5ZDI0MTExYmFjMzU2N2RhNTk4ODI2M2FkYWIifQ"
         },
         {
@@ -265,7 +265,7 @@
       "statement": "N18 and N19 require parseable paired continuity errors and bound the absolute sub-stepping error by the larger of 0.5 percent or twice the absolute off-arm error; N19 exercises the bound without driven outfalls.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1609-L1634",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1613-L1638",
           "version": "repo-lines-v1:sha256:429f79cfe236f71dad954a1718fd6429a085ce9ede8622c52d02f97c389ba03e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2NTc1MTAxNDY3YWJjZDcxOTliZGRlYmMyNzgxN2IwOTkzNTQwZDliNDNjYjM3MDMwYzFkNDc1MmIyYTZhZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFjYTJkYmM1ZDEwOThiM2RiOTZjY2VkYzUyMjVlNmRmZGU2ODAxNWMwMjZmOTJiNGYwNWI0MGVlNDkxYjg0Y2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExZDBjZWVjNjdlMmRkN2VjODk3MmNkNDY2OGRhZjZiYzhmNWFmYzJiYTdiNzk0YTQ5Mzk4M2RkNGQxNGNhYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyZTdmNDdkNDM1ZTgxN2Y1ODkxYjIyY2U4MDFhYTU5YzI1NGUzNDU2Y2Q0N2RhNmVmZDVjYTI3NDY4MDI0OGQifQ"
         },
         {
@@ -287,8 +287,8 @@
           "version": "repo-lines-v1:sha256:081cd68c3e37e7c496b6b7bfdd4ebc1fc8f4a548902eb00ffb216202cbf8fdb1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzZDVhOTllNzhlZDIyOWQ0YTg2MDZlMDJlMjViNDM4ZjRjNDhlNGQzOWNlY2U1MTM2NTVkNTIxZGU5MWNmYjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODBjNjIzMTY4ZWE2YzBhNzg5ZDNiZTAwMDg1MmE1NjlkZjUxOThlZWIzNjUwY2Y1YjJhNzVlODYzZjIxNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlYjk2MjdlNTY3YTgwMGZlNGQzYzgyNzFmZDJhY2I5M2QyMDEzZjg1ODNjZDQ4MTZkMGE5YWUwMzg0NjZlMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0ZTVjZTE0ODM5Yjc0OTNjZmUyZjUyYTkzOGVmOWZkNGZiMjgwMmI2NTg2Y2RhZjI3NGIwOWQyNTkyMjZmZWEifQ"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1829-L1833",
-          "version": "repo-lines-v1:sha256:b8d19cc143b9509625c89c8b0007cd6b7352e6d237322d06f4c063787c3564fe:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJkYjgwZjMyMTM1MDJhOGE5NWZjYTY2YzAzMDBkNjBhZjA2ZWJhNDZkZjU3ODgxNThhMTM4ZDdhMzhlZTc1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDExN2ZhMDA2YmE5MjA4NTAwYjI5MzBjZTY5Y2JkZTQzNmM2NDdhZmE5MTdjYjczOTZhOWJjOTExMWE0NmRkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGU0M2IwNWE1MmE1OWQ4NzdiMGZjOTc4NzExNjAzMTVhMWY0MmMzMWNhNjAyOTFhNjA2YWYwNTMwM2NhMjk0OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2JlMGZmNmE1NmYzYzNhNzRhYTQ2NjI4ZWQwYTlmOGU3MTUxZmUyOGRjYjcyYWQ0ZGY3NmJkZWVjNTVlN2I2MyJ9"
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1879-L1883",
+          "version": "repo-lines-v1:sha256:50203a3baa7b0b8172f4e15de30a805b64317b72ca481f0cc366a0e1dbd6a0e3:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJkYjgwZjMyMTM1MDJhOGE5NWZjYTY2YzAzMDBkNjBhZjA2ZWJhNDZkZjU3ODgxNThhMTM4ZDdhMzhlZTc1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDExN2ZhMDA2YmE5MjA4NTAwYjI5MzBjZTY5Y2JkZTQzNmM2NDdhZmE5MTdjYjczOTZhOWJjOTExMWE0NmRkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzgwOTYzNTI5NzYwZWNlMDUzMzA5NThmMjI3ZmEyYzhlZjgxMjQwYjdjNDA1YTA4MjE5MmYyYTJhNDQ0YjhhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2JlMGZmNmE1NmYzYzNhNzRhYTQ2NjI4ZWQwYTlmOGU3MTUxZmUyOGRjYjcyYWQ0ZGY3NmJkZWVjNTVlN2I2MyJ9"
         },
         {
           "resource": "repo://test/exchange_hold_capture_suite.sh#L233-L249",
@@ -339,20 +339,20 @@
       "statement": "N20 is selectable in the default suite and emits a verdict for each of four parts, passing each part only if all expected arms pass, skipping in build-only mode and recording errors if CPU builds fail.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1649-L1675",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1653-L1679",
           "version": "repo-lines-v1:sha256:1126c4982e3ba90df37d9590ba7b51f65d524be4ec271357d699013f277b6863:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwYTZkOWMwMTVjY2VkNmU4YjM4ZGUxOTQwYzIzMDdlOWU4NDVkNDQ4ZDdkNTQzODAwNGUyMjIwOGNlMDkxZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxZTBjMzk5NzY4NDM3MzBhMWM5ZmUyZjA0MjYyNjkwNmY1ZGRiMThlYzU2NjVlY2QzZWM1M2RlNWZhNzU4YTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjViZjVmODZjMmZjNGRlMGE1Njk0ZTdmN2FkNTc2NmI2NjY3NGM4NjdiNjZkNWNhNDc3ZjU5Y2M0NjFlNmI4NzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkMWIyN2RjOGNhYmMyYjNlOGU2YzYzZWU3ZWIwMGQzNDg5MDIwODg3MDE3MTA1YjYyN2Y3NDg5MWRkYTQyZWUifQ"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1677-L1717",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1681-L1721",
           "version": "repo-lines-v1:sha256:6c0a8cd5f037185ef055ce3382d9c0436b0890c1634defc8205a31e865da504f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0NTRlYzczYjg3ZjBkNmFiZDJiOTAwOWRjZWYzMWYxNzM2NGUyYjY1ZjNiMDEyZDNjZDhlMDJiYWNkMzI0MWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4MDg5Y2E5NmEzN2U5YTVlNDUwMDgxYjQwZmNiZDg4OTcxMWY2MjM1NTBhMDY4MDNiYjRmNTE2M2U3YTE3NDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliODIwYWNhZTBmMTJiOTAyNDFiZmNiY2NhZjIwYTA0OTBlZjQxMDExOGJkYzJkNWVkYmM4OGZjZmZiZTRjODkifQ"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1829-L1833",
-          "version": "repo-lines-v1:sha256:b8d19cc143b9509625c89c8b0007cd6b7352e6d237322d06f4c063787c3564fe:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJkYjgwZjMyMTM1MDJhOGE5NWZjYTY2YzAzMDBkNjBhZjA2ZWJhNDZkZjU3ODgxNThhMTM4ZDdhMzhlZTc1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDExN2ZhMDA2YmE5MjA4NTAwYjI5MzBjZTY5Y2JkZTQzNmM2NDdhZmE5MTdjYjczOTZhOWJjOTExMWE0NmRkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGU0M2IwNWE1MmE1OWQ4NzdiMGZjOTc4NzExNjAzMTVhMWY0MmMzMWNhNjAyOTFhNjA2YWYwNTMwM2NhMjk0OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2JlMGZmNmE1NmYzYzNhNzRhYTQ2NjI4ZWQwYTlmOGU3MTUxZmUyOGRjYjcyYWQ0ZGY3NmJkZWVjNTVlN2I2MyJ9"
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1879-L1883",
+          "version": "repo-lines-v1:sha256:50203a3baa7b0b8172f4e15de30a805b64317b72ca481f0cc366a0e1dbd6a0e3:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJkYjgwZjMyMTM1MDJhOGE5NWZjYTY2YzAzMDBkNjBhZjA2ZWJhNDZkZjU3ODgxNThhMTM4ZDdhMzhlZTc1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDExN2ZhMDA2YmE5MjA4NTAwYjI5MzBjZTY5Y2JkZTQzNmM2NDdhZmE5MTdjYjczOTZhOWJjOTExMWE0NmRkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzgwOTYzNTI5NzYwZWNlMDUzMzA5NThmMjI3ZmEyYzhlZjgxMjQwYjdjNDA1YTA4MjE5MmYyYTJhNDQ0YjhhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2JlMGZmNmE1NmYzYzNhNzRhYTQ2NjI4ZWQwYTlmOGU3MTUxZmUyOGRjYjcyYWQ0ZGY3NmJkZWVjNTVlN2I2MyJ9"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L64-L81",
-          "version": "repo-lines-v1:sha256:04efe3d2fffbbd6344871a906fef3da00aa6b37d6fa3429d31685ce7fc18b089:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliYjViNzQ5ZWM1ZjVjNmM4Y2E0MzQxODAxZjQyNTFiZTM4NDg2ODQ3ZjM1MTZmZTUxODk2YTg0MGExYTU3NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzYTJkYzU0Y2RkMTA4YTdlYzhmNWQ3YTY5NzUzMTFlMzRiZDExOTY5MjNkZDhhN2RlYzI5Y2YxZWVkNmE2ZGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwZmNlNjY1MWQyZjAxYTU4OGQzODg5NDhmMWFlMDNmZDUzNmJhMmRjMDk1YzAzYTVjZGVlYWY2YmE0MzkyMzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExMDljN2Y5ZTg5ZjQ1ZjFhNmEwZWJmYjE1ODE2MzliZTZiYTZiYTUwZWJhY2Y3ZDFlMzI5MjAyYTM2ZTcxMDQifQ"
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L70-L82",
+          "version": "repo-lines-v1:sha256:2857dfcc868e85922c487326496d16ff2303373cb5be13326c5d3502838f739e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiYjQxYmY3YTc1MDllZWE3MDE5OTUxZThjMzZmZTZhMTU4YzU2OGE1MDc1YzI1NzM4ZjEwZjVlYTI1M2NkMGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5ZDc5ZDQ5Mzk3YzhmNmM5NTBlMTFhMWI1NTdkNTc4Y2FlMTQxMTMzODc1NzJkZDE5MGI2NmVkYTgzNDVmZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzZmU4MDE0ODljODI1NTliZjBlNDU0ZjI4OGFlNDMzMjIwZDIzYTlhYWFlMGY1YmI1YTFiM2Y5NWJmMDBhMmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlMzhmZmFjY2JjNGUwOTY3ODRhMmE2MGY3NTk0NTYwNjE1MGMzZGRjMGE5ZTIyNjlkOTIwOTFlYjg2MzFhM2IifQ"
         }
       ]
     },
@@ -361,11 +361,11 @@
       "statement": "N20 compares the all-off switches against the baseline at one and the larger CPU rank count, both without captures and with the reference diagnostics enabled, explicitly comparing the node-volume capture in the latter arms.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1637-L1638",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1641-L1642",
           "version": "repo-lines-v1:sha256:d866d4ff8b39038ec46a9925b998c5286af5fe82c3e388fab125cdfa8ddcf2e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmY3ZWRjZWNhM2VkYzM1YjQyMWZkODMxN2UyMmU5MDBhMGQwMmNjMTdhYTJjMDg4ZmVkOThiZWE5ZjZlNjIxNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmIxYmU2YThhZjc5NjI4MjE4M2E3ODkwYmRhMjQyZjVmY2UwMjMwZjliZjkxMDU2ZjNlYjVjNTUzODdkZGFiMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODQ0YmJiMmYyZDY0MjVhZWYxYzA5ZGU0YzhhODMwZjcwNTEyMGM2Zjc0NzMzNDhjZDFjMzAwNjZkZThhZDdlMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmRmZGM1ODgwYmVlY2Q4MzhkNGJiZGQzMTE4ZjhjZDY5OWUxNzc4YjhhYTk1MDE1MzFjNzJiNGI3NzQyOTM3MSJ9"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1661-L1675",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1665-L1679",
           "version": "repo-lines-v1:sha256:d686c832ae8c266b6b4a84546898b5711af2e2332b993a555af3bf0cb1e1d35a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmNzg0NGFhYjJmODM5ODljNTA2ZGIwYmYxMjlmNTU3M2YyMmYwM2U5YmI1ZjI3YTg3NTVlMjg2MmUwYTg5MjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxZTBjMzk5NzY4NDM3MzBhMWM5ZmUyZjA0MjYyNjkwNmY1ZGRiMThlYzU2NjVlY2QzZWM1M2RlNWZhNzU4YTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwNDFjZjMzNjM1MTQ0NTA5ZDk1YTk5NTE3Mzg3Zjc1ODFlZWZlNzNlODIwN2Q5YTI5Y2M0OWM2ZjY2MjNjNGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkMWIyN2RjOGNhYmMyYjNlOGU2YzYzZWU3ZWIwMGQzNDg5MDIwODg3MDE3MTA1YjYyN2Y3NDg5MWRkYTQyZWUifQ"
         }
       ]
@@ -375,11 +375,11 @@
       "statement": "N20 compares shared print steps on and off at both CPU rank counts using timestep captures instead of hydraulic bytes; shared steps split the remainder between one and two proposed adaptive steps.",
       "evidence": [
         {
-          "resource": "repo://src/config_utils.h#L287-L292",
+          "resource": "repo://src/config_utils.h#L314-L319",
           "version": "repo-lines-v1:sha256:6c63db107f9b6d8f1edc2276fafaec970599db09aa436eebc6a990308e8257ec:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzExN2U1ZDkwOWUwODA4NTVhYjg2ZmQzNjIyMmM2MGE5OTA2MWYwNjY0NjE3ZGE4NTI3NDU0ZDliNGY0ZWEzZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTY4YjQ2NWI0ZWM2M2I2NzA5ZTIyNjQ3MmFiZmQwNTVhZDQ5NzY5YWZhNWYxZjFiYjVkOTlkNWFiMjQ3MTUyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWZkZjBkYjc3YmM2ZjlmYjNhM2VkMWQ0ODJlOWUwYTRiOTlkYzVhODk3NzM5YTc4MTExNTgyNmI0YjViMzcwZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWE4Yzk5ZTAwZDQ2YTZkOGNhMmY4N2Y0YmJkNTlhMzFhNjZkZjU2OWRlMjExZjg0MWFkZDUyYzcyZjhlYmE0YSJ9"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1677-L1684",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1681-L1688",
           "version": "repo-lines-v1:sha256:778671feaad94c52eb4039088696780fb29cd25244c0409c0fe7a63da7eec93f:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQ1NGVjNzNiODdmMGQ2YWJkMmI5MDA5ZGNlZjMxZjE3MzY0ZTJiNjVmM2IwMTJkM2NkOGUwMmJhY2QzMjQxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGNjYTM0ZDA5ZWFkZjVmYzFkZmUzYTAwODFkOGM0YWM2ZDg5N2I1ZWVmYTk1M2JhYmRhMWI3OWVlM2M2MjU3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDgwODljYTk2YTM3ZTlhNWU0NTAwODFiNDBmY2JkODg5NzExZjYyMzU1MGEwNjgwM2JiNGY1MTYzZTdhMTc0MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODg0ZTI1OTkxODdiNDAzYjJhMGUzM2M0NzYxZjRhZDZkYzIzZDlhZDZmNjNhZmJiZWNkYjVhMjRjYmNjMzBjNCJ9"
         }
       ]
@@ -403,15 +403,15 @@
       "statement": "N20 tests the three SWMM repair switches independently on a one-rank MAX_TRIALS 8 fixture, requiring an actual first differing byte against the appropriate control rather than accepting arbitrary comparison failures.",
       "evidence": [
         {
-          "resource": "repo://src/config_utils.h#L274-L280",
+          "resource": "repo://src/config_utils.h#L301-L307",
           "version": "repo-lines-v1:sha256:ec9c664e701846750415582d9d18cb64c9a5c087133ec5b06d1ea393b8f4fc8a:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWNkMmQyOTVjZjVkMjJhYTJiNWU0NzUyNTcxNGY4OGIxN2JkYjM0OTY2YmEyOWIwOWE4OWRhZDI0NzQwOWU4MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWI5Y2ZiMTM2MTdlNTBmOGFjMWE5MTA4NDk4ZTljZjQ3MGJhOTRkNGExMDMzMTcxYWI1N2FhNWU3NTA0OWNhMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjNiMmQ2OTdmYWQzYmE2OTVlMWRlMWNiNWYxZmU1Nzc2ZjgwNDAxNTY5ZWUyMTEzMjJmMmZjNTliZTIxOWY2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjRmMmUxNmI2MWU5MGNjMDQxYWM4ZTliZDAwZGIzMjJkMWIyMWY4ZjI3NjYyYjhmYmZjZjkwNWZiY2I5MzQzMiJ9"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1136-L1143",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1140-L1147",
           "version": "repo-lines-v1:sha256:8508703fcc632153c9df0e236b3fdca4f93c0417cf41064f9d556323a285a014:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmEwMDNiOTRmNTBjM2FkNWFlYTUyMjc5YTQ2YWEzYzVlYmQ2MTExNWIyNTYyZjYwMWQ4MDIzYTY3ZTU2ZGRiNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmViN2U5ZmEzMjAzNDlmMmJjMTA0MTRhNjQwYjZhYTA4NDA5ZDNjOTFkOWZlZmUwYWY3MWE4ODA0MGJjNzFjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmNmMmE5NTgxMGU1NmVmZjIxMzc1MTgyYjI1OTUyNzFlZjMwNzhiMDY3YmYwZDc0YTY4M2IyNWJlNTFmNjc4NSJ9"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1686-L1705",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1690-L1709",
           "version": "repo-lines-v1:sha256:1c1038122ca09c98e3fd9df647fe660009d46f23f5ffc2634d81c7dc43307da2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1OTNhNmIyNGNkNWMyNmU4ZDYyNzAwOTJhYjk3ZGY3ZTc5MThkNmIyZWFmMTVhZjY3Yjc0MDY0Nzk4MGEyMjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwN2VkMTg2ZDY1MjRlNGJkYjViNWM1YjdiZmY2NmYwOGU3YjA3NGU0Y2JlODYyY2M2N2VjNzU5YTgxYzNjMzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJmN2U3MjYwMjRiNDYzYThkNDcyYTAxMGY4YTcwYmU1OWVlNGRhZmY5Yzc5MjA2NGQ0MDI2YWY2ZjZjMDMwODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4OTAwNGVmNzc1NzdkZDQ0OTBjNDBmNTUyZGUzMTVmN2Q4YjBmZDZhZDM1NmJkMzcwZjlkMGZiNjBlYjY2MWIifQ"
         }
       ]
@@ -421,11 +421,11 @@
       "statement": "N20 rejects invalid switch values and incompatible ponding or timestep combinations at startup, checking the expected diagnostic, no depth rasters, and no surviving ranks at the larger rank count.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1197-L1222",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1201-L1226",
           "version": "repo-lines-v1:sha256:ed1870f35a4c4d850ff285cedc9b52a2927c58cfce69a17de996bf36351b2455:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlZGUzODhiOWJmNzhhMmU4NjQ0YTQ1MTQwYjdjN2MxNTk0MDM5ZmVhZTFjYmQzMTJjODkyMDA3ZTA5YjJmMmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1ZmM5MGZmOGE0NDE0YzU0NDFkMGY2NzdjNWNiZmRhMzhiNDc0ZTUxYmZkNTU5YTU1NTlkZTBmODc3MDU1MjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwNzFlYWExNjIyMzhkOTQ3YTk4NmI2MDg2MjNmNmQ3MWU4YTU4MmRlMDZhMDZhMTYzODIzNGEzMGJiZDRmMTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQwZTBhMjJkNjNlNmZhZjU0YjU1NDQ4MzZhODlkYzJiNDJhNWY3NTBlNThlNzQ0ZDU1ZmI3MjlmM2M4ZjI5Y2YifQ"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1707-L1716",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1711-L1720",
           "version": "repo-lines-v1:sha256:ad232133b1f53e9798e1ae15d1d9260d9e117b33a1ee968daff6d8fa4ed31b4b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwNTJjYzVhMjZmZDE4ZTc1Y2Y5NWFkNzE2NzYyNjEwNDU0Mjk4ZTNkYjIyZTAzYjBlNzYyYjY5ZmZkNmM3OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwZWFjODliYjE1YWNiNzZjNDI5MTA4YjQxM2ZlODE3ZTk2NjQyYTRhYjdiMzg3YmRlOTdkM2QyY2Q1OGQ4ZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyYTc1NTI2NjllY2JiMTRjOTg5Y2YxYWI5YmZmNjVkYTBkYTM4MTAxYzBjNGJlZDU2YjU3NmUwZWM4MzZiMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyZTdmNDdkNDM1ZTgxN2Y1ODkxYjIyY2U4MDFhYTU5YzI1NGUzNDU2Y2Q0N2RhNmVmZDVjYTI3NDY4MDI0OGQifQ"
         }
       ]
@@ -435,7 +435,7 @@
       "statement": "The neutrality script exits 2 before creating a work directory or compiling unless HHEMT_COMPILE_VENUE is toolchain.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L88-L97",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L92-L101",
           "version": "repo-lines-v1:sha256:e57ca6bb1080871dc35b9ce10c9f4d4281c4944c195d9927d0786556edeebce0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwMzI3ZjA1YTExOGRkMmNjMjRhNzhlODRlNmEwOGY2MzNkM2RjNDVkYjM1MzJjOWQ1ZGVjYjVhYjc5MjRhNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3NmMzOWQzNWZjNDU0NTc4Njk1ODQ1MjE5ZGI0MTRhMmZhZmMyMTMzYmM2NjhkNzk2ZGZjYmM4OTdiNmQzNzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjMzNhZTY0NTE4OWY4YjExNmM5M2M1YjFhMjM3YjFlZWNlYjk3ZjYxODg2MGViMjM2ZmY0YTc2ZjcxMjNiYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjZDA4ZWIzNzMwZDA1ZTZkZjBkOTQ3NjQzYjk2M2IzNDgwMmRlZTRlZWE5NDYyNDRmZTNhYmE4ODBiZjI0YTcifQ"
         }
       ]
@@ -445,16 +445,16 @@
       "statement": "The case filter controls top-level dispatch, not the unconditional baseline-coverage attempt or N8's dependency on N1 output.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L119-L120",
-          "version": "repo-lines-v1:sha256:f662e9c0e6d6ebb558ae87edf52237acf07a24252c87c41b5141de57ec1ae79f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjQ2NTBiZmM5NDZmOGQ2NjRiMzFlNDRiNTM4OTA1MzlhMzIyNzM2YmQyZmFlZDI4OThhMTA1MjQyYmE4ZDcyMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTllNzUzZDQ5NGVhYzViODkwYjBkOTljZWVhMzFiZDU3ZTgwMmY4ODJiMjVlMjgxYmIzZGUyNmRkYjM5Y2M1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDY1NDk3M2NlM2VhZDNhYWU2NGYyODcyMjEwMmQ3ZDY5ZThhYTk0ZDFjNDg5MzFkZDcwNGY1OGY0NTYwN2Q4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWFmYzAxMjEwZGZkOGY2YmIxYmYzOGQ2ODI3NGRhOGE0MmZlZjA1ZTBhZjBhYjAxYjZhYTI5MDUxZjMxMjJhOCJ9"
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1879-L1883",
+          "version": "repo-lines-v1:sha256:50203a3baa7b0b8172f4e15de30a805b64317b72ca481f0cc366a0e1dbd6a0e3:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJkYjgwZjMyMTM1MDJhOGE5NWZjYTY2YzAzMDBkNjBhZjA2ZWJhNDZkZjU3ODgxNThhMTM4ZDdhMzhlZTc1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDExN2ZhMDA2YmE5MjA4NTAwYjI5MzBjZTY5Y2JkZTQzNmM2NDdhZmE5MTdjYjczOTZhOWJjOTExMWE0NmRkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzgwOTYzNTI5NzYwZWNlMDUzMzA5NThmMjI3ZmEyYzhlZjgxMjQwYjdjNDA1YTA4MjE5MmYyYTJhNDQ0YjhhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2JlMGZmNmE1NmYzYzNhNzRhYTQ2NjI4ZWQwYTlmOGU3MTUxZmUyOGRjYjcyYWQ0ZGY3NmJkZWVjNTVlN2I2MyJ9"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1829-L1833",
-          "version": "repo-lines-v1:sha256:b8d19cc143b9509625c89c8b0007cd6b7352e6d237322d06f4c063787c3564fe:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJkYjgwZjMyMTM1MDJhOGE5NWZjYTY2YzAzMDBkNjBhZjA2ZWJhNDZkZjU3ODgxNThhMTM4ZDdhMzhlZTc1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDExN2ZhMDA2YmE5MjA4NTAwYjI5MzBjZTY5Y2JkZTQzNmM2NDdhZmE5MTdjYjczOTZhOWJjOTExMWE0NmRkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGU0M2IwNWE1MmE1OWQ4NzdiMGZjOTc4NzExNjAzMTVhMWY0MmMzMWNhNjAyOTFhNjA2YWYwNTMwM2NhMjk0OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2JlMGZmNmE1NmYzYzNhNzRhYTQ2NjI4ZWQwYTlmOGU3MTUxZmUyOGRjYjcyYWQ0ZGY3NmJkZWVjNTVlN2I2MyJ9"
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L395-L424",
+          "version": "repo-lines-v1:sha256:36dbcc0a7f35530b07ca42307fb68f592f1a596e2a97be750bfadc353a64a81c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzZDg3MDc1MzViNDY1M2U3ZGU0YzdkZjg1YzdhNzBlMDE2YjBhNDk1NzA2MzFjMTA5ZDE5MDhjODdiMGNhNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxZGQzZWE2N2VhODhiOTAwZTk5MWU1MWY0OTkwZmNlOGYyYWJjYmQ5MzM0Yjg4ZmMxZGFjZDdjNWJkN2QxZGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2OTEyNjA5YmEzMTRlNWU5MTMzZDVmYjMzYTdiZWQyNDdlOTE1OWE1MWZmMWYwOGE0NTA5OTk2NTU1NTAyMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljNTkwMGY0ZTEyMzAyNmJlNzViNzRjZDI4MGY0ZjQ3MzU5MzljNjMwNmViZjMwMzQ3NTFiMTgyYjRjMzRiMDgifQ"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L391-L424",
-          "version": "repo-lines-v1:sha256:83abac0ec8557372448cd2c877ad2ae9b29994ebe8d24ef2ca41eca6b09d06c3:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzZDg3MDc1MzViNDY1M2U3ZGU0YzdkZjg1YzdhNzBlMDE2YjBhNDk1NzA2MzFjMTA5ZDE5MDhjODdiMGNhNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhZDk1NzAxMWNhNjFmMDA0MTgyMGUwN2MyM2YwY2RhNDg5ZjBhZWI3MjNiMmNhYmM5MGNjMDkxN2RkMzVhZDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2OTEyNjA5YmEzMTRlNWU5MTMzZDVmYjMzYTdiZWQyNDdlOTE1OWE1MWZmMWYwOGE0NTA5OTk2NTU1NTAyMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5YjAyODMzYzNmYTNlMWM2MDMwMGVkYjcxMDY3NWQwM2FhY2IyN2I4MzZjNDI0YzQ2ZDA3MzRlMjZhOTgwMmEifQ"
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L70-L82",
+          "version": "repo-lines-v1:sha256:2857dfcc868e85922c487326496d16ff2303373cb5be13326c5d3502838f739e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiYjQxYmY3YTc1MDllZWE3MDE5OTUxZThjMzZmZTZhMTU4YzU2OGE1MDc1YzI1NzM4ZjEwZjVlYTI1M2NkMGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5ZDc5ZDQ5Mzk3YzhmNmM5NTBlMTFhMWI1NTdkNTc4Y2FlMTQxMTMzODc1NzJkZDE5MGI2NmVkYTgzNDVmZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzZmU4MDE0ODljODI1NTliZjBlNDU0ZjI4OGFlNDMzMjIwZDIzYTlhYWFlMGY1YmI1YTFiM2Y5NWJmMDBhMmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlMzhmZmFjY2JjNGUwOTY3ODRhMmE2MGY3NTk0NTYwNjE1MGMzZGRjMGE5ZTIyNjlkOTIwOTFlYjg2MzFhM2IifQ"
         }
       ]
     },
@@ -463,15 +463,15 @@
       "statement": "Capture-off timer band comparisons require tmpfs or ramfs and an exclusive Slurm job as detected by OverSubscribe=NO. Outside that venue the band row is SKIP, but a row requesting positive DIAG still gets a separate check for required columns and positive DIAG on the requested ranks.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L146-L170",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L150-L174",
           "version": "repo-lines-v1:sha256:54302b5edd2f256095392d8345b9bd5bd611b790eec95cea47370d9947c10c46:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhZTBhNzVjZmRjMjllYTk0NTcyNTM3NjUwNTc3NWQ3ODg1NjY3Zjk2OWE2NmY1Y2RlZDNhNjA0OTk3OGM4MGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3MWRkYmUzODQ2YjZhMDAyZjgyNjI1YWM3YjFmOWU3YjM0Yzc2NWZmMDExYjllZGM0YTg4YzRlNDFmYTljZjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlYTk4ZGEyNjBlOThjYzcxZjIwYjAyMTZiMDRjNGEzZDdhZWNiYjFhMmY1NWI0OTk4Yzc3NGE2OTk3N2NkMTcifQ"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1838-L1841",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1888-L1891",
           "version": "repo-lines-v1:sha256:7e8777ecf7424c51292923188c08c1986ad6b30540b0c300837e243fd9129753:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjAxMmI0NDI5ODczYTNhZThkNzgxMTQ5ZDFhNDdkZWMwY2JmZmFiN2RiZGNjMTMyMTM2ZDI1MTI2Y2Y3YThjYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDNiZjhkNGFlMDRkMzIwNmFmYTBjNzNhM2JjNjNlZDMxNmUzY2ZmMmFiOTIwNTZkZjIwY2ZkZWQ3MTZiNDE3MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTc4MTA2MDM4YTJiNTRlNWU2NzlhYjFmMjY5NTUwOWUwZmM3MmMwMjBkZTc3MWRkOThkOGQyOTg0NGVkMDVmZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODY2MzFhZWNlNTI4MjY3NzhkODAzNjhhYTIyYjczYThkMTIwYmFhMTdjYTM3NzZhNTEwZThmOTdlMTE4ZDBmZiJ9"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L99-L108",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L103-L112",
           "version": "repo-lines-v1:sha256:b41562c84283412b39aca4af1cf59f003f49297ded4d13230fd886340ec27c61:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkOTVlZTA0NTQ3Nzg4ZjE0MDAyOGFkZTNjNjNjNzkyYjFlOTViN2I2ZWQ2MDBhYzEyYTY1NDJlYzcxMGRmZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmMzBjOTE1NGM1YzczN2MwZGZjNDJlMGY4YWQ5NTAxNjMxMGFkMDU5NzZiM2Q0ZGI1OTdiNzNmNzQ2Mzc3MWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE0ZjMwMzhhMjc0N2Q5Nzg2ZmY5ZWIwMjc4MjM0MTMyNzFjYjllMDJiOWM5ZTJmMWVlZjMxNWM0MGMxMjEwZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5ZTgyNDhiZGFhYzgyNGYwNzYxZjQ1ZDYxMTQ5ZTkyYjFkZTE3ZjNmYWJjYTYwNjI0OWVjNjI2YzlmMzQ4MDkifQ"
         }
       ]
@@ -481,22 +481,22 @@
       "statement": "At one and the configured larger CPU rank count, N21 uses MAX_TRIALS 8 and requires hydraulics and the node trace to match for absent and zero swmm_node_area_mean, to differ for one, and rejects value two before stepping.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1719-L1762",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1723-L1766",
           "version": "repo-lines-v1:sha256:9b2d8c0d240433790c2701b8b0c64ead0f3725287b6740d802321af0e56c023f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1MDBmMTk5OTgwN2Q5NDdjMzA5YmZlYjZhNzY2NWVlYzZhMzk5MzVjMzAzYzcwODRiMzdjMTczYzY1YTg1MDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhZTY3ZDNlNzJmYWFkMDNkNzU5OGRlYzMxMDJlZTAyYjM5OTA2NmNhZDQyZmJkNGI0OGNkY2FhMWMyNmU2ZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkZWZmNzY4Yzc5ODRiN2UyM2M1ZDY2NjZkYWQyOWMxODUxNTk5ODg2NjllZWYxOTIxOWNiZGEzNTdmNTBhMWEifQ"
         }
       ]
     },
     {
       "id": "claim_765fc35a2dea43ce91408eb151887664",
-      "statement": "N22 compares the absent, explicit-zero and both-switches-zero arms against the baseline at both CPU rank counts for hydraulic and restart equality. Restart file lists must be nonempty and identical; snapshots are compared raw, while checkpoint configs are compared after exact zero assignments of swmm_exchange_end_of_step and swmm_node_area_mean are stripped from both.",
+      "statement": "N22 compares the absent, explicit-zero and both-switches-zero arms against the baseline at both CPU rank counts for hydraulic and restart equality. The shared restart comparator requires a nonempty identical list of restart filenames, compares snapshots raw, and compares checkpoint configs after stripping exact zero assignments of the N21–N23 keys from both sides.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1768-L1789",
-          "version": "repo-lines-v1:sha256:80e385eca69601b49e8a01cb47acd1d3fde92a0df30b34bb4d2d4a3497607f99:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3OGNjNDk0MGUzNjJmMzNmNTk1MWEzZjQzZTFlZjYwZWZkNjdhOWFhODQ4YWJjYmE4NjVhMGQ0OGIyOWZjZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzNTdlZDFjYWVmNTFkZWVlZjBiYzBjNDEwYWNiM2I5Y2I1OWE0YzA5NmViNjJhZjAyNzUwNjJkNGUzYWU3ZTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmYWRlZTJhYThiOTkxYzI2MjEwNGEyZjdlM2E4MTMzNWQ0NDY3ZjAzYjFkNWE1MzMyNTQwYjYxNTU4NmZmZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0MDY5N2MzZjNlZDQzZGMxNzA2MzhjM2I1NjRmNWYwMjk4YzBiOGFkYzcwZTg2NzcxZGVmOWFmOTVmNDE5YzMifQ"
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1772-L1792",
+          "version": "repo-lines-v1:sha256:66054543374ec3cf0d2c6bb5b1c2cea5f2f2bbdc03f1adc3c6607de98788a018:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3OGNjNDk0MGUzNjJmMzNmNTk1MWEzZjQzZTFlZjYwZWZkNjdhOWFhODQ4YWJjYmE4NjVhMGQ0OGIyOWZjZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZDY0ZWQwMDdhNjI0MmU4NmVhN2NmZjhkOTEzYTI0ZmMxZmNmYmZjMGFiMDNlMzUzNjg0OTlkZGZkOGU0MzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmYWRlZTJhYThiOTkxYzI2MjEwNGEyZjdlM2E4MTMzNWQ0NDY3ZjAzYjFkNWE1MzMyNTQwYjYxNTU4NmZmZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRhNWZmNmEwZDllNjExMTRiNDBjMDNmNDIzOTk0NWU5OWNkZDJjY2NhNjQ2MDMxNjdhZjg3YjBiOTZlOGM2YmUifQ"
         },
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1808-L1827",
-          "version": "repo-lines-v1:sha256:ef94191373330e883007b1ccfb9131818a5656afd54612129297af59befd4554:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1MGYwOGM2ZGUxODY5NDhlNjE2MmJjYmQxMDMyMDk5Y2ZlMTBkOGM2NTc0MGNhODhkODUzM2E2MWQ2NWVjZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkMTY4NTVkN2UzOGUwMzYyZmFmMDU1N2YyMzNiMDhlMjRkNDJmNjJmMmE3MmViMjdiZGEwNmEwNWNhODExN2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2NjcyZjBjODkxMzBlMDU2MzNlMmNiZDA5YjA4NjYwOTJkMDc4ZDVmZjU5ZTcyZjI2YjEwNTFlZDA0ODVhNTQifQ"
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1810-L1832",
+          "version": "repo-lines-v1:sha256:289c705441584d4a8f68f7db5b9b39abfc8f71b07adec511bbfd31a69968686d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxNTU4MzI4ZDc0Njg0NmFjNDA2NDUyZjAxMmVlMjI0M2JiMmFiYzE1ODViNjhhMWM2NDA3NzI3M2Q4OTA2NDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU4NDdhMDA2YjE5N2YyM2Q4MTJkZDI0NzFiM2ExZmEzYWNlN2MzODViOGI3M2QzZTRhMTliODNkYjRiZjlmZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkNGM2ZDU4MmFiMzY1YmQ0OGI3ZmUwZDQwYzllN2QyNmUyZDI3NjIzMmI1NjE1NDUzMDQ2YzkwYjQ0NmFjOTkifQ"
         }
       ]
     },
@@ -505,14 +505,74 @@
       "statement": "N22 checks startup refusal for swmm_exchange_end_of_step=2 and for value one with interval 2, lag 1, sub-stepping, or a checkpoint start; it does not test hydraulics with the feature enabled.",
       "evidence": [
         {
-          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1768-L1805",
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1772-L1809",
           "version": "repo-lines-v1:sha256:a9c6e11db0abdba06c24de0197941bd58bb65a14b2c45461d253bcad526a359b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3OGNjNDk0MGUzNjJmMzNmNTk1MWEzZjQzZTFlZjYwZWZkNjdhOWFhODQ4YWJjYmE4NjVhMGQ0OGIyOWZjZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmYWRlZTJhYThiOTkxYzI2MjEwNGEyZjdlM2E4MTMzNWQ0NDY3ZjAzYjFkNWE1MzMyNTQwYjYxNTU4NmZmZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5YWIwNDdhODYxMGY4ODA2MWU1ZmQ2MDUzYzE1YTc4YTRmZjI4YTY2Yjk2ZjFhM2ZmZGUzYjVjMGI3MGJjMWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8a071402f2104308b832f0f32d89f596",
+      "statement": "N23 is in the default CPU matrix and compares absent and explicit-zero arms for all three volume-exact, full-area-flow, and momentum settings against the same-rank baseline at one and --np-big ranks. It compares hydraulic artifacts and restart files separately without launching a restart.",
+      "evidence": [
+        {
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1837-L1854",
+          "version": "repo-lines-v1:sha256:42119e4a649784b3c3d777169c1891fe9ac42a7c4376d2f51ca180a853962a00:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3YWQ3YjRkMTZlODRmN2M2Y2YxMDZiNDRkYzViNjk2MzdiMGI2ZjJkYjY5NjJmMDZjZDU5ZTM0ODY1NzcyY2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzNTdlZDFjYWVmNTFkZWVlZjBiYzBjNDEwYWNiM2I5Y2I1OWE0YzA5NmViNjJhZjAyNzUwNjJkNGUzYWU3ZTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2ZjNmZDc5YWZlODIyMzk3NDUyYjY3NzkzOTU1ZTQyYjVjMDhlZDdjN2Y0MDA0NDA3ODQ2ZDBhMDM0OGEzZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwODJhMTI1ODlkYzU0ODk2YjJjZTcwODVlYmIzMzI3ZGQ3MDU4ZWZmNGFlNmI2MGEwOTQ3Mzg5MjEwOWI0YWUifQ"
+        },
+        {
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1879-L1883",
+          "version": "repo-lines-v1:sha256:50203a3baa7b0b8172f4e15de30a805b64317b72ca481f0cc366a0e1dbd6a0e3:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJkYjgwZjMyMTM1MDJhOGE5NWZjYTY2YzAzMDBkNjBhZjA2ZWJhNDZkZjU3ODgxNThhMTM4ZDdhMzhlZTc1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDExN2ZhMDA2YmE5MjA4NTAwYjI5MzBjZTY5Y2JkZTQzNmM2NDdhZmE5MTdjYjczOTZhOWJjOTExMWE0NmRkMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzgwOTYzNTI5NzYwZWNlMDUzMzA5NThmMjI3ZmEyYzhlZjgxMjQwYjdjNDA1YTA4MjE5MmYyYTJhNDQ0YjhhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2JlMGZmNmE1NmYzYzNhNzRhYTQ2NjI4ZWQwYTlmOGU3MTUxZmUyOGRjYjcyYWQ0ZGY3NmJkZWVjNTVlN2I2MyJ9"
+        },
+        {
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L70-L82",
+          "version": "repo-lines-v1:sha256:2857dfcc868e85922c487326496d16ff2303373cb5be13326c5d3502838f739e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiYjQxYmY3YTc1MDllZWE3MDE5OTUxZThjMzZmZTZhMTU4YzU2OGE1MDc1YzI1NzM4ZjEwZjVlYTI1M2NkMGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5ZDc5ZDQ5Mzk3YzhmNmM5NTBlMTFhMWI1NTdkNTc4Y2FlMTQxMTMzODc1NzJkZDE5MGI2NmVkYTgzNDVmZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzZmU4MDE0ODljODI1NTliZjBlNDU0ZjI4OGFlNDMzMjIwZDIzYTlhYWFlMGY1YmI1YTFiM2Y5NWJmMDBhMmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlMzhmZmFjY2JjNGUwOTY3ODRhMmE2MGY3NTk0NTYwNjE1MGMzZGRjMGE5ZTIyNjlkOTIwOTFlYjg2MzFhM2IifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6b760ce3665e4f43a40077735c0a909f",
+      "statement": "N23's hydraulic check compares matching nonempty H/QX/QY/MH raster sets, exchange replay and SWMM binary output bytes, and the extracted Flow Routing Continuity report section; it does not compare the full report, timings, or momentum capture.",
+      "evidence": [
+        {
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1841-L1854",
+          "version": "repo-lines-v1:sha256:1ccfa2f37783ec244ef0b4b73c757e06b2c96c5c0e3b5800c85015d89650742a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxM2EwNzFjM2ZkNzY4MzMxNDljMjBhZjZkMjJmYTA0MzgwMjhjNzNmNTJlNzc4OWQ5MWQ2M2RlN2RlOGYwOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzNTdlZDFjYWVmNTFkZWVlZjBiYzBjNDEwYWNiM2I5Y2I1OWE0YzA5NmViNjJhZjAyNzUwNjJkNGUzYWU3ZTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI0NjEwNmY5MzliYTU4MGQ1OTYyNTM3ZWE3MzBlM2ViZDM5MGY5ZTRiYmJjMjYwZjk1YzU0NTFjZGRlNjdlYjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwODJhMTI1ODlkYzU0ODk2YjJjZTcwODVlYmIzMzI3ZGQ3MDU4ZWZmNGFlNmI2MGEwOTQ3Mzg5MjEwOWI0YWUifQ"
+        },
+        {
+          "resource": "repo://test/neutrality_compare.py#L121-L171",
+          "version": "repo-lines-v1:sha256:83032cd92d66506ab59940f9552812a3f5a3239746cfaeeba1dddcc35b308ac4:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MWJkNDgyYjViMTI5ZDY0YjNhN2IzMTMyMjZkZTNiMzg4NGUxMWJlOGM5ZmUwZjcwMDNhZmQ5MDk3MWIwNzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3ZDVmOGE2MzY1NzEyZmNjODU2ZTFjM2I4MTcwYmMyOWJhODQwY2JiOTkyNTkyMjY0OGQ5MzJmN2E5Mzc5ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwZDFhNWNkMzRmYzY2M2U5OGFmYmYyNTI0ODUxNjUyNTUyNWJkMTc3YmI1NmQwYzU2MWE4N2E0MDhjMWZmMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwZjZkNjBhNzA4MjY0NTNhNzE4NzlmN2M3ODgzODNkNGExYTQxNzM2MTM0MDA1ZDk3ZTRlNDUzNjdkZWRhOGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_75f46bb3fa3244f0b60d57c95e014a4b",
+      "statement": "N23 refusal arms at --np-big require a nonzero exit, the expected message, and no timeout, running rank, simulation start, or depth raster. They cover invalid values, incompatible volume-exact settings, and either hydraulic switch on the EXTRAN fixture; the two ponding repair arms also enable consistency and do not require the repair's own name in the error.",
+      "evidence": [
+        {
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1201-L1227",
+          "version": "repo-lines-v1:sha256:a5cefc1bedba8d76330bd342c9ff5d3dfa48b55ab396421e232eba1a2255073e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlZGUzODhiOWJmNzhhMmU4NjQ0YTQ1MTQwYjdjN2MxNTk0MDM5ZmVhZTFjYmQzMTJjODkyMDA3ZTA5YjJmMmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwNzFlYWExNjIyMzhkOTQ3YTk4NmI2MDg2MjNmNmQ3MWU4YTU4MmRlMDZhMDZhMTYzODIzNGEzMGJiZDRmMTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBhNTM3MWViNTMxNzg0ZTgwYmM0NTY4NTQ4YjRkYzYwNzFlYTBjMTM1YmExMzVmYzRiNmI1Y2Y4YTI3Yjk1NGQifQ"
+        },
+        {
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1856-L1877",
+          "version": "repo-lines-v1:sha256:6ec9d358fc07fb8d201bb417439ce4ecc3fe174813b99d85c46ef0b7cde11584:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyZDQwYmI1OGIzZjg4YWJlZmNkYzNmYzY0Njk3OGRhNTllMDQxM2ViYWI4NWI5ZTVmZTJkOWMyN2E1OWVlMjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxMTUyMjQ1N2JlMTYzZDdlNThlMDY4ODA3YTZhOWI4MzBkZmU2YjNhYjg3M2MxYmJkMzE1MmI0ZTI3OTRhZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2NjcyZjBjODkxMzBlMDU2MzNlMmNiZDA5YjA4NjYwOTJkMDc4ZDVmZjU5ZTcyZjI2YjEwNTFlZDA0ODVhNTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ae101be82d534c40a0121a36978c00f5",
+      "statement": "N23 verifies off-mode equivalence and refused settings, not enabled-mode conservation or capture accuracy. Separate standalone volume-exact qualification checks closed-chain and hanging-outlet hydraulics, momentum reconstruction and a snapshot split run without coupled MPI.",
+      "evidence": [
+        {
+          "resource": "repo://test/diagnostics_neutrality_suite.sh#L1837-L1877",
+          "version": "repo-lines-v1:sha256:cf7f8aed81970018c1a13d62534a543a4ed5e9864131503d6cc60925d1122af6:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3YWQ3YjRkMTZlODRmN2M2Y2YxMDZiNDRkYzViNjk2MzdiMGI2ZjJkYjY5NjJmMDZjZDU5ZTM0ODY1NzcyY2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2ZjNmZDc5YWZlODIyMzk3NDUyYjY3NzkzOTU1ZTQyYjVjMDhlZDdjN2Y0MDA0NDA3ODQ2ZDBhMDM0OGEzZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2NjcyZjBjODkxMzBlMDU2MzNlMmNiZDA5YjA4NjYwOTJkMDc4ZDVmZjU5ZTcyZjI2YjEwNTFlZDA0ODVhNTQifQ"
+        },
+        {
+          "resource": "repo://test/test_node_volume_exact.py#L7-L25",
+          "version": "repo-lines-v1:sha256:da6c88907d444606f24e758470239a455c21348ed6da4274d79deb03dfddfd6e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5ZDQ4ODU4MmUzMGU0MTdjNDIwMWE1NGRhYWY1MDNiZTk5ZWMyZDYzODQ1ODFiNzVlN2RkZjcxZjA3MTM2YzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNhNWZiODkzYzYzZGU1NGQxNTYzYTlhYjFjODc5NzhmZWZkMTg4OGI5ZjdjYjk1ZjA0MjQwOWI2Y2Y4MTg2MTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzMTQ5ZTcwYzJjNzQ1NTlkODU5ZWExZjg3OWI4YzYxMDFmYzJlNTk3YTJkMjU0MDZjYWQxOGI4MGE2OGY0YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1NTM4ZjQwNGM1ODNhN2Y5NzEzOGIwNTU3ZTgyYzE2ZTM4MmYxMjdmOTAzYzU1ODBiNWJmNWVhMDg2ZWJlMWQifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-28T15:45:35.607Z"
+    "at": "2027-01-02T06:59:16.202Z"
   }
 }

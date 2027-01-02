@@ -5,7 +5,7 @@ description: How the coupled adapter restores engine state, positions binary out
 tags: [swmm, snapshots, serialization, restart, output]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T15:45:35.607Z
+    at: 2027-01-02T06:59:16.202Z
 sources:
   - id: openwiki-source-6e0be7200d0fd23df741e948
     resource: repo://src/diag_log.h
@@ -21,14 +21,16 @@ sources:
     resource: repo://test/snapshot/test_quality_snapshot_review.cpp
   - id: openwiki-source-ae0d0317106a831f74289ee5
     resource: repo://test/snapshot/test_state_snapshot.cpp
-generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
+  - id: openwiki-source-5ca1c57f312bf46b02bafd33
+    resource: repo://test/test_node_volume_exact.py
+generated: { by: "omp", at: "2027-01-02T06:59:16.202Z" }
 ---
 
 # SWMM snapshots and output continuity
 
 The coupled adapter keeps three restart concerns separate: the engine snapshot, the SWMM binary output prefix, and the journals used for exchange replay and diagnostics. Loading the engine state does not by itself make the other artifacts ready for the live segment.
 
-**Evidence boundary:** the engine implementations `external/swmm/src/solver/snapshot.c` and `external/swmm/src/solver/output.c` are absent from this checkout. The adapter and fixtures establish the handoff and expected outcomes below, not the current on-disk engine layout, serializer traversal, or output-open and truncation algorithms.
+**Evidence boundary:** the SWMM engine sources are absent from the working tree. The adapter and checked-in inventory establish the handoff and state classification below. The conditional serializer was checked against Git `HEAD`; the output-open and truncation internals are not described here.
 
 ## Saving and selecting a checkpoint
 
@@ -36,7 +38,7 @@ The rank-zero adapter calls `output_flush()` before `snapshot_save()` so the sna
 
 A published snapshot takes precedence over same-checkpoint markers. Without one, `.part`, `.killed`, and `.failed` are not ordinary absence: the adapter renames `.part` to `.killed` if possible and keeps recognizing interrupted writes on later attempts. A `.failed` marker takes precedence over interrupted-write markers and normally stops; `swmm_snapshot_failed_replay=1` opts into full replay for that failure class only. A cut-off write instead reports an earlier published checkpoint when one exists.
 
-Sources: [save and retention](../../src/swmm_triton.h#L4647-L4697), [restore and marker classification](../../src/swmm_triton.h#L4700-L4903).
+Sources: [save and retention](../../src/swmm_triton.h#L4860-L4910), [restore and marker classification](../../src/swmm_triton.h#L4914-L5116).
 
 ## Restore handoff and refusal
 
@@ -44,7 +46,7 @@ The adapter distinguishes the engine loader's `SNAPSHOT_ABSENT` result from any 
 
 `swmm_exchange_end_of_step=1` does not suppress the snapshot write on a clean-start run. It does reject a positive checkpoint ID before either restore route: restarting that law would require the previous depth change, exchange and step length, and the last $A$ and $S$ coefficients. A snapshot produced with the flag enabled is not evidence that the mode can be resumed.
 
-Sources: [binary-output handoff](../../src/swmm_triton.h#L4904-L4932), [resume decision and initial depth scatter](../../src/triton.h#L773-L828), [checkpoint refusal](../../src/swmm_triton.h#L793-L820), [snapshot write call](../../src/triton.h#L2826-L2835).
+Sources: [binary-output handoff](../../src/swmm_triton.h#L5118-L5145), [resume decision and initial depth scatter](../../src/triton.h#L798-L858), [checkpoint refusal](../../src/swmm_triton.h#L793-L820), [snapshot write call](../../src/triton.h#L2861-L2869).
 
 ## Journals are not engine snapshot fields
 
@@ -54,23 +56,27 @@ The adapter reapplies `swmm_substep`, `swmm_book_surface_flood`, and `swmm_stock
 
 The adapter also reapplies all seven `swmm_test_*` switches at engine open and supplies effective ponded areas derived from manhole diameters. The ponded-state consistency switch requires a positive diameter at every coupling node. This setup runs before either resume route; it is not reconstructed by walking the exchange history. The inventory classifies the relaxed, implicit, and crown-area repairs as configuration, not resume state.
 
-Sources: [engine setters and effective areas](../../src/swmm_triton.h#L3141-L3208), [booking and substep classifications](../../test/inventory/snapshot_inventory.txt#L332-L336), [area classification](../../test/inventory/snapshot_inventory.txt#L419), [ponding and repair classifications](../../test/inventory/snapshot_inventory.txt#L458-L473), [exchange header](../../src/swmm_triton.h#L76-L171), [step capture layout](../../src/swmm_triton.h#L950-L991).
+`swmm_node_volume_exact` and `swmm_slot_full_area_flow` are also reapplied at engine open. With volume-exact mode on, the snapshot includes each node's carried water and both previous water volumes for each conduit, which the next routing step needs to account for storage changes. With the mode off, those fields are absent. The serializer names those fields only in the enabled manifest, so a snapshot and a restore process with different settings fail the manifest check. Use the same settings for both snapshot and replay resumes; the exchange header is not a general check of hydraulic options.
+
+Sources: [engine setters and effective areas](../../src/swmm_triton.h#L3275-L3348), [configuration and routing state inventory](../../test/inventory/snapshot_inventory.txt#L602-L610), [full-area flow classification](../../test/inventory/snapshot_inventory.txt#L371), [exchange-header validation](../../src/swmm_triton.h#L4611-L4617).
 
 Substep capture, its optional node capture, and the node-volume capture join the adapter's declared capture files before either restore route. A clean start opens them alongside a fresh exchange journal. Both resume routes validate and position exchange history, then keep complete capture records through checkpoint time and reopen for append. The substep callback skips writes while the files are closed during prefix replay; the replay steps do not populate the adapter's live node-volume interval sums. These journal operations are separate from `.out` positioning.
 
 The `.nodes` files for substep-node and node-volume capture identify the columns in the binary records. The adapter writes them while declaring the captures from the model and selection; the binary journals, not those name lists, are positioned at the checkpoint.
 
-`DNV2` and `DNV3` are layouts of `swmm_node_volume.bin`, not versions of the engine's SNS1 snapshot. The adapter selects `DNV3` when either relaxed or implicit ponding is enabled, adding the maximum storage/depth disagreement and the count of accepted routing steps above the agreement threshold, per non-outfall node. Otherwise it uses `DNV2`. The inventory classifies the engine agreement accumulators as step-local diagnostics reset at each `swmm_step`, not as serialized state. The snapshot fixture independently checks that an incompatible engine snapshot version is rejected.
+`DNV2`, `DNV3`, and `DNV4` are layouts of `swmm_node_volume.bin`, not versions of the engine's SNS1 snapshot. `DNV3` is selected for either ponding repair and adds the maximum storage/depth disagreement and the count of accepted routing steps above the agreement threshold per non-outfall node. `DNV4` is selected for volume-exact mode and adds carried water at the interval end and the maximum carried-water level. Otherwise the adapter uses `DNV2`. Engine agreement and carry-maximum diagnostics reset each `swmm_step`; they are not the carried hydraulic state. The adapter's interval sums reset at each write.
 
-Sources: [node-volume layout](../../src/swmm_triton.h#L1164-L1185), [format selection](../../src/swmm_triton.h#L3795-L3823), [step-local agreement fields](../../test/inventory/snapshot_inventory.txt#L676-L677), [incompatible snapshot version fixture](../../test/snapshot/test_state_snapshot.cpp#L930-L942).
+Sources: [node-volume layouts and interval scope](../../src/swmm_triton.h#L1270-L1296), [format selection](../../src/swmm_triton.h#L3948-L3968), [step-local agreement fields](../../test/inventory/snapshot_inventory.txt#L694-L695), [incompatible snapshot version fixture](../../test/snapshot/test_state_snapshot.cpp#L930-L942).
 
-Node trace (`DNT1`) and conduit attribution (`DCA1`) also join the shared journal positioning. On snapshot restore the exchange walk does not step SWMM; on replay it steps SWMM but does not call the live host hook that appends trace records and folds conduit attribution. Neither route regenerates the retained trace prefix. Trace records are positioned by their engine routing-clock timestamps; conduit records are positioned by their print-interval end timestamps. The adapter initializes conduit start volume and end-node depths to zero on process start and does not recover the previous conduit endpoint from the retained journal on either route. The first resumed interval can therefore differ from the uninterrupted interval even when the older records are retained.
+Node trace (`DNT1`), conduit attribution (`DCA1`), and conduit momentum (`DCM1`) join the shared journal positioning. On snapshot restore the exchange walk does not step SWMM; on replay it steps SWMM without the live host hook that appends trace records and folds the conduit captures. Trace records use engine routing-clock timestamps and conduit records use print-interval end timestamps. Momentum's engine step values and adapter interval accumulator are separate from snapshot state.
+
+The attribution writer keeps the previous conduit volume and both end depths across interval writes during a live run, but it does not recover them from the journal on resume. With volume-exact mode on it instead seeds the first interval from the current engine state after initialization, snapshot restore, or replay. With the mode off a new process still starts with a zero attribution endpoint, so the first resumed interval can differ from the uninterrupted interval even when the prefix is retained.
 
 When driven outfalls are active, the adapter retains exactly as many complete `outfall_stage.bin` records as the validated exchange history and refuses a mismatch. It reconstructs held backflow from the last retained record's signed outfall flows. Initialization broadcasts those rates to the ranks so they can use them before the first new SWMM step.
 
 `exchange_hold.bin` is different: it opens with fresh exchange history and has no resume-positioning path. With a SWMM input file, requesting hold capture on a positive checkpoint ID aborts before engine startup; the existing file is not continued by the resumed run.
 
-Sources: [capture declaration order](../../src/triton.h#L754-L772), [clean start](../../src/swmm_triton.h#L3344-L3374), [substep callback guard](../../src/swmm_triton.h#L3770-L3785), [trace format](../../src/swmm_triton.h#L1390-L1415), [conduit interval state](../../src/swmm_triton.h#L1281-L1351), [journal positioning](../../src/swmm_triton.h#L4540-L4575), [hold resume refusal](../../src/triton.h#L689-L719).
+Sources: [capture declaration order](../../src/triton.h#L773-L797), [clean start](../../src/swmm_triton.h#L3484-L3505), [substep callback guard](../../src/swmm_triton.h#L3906-L3926), [journal positioning](../../src/swmm_triton.h#L4760-L4788), [conduit interval state](../../src/swmm_triton.h#L1503-L1564), [attribution seed](../../src/triton.h#L836-L839), [momentum field inventory](../../test/inventory/snapshot_inventory.txt#L568-L572), [hold resume refusal](../../src/triton.h#L712-L739).
 
 ## Evidence and test boundaries
 
@@ -78,6 +84,8 @@ Focused snapshot fixtures use clobber-before-restore bit comparisons and check s
 
 The substep case checks both restart routes with `swmm_substep=1`, including byte equality of the `DSP2` capture, and requires both routes to reject a restart of that checkpoint with `swmm_substep=0`.
 
-Sources: [state round trip](../../test/snapshot/test_state_snapshot.cpp#L183-L287), [output fixtures](../../test/snapshot/test_state_snapshot.cpp#L837-L857), [quality fixture](../../test/snapshot/test_quality_snapshot_review.cpp#L202-L244), [coupled comparisons](../../test/coupled_resume_suite.sh#L105-L139), [capture and substep resume cases](../../test/coupled_resume_suite.sh#L374-L434).
+The volume-exact split-run test stops the standalone SWMM open-loop driver at 600 s, reloads a snapshot, and compares the post-resume node-volume, node-trace, and conduit-momentum records byte for byte with an uninterrupted run. It also compares reports after removing timing lines. This verifies the engine snapshot through that driver, not TRITON's coupled MPI restart or its journal positioning.
+
+Sources: [state round trip](../../test/snapshot/test_state_snapshot.cpp#L183-L287), [output fixtures](../../test/snapshot/test_state_snapshot.cpp#L837-L857), [quality fixture](../../test/snapshot/test_quality_snapshot_review.cpp#L202-L244), [coupled comparisons](../../test/coupled_resume_suite.sh#L105-L139), [capture and substep resume cases](../../test/coupled_resume_suite.sh#L374-L434), [volume-exact split-run test](../../test/test_node_volume_exact.py#L427-L444).
 
 See [checkpoint and resume](../workflows/checkpoint-and-resume.md) for recovery, [snapshot inventory](../testing/snapshot-inventory.md) for field coverage, and [regression and resume testing](../testing/regression-and-resume.md) for end-to-end checks.

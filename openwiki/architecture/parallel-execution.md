@@ -5,7 +5,7 @@ description: How TRITON distributes raster rows, stages device state, exchanges 
 tags: [mpi, parallelism, gpu, decomposition]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T15:45:35.607Z
+    at: 2027-01-02T06:59:16.202Z
 sources:
   - id: openwiki-source-99a4d4e1b6f34174c1134d7f
     resource: repo://src/constants.h
@@ -25,7 +25,7 @@ sources:
     resource: repo://test/substep_source_check.py
   - id: openwiki-source-c0c9e3840da0f06d67f05b32
     resource: repo://test/test_swmm_guard_predicate_closure.py
-generated: { by: "omp", at: "2026-12-28T15:45:35.607Z" }
+generated: { by: "omp", at: "2027-01-02T06:59:16.202Z" }
 ---
 
 # MPI decomposition and device execution
@@ -76,13 +76,13 @@ With driven outfalls, the owners sample surface stage before manhole exchange. F
 
 Surface diagnostics follow the same participation discipline: the optional timestep-limiter collective follows the solver's timestep reduction, and surface balance and wet-cell reductions run at print boundaries under shared configuration, not local manhole ownership.
 
-SWMM diagnostics have three distinct write points. With substep capture enabled, rank zero registers an engine callback that can append records inside `swmm_step`, before the depth scatter and any backflow broadcast. It does not add an MPI collective, and it does not append while the capture file is closed during replay. Rank zero writes the separate T1 per-step records only after the last coupling collective on a step that advanced SWMM. The same post-collective hook writes enabled node traces and accumulates enabled conduit attribution without adding a collective. Rank zero writes T1b node path-3, per-node volume, and conduit attribution interval records at the print boundary before capture flush and checkpoint configuration output. These write points do not depend on whether rank zero owns a local manhole.
+SWMM diagnostics have three distinct write points. With substep capture enabled, rank zero registers an engine callback that can append records inside `swmm_step`, before the depth scatter and any backflow broadcast. It does not add an MPI collective, and it does not append while the capture file is closed during replay. Rank zero writes the separate T1 per-step records only after the last coupling collective on a step that advanced SWMM. The same post-collective hook writes enabled node traces and accumulates enabled conduit attribution and momentum without adding a collective. Rank zero writes T1b node path-3, per-node volume, conduit attribution, and conduit momentum interval records at the print boundary before capture flush and checkpoint configuration output. These write points do not depend on whether rank zero owns a local manhole.
 
 `ENSIFY_COMM_WORLD` is the ensemble member communicator in ensemble builds and `MPI_COMM_WORLD` otherwise. The per-step collectives described here use the member communicator. Do not assume every startup call does: the initial dry-step minimum and SWMM ownership setup still use `MPI_COMM_WORLD`.
 
 Sources: [interval schedule](../../src/triton.h#L3080-L3196), [default coupling](../../src/triton.h#L3237-L3364), [diagnostic collectives](../../src/diagnostics.h#L539-L649), [communicator macro](../../src/Ensify.h#L116-L120), [initial timestep](../../src/triton.h#L2718-L2742), [ownership setup](../../src/swmm_triton.h#L2158-L2182), [engine substep source check](../../test/substep_source_check.py#L45-L83).
 
-Diagnostic timing: [rank-zero capture setup](../../src/triton.h#L754-L772), [interval step capture](../../src/triton.h#L3335-L3364), [default step capture](../../src/triton.h#L3549-L3581), [print-boundary writes and flush](../../src/triton.h#L2754-L2836).
+Diagnostic timing: [rank-zero capture setup](../../src/triton.h#L773-L797), [substep callback and replay guard](../../src/swmm_triton.h#L3906-L3926), [interval step capture](../../src/triton.h#L3372-L3401), [default step capture](../../src/triton.h#L3585-L3618), [print-boundary writes and flush](../../src/triton.h#L2784-L2861).
 
 ## Dynamic repartitioning and resume
 
